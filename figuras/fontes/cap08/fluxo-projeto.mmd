@@ -1,0 +1,6 @@
+flowchart LR
+    F["index.php<br/>formulário"] -- "salvarMensagem()" --> J[("storage/<br/>mensagens.json")]
+    F -- "salvarAnexo()" --> U[("storage/<br/>uploads/")]
+    J -- "lerMensagens()" --> L["mensagens.php<br/>lista e filtro"]
+    J -- "lerMensagens()<br/>exportarCsv()" --> X["exportar.php"]
+    X --> C["📄 mensagens-2026-12-05.csv<br/>(planilha)"]

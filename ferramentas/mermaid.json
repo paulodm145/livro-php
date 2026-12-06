@@ -27,7 +27,8 @@
   },
   "flowchart": {
     "curve": "basis",
-    "padding": 12
+    "padding": 12,
+    "wrappingWidth": 320
   },
   "sequence": {
     "mirrorActors": false,

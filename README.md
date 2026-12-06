@@ -48,5 +48,6 @@ node capturar-telas.mjs navegador http://localhost:8000 ../figuras/cap07/tela-co
 | 5 | Arrays |
 | 6 | Funções |
 | 7 | PHP na web: formulários, sessões e upload |
+| 8 | Textos, datas, arquivos e JSON |
 
 Livro em andamento: novos capítulos são adicionados à medida que são escritos.

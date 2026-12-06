@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant A as Envio da Ana
+    participant F as mensagens.json
+    participant B as Envio do Bruno
+    Note over F: 2 mensagens
+    A->>F: lê (2 mensagens)
+    B->>F: lê (2 mensagens)
+    A->>F: grava 3 mensagens (+ Ana)
+    B->>F: grava 3 mensagens (+ Bruno)
+    Note over F: a mensagem da Ana sumiu!
+    Note over A,B: Com flock(LOCK_EX), o Bruno espera a Ana terminar<br/>de ler E gravar antes de começar a leitura.

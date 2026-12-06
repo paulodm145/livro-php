@@ -1,0 +1,5 @@
+flowchart LR
+    E["Mensagem enviada<br/>às 22:49 em São Paulo"] -- "converte para UTC" --> G[("Guardado<br/>2026-12-06T01:49:00+00:00")]
+    G -- "setTimezone('America/Sao_Paulo')" --> S["05/12/2026 22:49"]
+    G -- "setTimezone('America/Manaus')" --> M["05/12/2026 21:49"]
+    G -- "setTimezone('Europe/Lisbon')" --> L["06/12/2026 01:49"]

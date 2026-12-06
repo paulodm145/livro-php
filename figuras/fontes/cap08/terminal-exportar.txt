@@ -1,0 +1,6 @@
+$ curl -s localhost:8000/exportar.php
+id;"recebida em";nome;e-mail;assunto;mensagem;anexo
+1;"05/12/2026 22:49";"Ana Souza";ana@exemplo.com;Dúvida;"Quando sai o capítulo sobre banco de dados?";b1336582149ec39a2946c6d23c62871e.pdf
+2;"05/12/2026 22:49";"Bruno Lima";bruno@exemplo.com;Orçamento;"Gostaria de um orçamento para um site institucional com blog, área de clientes e integração com pagamentos.";
+3;"05/12/2026 22:49";"Carla Mendes";carla@exemplo.com;Sugestão;"Sugiro um capítulo sobre testes automatizados.";
+4;"05/12/2026 22:49";"Diego Rocha";diego@exemplo.com;Dúvida;"O ambiente funciona no Windows com WSL?";

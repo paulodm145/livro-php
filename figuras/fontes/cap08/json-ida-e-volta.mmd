@@ -1,0 +1,6 @@
+flowchart LR
+    A["<b>Array do PHP</b><br/>['titulo' => 'Novidades',<br/> 'tags' => ['php', 'web'],<br/> 'publicado' => true]"]
+    J["<b>Texto JSON</b><br/>{#quot;titulo#quot;: #quot;Novidades#quot;,<br/> #quot;tags#quot;: [#quot;php#quot;, #quot;web#quot;],<br/> #quot;publicado#quot;: true}"]
+    A -- "json_encode()" --> J
+    J -- "json_decode($json, true)" --> A
+    J -. "gravado em arquivo,<br/>enviado por uma API,<br/>lido por JavaScript" .- X(("🌐"))
