@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 7: PHP na web: formulários, sessões e upload · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#como-a-web-funciona-requisição-e-resposta" id="toc-como-a-web-funciona-requisição-e-resposta">7.1 Como a web funciona: requisição e resposta</a></li>
+<li><a href="#como-rodar-os-exemplos-deste-capítulo" id="toc-como-rodar-os-exemplos-deste-capítulo">7.2 Como rodar os exemplos deste capítulo</a></li>
+<li><a href="#recebendo-dados-pela-url-_get" id="toc-recebendo-dados-pela-url-_get">7.3 Recebendo dados pela URL: <code>$_GET</code></a></li>
+<li><a href="#enviando-formulários-_post" id="toc-enviando-formulários-_post">7.4 Enviando formulários: <code>$_POST</code></a></li>
+<li><a href="#nunca-confie-na-entrada-do-usuário" id="toc-nunca-confie-na-entrada-do-usuário">7.5 Nunca confie na entrada do usuário</a></li>
+<li><a href="#redirecionando-depois-do-envio-postredirectget" id="toc-redirecionando-depois-do-envio-postredirectget">7.6 Redirecionando depois do envio: Post/Redirect/Get</a></li>
+<li><a href="#cookies" id="toc-cookies">7.7 Cookies</a></li>
+<li><a href="#sessões" id="toc-sessões">7.8 Sessões</a></li>
+<li><a href="#mensagens-flash" id="toc-mensagens-flash">7.9 Mensagens flash</a></li>
+<li><a href="#protegendo-formulários-contra-csrf" id="toc-protegendo-formulários-contra-csrf">7.10 Protegendo formulários contra CSRF</a></li>
+<li><a href="#upload-de-arquivos" id="toc-upload-de-arquivos">7.11 Upload de arquivos</a></li>
+<li><a href="#projeto-prático-formulário-de-contato" id="toc-projeto-prático-formulário-de-contato">7.12 Projeto prático: formulário de contato</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 7</p><h1>PHP na web: formulários, sessões e upload</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap07" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>entender o que acontece entre o navegador e o servidor quando uma página é aberta;</li>
+<li>receber dados pela URL com <code>$_GET</code> e por formulários com <code>$_POST</code>;</li>
+<li>validar tudo o que chega do usuário e exibir dados sem abrir brechas de XSS;</li>
+<li>redirecionar depois de um envio, com o padrão Post/Redirect/Get;</li>
+<li>guardar informações entre uma página e outra com cookies e sessões;</li>
+<li>proteger formulários contra CSRF;</li>
+<li>receber arquivos enviados pelo usuário com segurança;</li>
+<li>construir o formulário de contato do blog, com validação e anexo.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 1 a 6. O ambiente do Capítulo 2 precisa estar no ar.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap07</code> do repositório do livro.</p>
+<h2 id="como-a-web-funciona-requisição-e-resposta">7.1 Como a web funciona: requisição e resposta</h2>
+<p>Até aqui, quase todos os programas rodaram no terminal. Agora o PHP volta para o lugar onde ele nasceu: a web.</p>
+<p>Toda vez que você abre uma página, acontece uma conversa em duas etapas, definida pelo protocolo <strong>HTTP</strong>:</p>
+<ol type="1">
+<li>O navegador envia uma <strong>requisição</strong> ao servidor. Ela diz qual endereço foi pedido, qual <strong>método</strong> foi usado e traz alguns <strong>cabeçalhos</strong> (informações extras, como o idioma preferido e os cookies). Às vezes traz também um <strong>corpo</strong>, com os dados de um formulário.</li>
+<li>O servidor devolve uma <strong>resposta</strong>. Ela tem um <strong>código de status</strong>, cabeçalhos e, quase sempre, um corpo com o HTML da página.</li>
+</ol>
+<p>Uma requisição simples se parece com isto:</p>
+<pre class="http"><code>GET /contato?origem=menu HTTP/1.1
+Host: localhost:8080
+Accept-Language: pt-BR</code></pre>
+<p>E a resposta:</p>
+<pre class="http"><code>HTTP/1.1 200 OK
+Content-Type: text/html; charset=UTF-8
+
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;pt-BR&quot;&gt;...</code></pre>
+<p>Os métodos que você vai usar o tempo todo são dois:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Método</th>
+<th>Para que serve</th>
+<th>Onde vão os dados</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>GET</code></td>
+<td>Pedir uma página ou fazer uma busca. Não deve alterar nada no servidor.</td>
+<td>Na URL, depois do <code>?</code></td>
+</tr>
+<tr class="even">
+<td><code>POST</code></td>
+<td>Enviar dados que criam ou alteram algo: um cadastro, um comentário, um upload.</td>
+<td>No corpo da requisição</td>
+</tr>
+</tbody>
+</table></div>
+<p>E os códigos de status mais comuns são:</p>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Código</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>200</td>
+<td>Deu certo.</td>
+</tr>
+<tr class="even">
+<td>303</td>
+<td>Veja outro endereço (redirecionamento depois de um envio).</td>
+</tr>
+<tr class="odd">
+<td>403</td>
+<td>Proibido.</td>
+</tr>
+<tr class="even">
+<td>404</td>
+<td>Página não encontrada.</td>
+</tr>
+<tr class="odd">
+<td>500</td>
+<td>Erro no servidor.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Um detalhe é a chave de tudo o que vem neste capítulo: <strong>o HTTP não tem memória</strong>. Cada requisição chega ao servidor sozinha, sem nenhuma ligação com a anterior. O seu script PHP começa do zero a cada página aberta, e todas as variáveis desaparecem quando ele termina. Para lembrar quem é o visitante, se ele fez login ou o que ele colocou no carrinho, existem os <strong>cookies</strong> e as <strong>sessões</strong>, que você vai conhecer nas seções 7.7 e 7.8.</p>
+<p>A Figura 7.1 mostra duas requisições seguidas ao mesmo formulário. Para o PHP, elas não têm nenhuma ligação.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap07/http-requisicao-resposta.png" alt="Figura 7.1 – Cada requisição é independente" />
+<figcaption aria-hidden="true">Figura 7.1 – Cada requisição é independente</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;Navegador&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Servidor + PHP&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;Requisição 1: GET /contato&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 1, &quot;para&quot;: 1, &quot;texto&quot;: &quot;o script roda do zero,&lt;br/&gt;gera o HTML e termina&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;200 OK + HTML do formulário&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;Requisição 2: POST /contato (dados)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 1, &quot;para&quot;: 1, &quot;texto&quot;: &quot;roda do zero de novo:&lt;br/&gt;não lembra da requisição 1&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;303 See Other&lt;br/&gt;Location: /contato&quot;, &quot;bloco&quot;: null}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<h2 id="como-rodar-os-exemplos-deste-capítulo">7.2 Como rodar os exemplos deste capítulo</h2>
+<p>Copie a pasta <code>cap07</code> para dentro da pasta do ambiente (<code>ambiente-nginx</code>), como nos capítulos anteriores. Desta vez, os exemplos são páginas web, e não programas de terminal. Para abri-los no navegador, use o servidor embutido do PHP, que você conheceu no Capítulo 1, rodando dentro do contêiner:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose run <span class="at">--rm</span> <span class="at">-p</span> 8000:8000 php php <span class="at">-S</span> 0.0.0.0:8000 <span class="at">-t</span> cap07/exemplos</span></code></pre></div>
+<p>O comando cria um contêiner temporário a partir do serviço <code>php</code>, publica a porta 8000 e serve a pasta <code>cap07/exemplos</code>. Abra <code>http://localhost:8000/01-get.php</code> no navegador. Para parar o servidor, pressione <code>Ctrl+C</code>.</p>
+<p>Usamos o servidor embutido aqui porque ele permite servir qualquer pasta, sem mexer na configuração do Nginx. O Nginx continua de pé na porta 8080, servindo a pasta <code>public</code> do ambiente. A partir da Parte 6, o blog vai rodar nele.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> o servidor embutido do PHP é feito para desenvolvimento. Ele atende uma requisição por vez e não tem as proteções de um servidor de verdade. Nunca use em produção.</p>
+</aside>
+<h2 id="recebendo-dados-pela-url-_get">7.3 Recebendo dados pela URL: <code>$_GET</code></h2>
+<p>Os dados que aparecem na URL depois do <code>?</code> formam a <strong>query string</strong>. Cada par <code>nome=valor</code> é separado por <code>&amp;</code>:</p>
+<pre><code>http://localhost:8000/01-get.php?nome=Ana&amp;idade=30</code></pre>
+<p>O PHP lê a query string e entrega os valores no array <code>$_GET</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Acesse: http://localhost:8000/01-get.php?nome=Ana&amp;idade=30</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="va">$nome</span> <span class="op">=</span> <span class="va">$_GET</span>[<span class="st">&#39;nome&#39;</span>] <span class="op">??</span> <span class="st">&#39;visitante&#39;</span><span class="ot">;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="va">$idade</span> <span class="op">=</span> <span class="va">$_GET</span>[<span class="st">&#39;idade&#39;</span>] <span class="op">??</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">P</span>arâmetros <span class="cn">GET</span><span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>h1<span class="op">&gt;</span><span class="cn">O</span>lá<span class="ot">,</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="va">$nome</span>) <span class="kw">?&gt;</span><span class="op">!&lt;/</span>h1<span class="op">&gt;</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">if</span> (<span class="va">$idade</span> <span class="op">!==</span> <span class="kw">null</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">V</span>ocê tem <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="va">$idade</span>) <span class="kw">?&gt;</span> anos<span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">endif</span><span class="ot">;</span> <span class="kw">?&gt;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>h2<span class="op">&gt;</span><span class="cn">T</span>odos os parâmetros recebidos<span class="op">&lt;/</span>h2<span class="op">&gt;</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>pre<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="fu">print_r</span>(<span class="va">$_GET</span><span class="ot">,</span> <span class="kw">true</span>)) <span class="kw">?&gt;</span><span class="op">&lt;/</span>pre<span class="op">&gt;</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>form method<span class="op">=</span><span class="st">&quot;get&quot;</span><span class="op">&gt;</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;text&quot;</span> name<span class="op">=</span><span class="st">&quot;nome&quot;</span> placeholder<span class="op">=</span><span class="st">&quot;Seu nome&quot;</span><span class="op">&gt;</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>button<span class="op">&gt;</span><span class="cn">E</span>nviar<span class="op">&lt;/</span>button<span class="op">&gt;</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>form<span class="op">&gt;</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>Algumas observações:</p>
+<ul>
+<li><code>$_GET</code> é uma <strong>superglobal</strong>: um array que o PHP cria sozinho e que existe em qualquer lugar do código, inclusive dentro de funções.</li>
+<li>Os valores sempre chegam como <strong>texto</strong>. Mesmo <code>idade=30</code> chega como a string <code>'30'</code>. Se você precisar de um número, terá que validar e converter (seção 7.5).</li>
+<li>O parâmetro pode simplesmente não existir. Por isso usamos <code>??</code> para dar um valor padrão. Acessar <code>$_GET['nome']</code> diretamente, sem o parâmetro na URL, gera um aviso.</li>
+<li>Um formulário com <code>method="get"</code> coloca os campos na URL. Experimente digitar um nome e enviar: a URL muda para <code>?nome=...</code>.</li>
+</ul>
+<p>Repare também na sintaxe dos arquivos que misturam PHP e HTML. O trecho entre <code>&lt;?php</code> e <code>?&gt;</code> no topo prepara as variáveis. Depois vem o HTML, com pequenos trechos de PHP: <code>&lt;?= ... ?&gt;</code> é um atalho para <code>&lt;?php echo ... ?&gt;</code>, e <code>if (...):</code> com <code>endif;</code> é uma forma alternativa do <code>if</code> que fica mais legível no meio do HTML. O mesmo vale para <code>foreach:</code> e <code>endforeach;</code>.</p>
+<p>O <code>htmlspecialchars()</code> que aparece em todo lugar não está ali por enfeite. A seção 7.5 explica por que ele é obrigatório.</p>
+<h2 id="enviando-formulários-_post">7.4 Enviando formulários: <code>$_POST</code></h2>
+<p>Quando o formulário usa <code>method="post"</code>, os dados vão no corpo da requisição e chegam no array <code>$_POST</code>. Para saber se a página foi aberta normalmente ou se o formulário foi enviado, consulte o método da requisição em <code>$_SERVER['REQUEST_METHOD']</code>.</p>
+<p>O exemplo a seguir é uma calculadora de IMC:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="va">$resultado</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$_SERVER</span>[<span class="st">&#39;REQUEST_METHOD&#39;</span>] <span class="op">===</span> <span class="st">&#39;POST&#39;</span>) {</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$peso</span> <span class="op">=</span> <span class="dt">(float)</span> <span class="fu">str_replace</span>(<span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span><span class="ot">,</span> <span class="va">$_POST</span>[<span class="st">&#39;peso&#39;</span>] <span class="op">??</span> <span class="st">&#39;0&#39;</span>)<span class="ot">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">$altura</span> <span class="op">=</span> <span class="dt">(float)</span> <span class="fu">str_replace</span>(<span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span><span class="ot">,</span> <span class="va">$_POST</span>[<span class="st">&#39;altura&#39;</span>] <span class="op">??</span> <span class="st">&#39;0&#39;</span>)<span class="ot">;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$peso</span> <span class="op">&gt;</span> <span class="dv">0</span> <span class="op">&amp;&amp;</span> <span class="va">$altura</span> <span class="op">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">$resultado</span> <span class="op">=</span> <span class="va">$peso</span> <span class="op">/</span> <span class="va">$altura</span> <span class="op">**</span> <span class="dv">2</span><span class="ot">;</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">C</span>alculadora de <span class="cn">IMC</span><span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>h1<span class="op">&gt;</span><span class="cn">C</span>alculadora de <span class="cn">IMC</span><span class="op">&lt;/</span>h1<span class="op">&gt;</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>form method<span class="op">=</span><span class="st">&quot;post&quot;</span><span class="op">&gt;</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>label<span class="op">&gt;</span><span class="cn">P</span>eso (kg)<span class="ot">:</span> <span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;text&quot;</span> name<span class="op">=</span><span class="st">&quot;peso&quot;</span> value<span class="op">=</span><span class="st">&quot;&lt;?= htmlspecialchars(</span><span class="va">$_POST</span>[<span class="er">&#39;</span><span class="st">peso&#39;] ?? &#39;&#39;) ?&gt;&quot;</span><span class="op">&gt;&lt;/</span>label<span class="op">&gt;</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>label<span class="op">&gt;</span><span class="cn">A</span>ltura (m)<span class="ot">:</span> <span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;text&quot;</span> name<span class="op">=</span><span class="st">&quot;altura&quot;</span> value<span class="op">=</span><span class="st">&quot;&lt;?= htmlspecialchars(</span><span class="va">$_POST</span>[<span class="er">&#39;</span><span class="st">altura&#39;] ?? &#39;&#39;) ?&gt;&quot;</span><span class="op">&gt;&lt;/</span>label<span class="op">&gt;</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>button<span class="op">&gt;</span><span class="cn">C</span>alcular<span class="op">&lt;/</span>button<span class="op">&gt;</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>form<span class="op">&gt;</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">if</span> (<span class="va">$resultado</span> <span class="op">!==</span> <span class="kw">null</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">S</span>eu <span class="cn">IMC</span> é <span class="op">&lt;</span>strong<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$resultado</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>) <span class="kw">?&gt;</span><span class="op">&lt;/</span>strong<span class="op">&gt;.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">elseif</span> (<span class="va">$_SERVER</span>[<span class="st">&#39;REQUEST_METHOD&#39;</span>] <span class="op">===</span> <span class="st">&#39;POST&#39;</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">I</span>nforme peso e altura válidos<span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">endif</span><span class="ot">;</span> <span class="kw">?&gt;</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>O mesmo arquivo faz dois papéis: na primeira visita (<code>GET</code>), mostra o formulário vazio; no envio (<code>POST</code>), calcula e mostra o resultado. Os campos são preenchidos de novo com os valores enviados (<code>value="..."</code>), para que o usuário não precise digitar tudo outra vez.</p>
+<p>Como o formulário não tem o atributo <code>action</code>, ele é enviado para o próprio endereço da página. O nome de cada campo (<code>name="peso"</code>) vira a chave no array <code>$_POST</code>.</p>
+<p>A superglobal <code>$_SERVER</code> traz outras informações úteis sobre a requisição:</p>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Chave</th>
+<th>Exemplo de valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>REQUEST_METHOD</code></td>
+<td><code>POST</code></td>
+</tr>
+<tr class="even">
+<td><code>REQUEST_URI</code></td>
+<td><code>/contato?origem=menu</code></td>
+</tr>
+<tr class="odd">
+<td><code>QUERY_STRING</code></td>
+<td><code>origem=menu</code></td>
+</tr>
+<tr class="even">
+<td><code>HTTP_USER_AGENT</code></td>
+<td>A identificação do navegador</td>
+</tr>
+<tr class="odd">
+<td><code>REMOTE_ADDR</code></td>
+<td>O endereço IP do visitante</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> use <code>GET</code> para tudo o que só lê informações (páginas, buscas, filtros) e <code>POST</code> para tudo o que altera algo (cadastros, exclusões, envio de mensagens). Uma URL com <code>GET</code> pode ser salva nos favoritos, compartilhada e aberta de novo por robôs de busca. Imagine um link <code>excluir.php?id=10</code> sendo visitado por um robô.</p>
+</aside>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.4:</strong> o PHP só preenche <code>$_POST</code> e <code>$_FILES</code> em requisições <code>POST</code>. Interfaces de programação (APIs) costumam usar também os métodos <code>PUT</code> e <code>PATCH</code>. A partir do PHP 8.4, a função <code>request_parse_body()</code> lê o corpo dessas requisições e devolve os dados no mesmo formato de <code>$_POST</code> e <code>$_FILES</code>.</p>
+</aside>
+<h2 id="nunca-confie-na-entrada-do-usuário">7.5 Nunca confie na entrada do usuário</h2>
+<p>Esta é a regra mais importante da programação web: <strong>tudo o que vem do navegador pode ter sido alterado</strong>. Parâmetros da URL, campos de formulário, cookies, cabeçalhos e arquivos enviados podem conter qualquer coisa, inclusive dados preparados para atacar o seu site. Isso vale mesmo para campos que parecem “travados”, como um <code>&lt;select&gt;</code> ou um campo <code>hidden</code>: qualquer pessoa pode montar uma requisição à mão com os valores que quiser.</p>
+<p>A defesa tem duas partes: <strong>validar na entrada</strong> e <strong>escapar na saída</strong>.</p>
+<h3 id="validando-a-entrada">Validando a entrada</h3>
+<p>Validar é conferir se o dado tem o formato esperado antes de usá-lo. A função <code>filter_var()</code> resolve os casos mais comuns:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;ana@exemplo.com&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_EMAIL</span>))<span class="ot">;</span> <span class="co">// string(15) &quot;ana@exemplo.com&quot;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;ana@&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_EMAIL</span>))<span class="ot">;</span>            <span class="co">// bool(false)</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;42&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_INT</span>))<span class="ot">;</span>                <span class="co">// int(42)</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;4.2&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_INT</span>))<span class="ot">;</span>               <span class="co">// bool(false)</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Inteiro dentro de um intervalo</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;150&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_INT</span><span class="ot">,</span> [</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;options&#39;</span> =&gt; [<span class="st">&#39;min_range&#39;</span> =&gt; <span class="dv">1</span><span class="ot">,</span> <span class="st">&#39;max_range&#39;</span> =&gt; <span class="dv">120</span>]<span class="ot">,</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>]))<span class="ot">;</span>                                                            <span class="co">// bool(false)</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;https://paulorb.dev&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_URL</span>))<span class="ot">;</span> <span class="co">// string(19) &quot;https://paulorb.dev&quot;</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;on&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_BOOL</span>))<span class="ot">;</span>               <span class="co">// bool(true)</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">filter_var</span>(<span class="st">&#39;sim&#39;</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_BOOL</span>))<span class="ot">;</span>              <span class="co">// bool(false): só entende 1, true, on e yes</span></span></code></pre></div>
+<p>Quando o dado é válido, <code>filter_var()</code> devolve o valor (já convertido, no caso de números e booleanos). Quando não é, devolve <code>false</code>.</p>
+<p>Para valores que precisam estar em uma lista, como as opções de um <code>&lt;select&gt;</code>, confira se o valor recebido está entre os permitidos com <code>in_array($valor, $permitidos, true)</code> ou <code>array_key_exists()</code>. Para textos, confira o tamanho com <code>mb_strlen()</code>, que conta caracteres, e não bytes.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> a validação no navegador (atributos como <code>required</code> e <code>type="email"</code>) melhora a experiência do usuário, porque mostra o erro sem enviar nada. Mas ela não protege nada, porque pode ser desligada em segundos. A validação que vale é a do servidor.</p>
+</aside>
+<h3 id="escapando-a-saída-xss">Escapando a saída: XSS</h3>
+<p>Considere esta página de busca:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Acesse: http://localhost:8000/03-xss.php?busca=&lt;script&gt;alert(&#39;invadido&#39;)&lt;/script&gt;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="va">$busca</span> <span class="op">=</span> <span class="va">$_GET</span>[<span class="st">&#39;busca&#39;</span>] <span class="op">??</span> <span class="st">&#39;&#39;</span><span class="ot">;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">XSS</span><span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;!--</span> <span class="cn">ERRADO</span><span class="ot">:</span> o texto vai direto para o <span class="cn">HTML</span> <span class="op">-</span>-&gt;</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">V</span>ocê buscou por<span class="ot">:</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$busca</span> <span class="kw">?&gt;</span><span class="op">&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;!--</span> <span class="cn">CERTO</span><span class="ot">:</span> os caracteres especiais viram texto <span class="op">-</span>-&gt;</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">V</span>ocê buscou por<span class="ot">:</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="va">$busca</span>) <span class="kw">?&gt;</span><span class="op">&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>Abra o endereço do comentário. Na primeira linha, o navegador não mostra o texto <code>&lt;script&gt;...</code>: ele <strong>executa</strong> o script, porque o PHP colocou o que veio da URL direto no HTML. Na segunda, o texto aparece como foi digitado.</p>
+<p>Esse ataque se chama <strong>XSS</strong> (<em>cross-site scripting</em>). Um <code>alert()</code> parece inofensivo, mas o mesmo truque pode roubar cookies de sessão, alterar a página ou enviar dados para outro site. Basta o atacante mandar o link para a vítima. Se o texto for gravado no banco, como um comentário de blog, o script roda para todos os visitantes.</p>
+<p>A função <code>htmlspecialchars()</code> converte os caracteres que têm significado no HTML em <strong>entidades</strong>, que o navegador exibe como texto:</p>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Caractere</th>
+<th>Vira</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&amp;</code></td>
+<td><code>&amp;amp;</code></td>
+</tr>
+<tr class="even">
+<td><code>&lt;</code></td>
+<td><code>&amp;lt;</code></td>
+</tr>
+<tr class="odd">
+<td><code>&gt;</code></td>
+<td><code>&amp;gt;</code></td>
+</tr>
+<tr class="even">
+<td><code>"</code></td>
+<td><code>&amp;quot;</code></td>
+</tr>
+<tr class="odd">
+<td><code>'</code></td>
+<td><code>&amp;#039;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A regra é simples: <strong>todo dado que não foi escrito por você deve passar por <code>htmlspecialchars()</code> antes de ir para o HTML</strong>. Como você vai escrever isso centenas de vezes, vale criar uma função curta. Ela é a primeira função do arquivo <code>src/web.php</code> do projeto deste capítulo:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Escapa um texto para exibir com segurança dentro do HTML.</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> e(<span class="ot">?</span><span class="dt">string</span> <span class="va">$texto</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">htmlspecialchars</span>(<span class="va">$texto</span> <span class="op">??</span> <span class="st">&#39;&#39;</span><span class="ot">,</span> <span class="cn">ENT_QUOTES</span> <span class="op">|</span> <span class="cn">ENT_SUBSTITUTE</span><span class="ot">,</span> <span class="st">&#39;UTF-8&#39;</span>)<span class="ot">;</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Uso: <code>&lt;p&gt;&lt;?= e($comentario) ?&gt;&lt;/p&gt;</code>.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.1:</strong> até o PHP 8.0, <code>htmlspecialchars()</code> não convertia o apóstrofo (<code>'</code>) por padrão, o que deixava brechas em atributos HTML escritos com aspas simples. Desde o PHP 8.1, o padrão passou a ser <code>ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401</code>, que converte os dois tipos de aspas e troca bytes inválidos por um caractere de substituição. A função <code>e()</code> deixa esses valores explícitos, o que não custa nada e deixa claro para quem lê o código.</p>
+</aside>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> <code>htmlspecialchars()</code> protege texto colocado no meio do HTML e dentro de atributos entre aspas. Ela <strong>não</strong> basta para dados colocados dentro de <code>&lt;script&gt;</code>, de <code>style</code> ou de URLs (como <code>href="javascript:..."</code>). O Capítulo 19, dedicado à segurança, trata desses casos.</p>
+</aside>
+<h2 id="redirecionando-depois-do-envio-postredirectget">7.6 Redirecionando depois do envio: Post/Redirect/Get</h2>
+<p>Abra a calculadora de IMC, envie o formulário e aperte F5. O navegador pergunta se você quer reenviar os dados. Na calculadora, não há problema. Em um formulário de contato, o usuário mandaria a mesma mensagem duas vezes. Em uma loja, pagaria duas vezes.</p>
+<p>A solução é o padrão <strong>Post/Redirect/Get</strong> (PRG):</p>
+<ol type="1">
+<li>O formulário é enviado com <code>POST</code>.</li>
+<li>O PHP processa os dados e, se der tudo certo, responde com um <strong>redirecionamento</strong> em vez de uma página.</li>
+<li>O navegador segue o redirecionamento com um novo <code>GET</code>. Atualizar a página agora repete só o <code>GET</code>, que é inofensivo.</li>
+</ol>
+<p>A Figura 7.2 mostra o fluxo completo, já com a mensagem flash da seção 7.9.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap07/post-redirect-get.png" alt="Figura 7.2 – O padrão Post/Redirect/Get" />
+<figcaption aria-hidden="true">Figura 7.2 – O padrão Post/Redirect/Get</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;Navegador&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;index.php&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Sessão&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;POST / (nome, e-mail, mensagem)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;confere CSRF e valida&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;definirFlash(&#x27;sucesso&#x27;, ...)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;303 See Other&lt;br/&gt;Location: /&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;GET /&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;lerFlash() lê e apaga&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;200 OK: formulário + \&quot;Obrigado!\&quot;&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 0, &quot;para&quot;: 0, &quot;texto&quot;: &quot;F5 agora repete só o GET:&lt;br/&gt;nada é enviado de novo&quot;, &quot;bloco&quot;: null}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O redirecionamento é feito com a função <code>header()</code>, que envia um cabeçalho HTTP:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">header</span>(<span class="st">&#39;Location: /obrigado.php&#39;</span><span class="ot">,</span> response_code<span class="ot">:</span> <span class="dv">303</span>)<span class="ot">;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="cf">exit</span><span class="ot">;</span></span></code></pre></div>
+<p>O código 303 (<em>See Other</em>) diz ao navegador para buscar o novo endereço com <code>GET</code>. O <code>exit</code> encerra o script, porque nada mais deve ser processado ou enviado depois do redirecionamento.</p>
+<p>No projeto, essa dupla virou uma função:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Redireciona o navegador e encerra o script.</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> redirecionar(<span class="dt">string</span> <span class="va">$url</span>)<span class="ot">:</span> <span class="dt">never</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">header</span>(<span class="st">&#39;Location: &#39;</span> <span class="op">.</span> <span class="va">$url</span><span class="ot">,</span> response_code<span class="ot">:</span> <span class="dv">303</span>)<span class="ot">;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">exit</span><span class="ot">;</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>O tipo de retorno <code>never</code>, que você conheceu no Capítulo 6, diz que a função nunca devolve o controle para quem a chamou. O argumento nomeado <code>response_code:</code> (PHP 8.0) evita ter que passar o segundo parâmetro de <code>header()</code>, que não nos interessa.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> cabeçalhos precisam ser enviados <strong>antes</strong> de qualquer conteúdo. Se o seu script já tiver mandado HTML, um <code>echo</code> ou até um espaço em branco antes do <code>&lt;?php</code>, o PHP avisa: <em>Cannot modify header information - headers already sent</em>. Por isso, todo o processamento fica no topo do arquivo, antes do HTML. Pelo mesmo motivo, arquivos que só têm código PHP não devem ter o <code>?&gt;</code> de fechamento no final: um espaço ou uma linha em branco depois dele vira conteúdo enviado.</p>
+</aside>
+<h2 id="cookies">7.7 Cookies</h2>
+<p>Um <strong>cookie</strong> é um pequeno texto que o servidor pede para o navegador guardar. Depois disso, o navegador o envia de volta em todas as requisições ao mesmo site, até ele expirar. É assim que um site lembra uma preferência sua de uma visita para outra.</p>
+<p>No PHP, você cria um cookie com <code>setcookie()</code> e lê os cookies recebidos no array <code>$_COOKIE</code>:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Guarda o tema escolhido por 30 dias</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="kw">isset</span>(<span class="va">$_GET</span>[<span class="st">&#39;tema&#39;</span>]) <span class="op">&amp;&amp;</span> <span class="fu">in_array</span>(<span class="va">$_GET</span>[<span class="st">&#39;tema&#39;</span>]<span class="ot">,</span> [<span class="st">&#39;claro&#39;</span><span class="ot">,</span> <span class="st">&#39;escuro&#39;</span>]<span class="ot">,</span> <span class="kw">true</span>)) {</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">setcookie</span>(<span class="st">&#39;tema&#39;</span><span class="ot">,</span> <span class="va">$_GET</span>[<span class="st">&#39;tema&#39;</span>]<span class="ot">,</span> [</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;expires&#39;</span> =&gt; <span class="fu">time</span>() <span class="op">+</span> <span class="dv">60</span> <span class="op">*</span> <span class="dv">60</span> <span class="op">*</span> <span class="dv">24</span> <span class="op">*</span> <span class="dv">30</span><span class="ot">,</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;path&#39;</span> =&gt; <span class="st">&#39;/&#39;</span><span class="ot">,</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;httponly&#39;</span> =&gt; <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;samesite&#39;</span> =&gt; <span class="st">&#39;Lax&#39;</span><span class="ot">,</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    ])<span class="ot">;</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">header</span>(<span class="st">&#39;Location: 05-cookies.php&#39;</span>)<span class="ot">;</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">exit</span><span class="ot">;</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="co">// O cookie vem do navegador e pode ter sido alterado: só aceite valores conhecidos</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="va">$tema</span> <span class="op">=</span> <span class="fu">in_array</span>(<span class="va">$_COOKIE</span>[<span class="st">&#39;tema&#39;</span>] <span class="op">??</span> <span class="kw">null</span><span class="ot">,</span> [<span class="st">&#39;claro&#39;</span><span class="ot">,</span> <span class="st">&#39;escuro&#39;</span>]<span class="ot">,</span> <span class="kw">true</span>) <span class="ot">?</span> <span class="va">$_COOKIE</span>[<span class="st">&#39;tema&#39;</span>] <span class="ot">:</span> <span class="st">&#39;claro&#39;</span><span class="ot">;</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="va">$fundo</span> <span class="op">=</span> <span class="va">$tema</span> <span class="op">===</span> <span class="st">&#39;escuro&#39;</span> <span class="ot">?</span> <span class="st">&#39;#222&#39;</span> <span class="ot">:</span> <span class="st">&#39;#fff&#39;</span><span class="ot">;</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a><span class="va">$texto</span> <span class="op">=</span> <span class="va">$tema</span> <span class="op">===</span> <span class="st">&#39;escuro&#39;</span> <span class="ot">?</span> <span class="st">&#39;#eee&#39;</span> <span class="ot">:</span> <span class="st">&#39;#222&#39;</span><span class="ot">;</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">C</span>ookies<span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>style<span class="op">&gt;</span>body { background<span class="ot">:</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$fundo</span> <span class="kw">?&gt;</span><span class="ot">;</span> color<span class="ot">:</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$texto</span> <span class="kw">?&gt;</span><span class="ot">;</span> font<span class="op">-</span>family<span class="ot">:</span> sans<span class="op">-</span>serif<span class="ot">;</span> }<span class="op">&lt;/</span>style<span class="op">&gt;</span></span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">T</span>ema atual<span class="ot">:</span> <span class="op">&lt;</span>strong<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$tema</span> <span class="kw">?&gt;</span><span class="op">&lt;/</span>strong<span class="op">&gt;&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;&lt;</span>a href<span class="op">=</span><span class="st">&quot;?tema=claro&quot;</span><span class="op">&gt;</span><span class="cn">C</span>laro<span class="op">&lt;/</span>a<span class="op">&gt;</span> <span class="op">|</span> <span class="op">&lt;</span>a href<span class="op">=</span><span class="st">&quot;?tema=escuro&quot;</span><span class="op">&gt;</span><span class="cn">E</span>scuro<span class="op">&lt;/</span>a<span class="op">&gt;&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>As opções do terceiro parâmetro controlam o comportamento do cookie:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Opção</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>expires</code></td>
+<td>Momento em que o cookie expira, em segundos desde 1970 (<code>time()</code> + duração). Sem ela, o cookie some quando o navegador fecha.</td>
+</tr>
+<tr class="even">
+<td><code>path</code></td>
+<td>Em quais caminhos do site o cookie é enviado. <code>/</code> vale para o site todo.</td>
+</tr>
+<tr class="odd">
+<td><code>secure</code></td>
+<td>Só envia o cookie por HTTPS. Ligue em produção.</td>
+</tr>
+<tr class="even">
+<td><code>httponly</code></td>
+<td>Impede que JavaScript leia o cookie, o que limita o estrago de um XSS.</td>
+</tr>
+<tr class="odd">
+<td><code>samesite</code></td>
+<td>Controla o envio em requisições vindas de outros sites. <code>Lax</code> é um bom padrão e ajuda contra CSRF.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dois detalhes confundem quem está começando:</p>
+<ul>
+<li><code>setcookie()</code> envia um cabeçalho, então tem as mesmas regras de <code>header()</code>: precisa vir antes de qualquer saída.</li>
+<li>O cookie criado só aparece em <code>$_COOKIE</code> na <strong>próxima</strong> requisição, porque <code>$_COOKIE</code> contém o que o navegador enviou, e o navegador ainda não tinha o cookie. É mais um bom motivo para redirecionar depois de gravar.</li>
+</ul>
+<p>Para apagar um cookie, grave-o de novo com uma data de expiração no passado, como <code>time() - 3600</code>.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> o usuário pode ver e alterar os cookies no próprio navegador. Por isso, o exemplo confere o valor recebido contra a lista de temas permitidos antes de usá-lo. Nunca guarde em cookies informações sensíveis ou que decidam permissões, como <code>admin=1</code>. Para isso existem as sessões.</p>
+</aside>
+<h2 id="sessões">7.8 Sessões</h2>
+<p>Uma <strong>sessão</strong> guarda dados no <strong>servidor</strong>, e não no navegador. O navegador recebe só um cookie com um identificador aleatório e longo (o <em>ID de sessão</em>). A cada requisição, o PHP usa esse identificador para encontrar os dados daquele visitante e os coloca no array <code>$_SESSION</code> (Figura 7.3).</p>
+<figure>
+<img loading="lazy" src="../figuras/cap07/sessao.png" alt="Figura 7.3 – O cookie de sessão e os dados guardados no servidor" />
+<figcaption aria-hidden="true">Figura 7.3 – O cookie de sessão e os dados guardados no servidor</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Cookie</th>
+<th>Sessão</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Onde ficam os dados</td>
+<td>No navegador</td>
+<td>No servidor</td>
+</tr>
+<tr class="even">
+<td>O usuário pode alterar?</td>
+<td>Sim</td>
+<td>Não (só o identificador)</td>
+</tr>
+<tr class="odd">
+<td>Quanto tempo duram</td>
+<td>Até a data de expiração</td>
+<td>Em geral, até o navegador fechar ou a sessão expirar por inatividade</td>
+</tr>
+<tr class="even">
+<td>Usos típicos</td>
+<td>Preferências, “lembrar de mim”</td>
+<td>Login, carrinho de compras, mensagens entre páginas</td>
+</tr>
+</tbody>
+</table></div>
+<p>Para usar sessões, chame <code>session_start()</code> no início do script, antes de qualquer saída. Depois disso, <code>$_SESSION</code> funciona como um array comum, que o PHP salva sozinho ao final de cada requisição:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">session_start</span>([</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;cookie_httponly&#39;</span> =&gt; <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;cookie_samesite&#39;</span> =&gt; <span class="st">&#39;Lax&#39;</span><span class="ot">,</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;use_strict_mode&#39;</span> =&gt; <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>])<span class="ot">;</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Conta quantas vezes este visitante abriu a página</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="va">$_SESSION</span>[<span class="st">&#39;visitas&#39;</span>] <span class="op">=</span> (<span class="va">$_SESSION</span>[<span class="st">&#39;visitas&#39;</span>] <span class="op">??</span> <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span><span class="ot">;</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="kw">isset</span>(<span class="va">$_GET</span>[<span class="st">&#39;zerar&#39;</span>])) {</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">$_SESSION</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">session_destroy</span>()<span class="ot">;</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">header</span>(<span class="st">&#39;Location: 04-sessao.php&#39;</span>)<span class="ot">;</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">exit</span><span class="ot">;</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">S</span>essões<span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">V</span>ocê abriu esta página <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$_SESSION</span>[<span class="st">&#39;visitas&#39;</span>] <span class="kw">?&gt;</span> vez(es)<span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">I</span>dentificador da sessão<span class="ot">:</span> <span class="op">&lt;</span>code<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="fu">session_id</span>()) <span class="kw">?&gt;</span><span class="op">&lt;/</span>code<span class="op">&gt;&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;&lt;</span>a href<span class="op">=</span><span class="st">&quot;04-sessao.php&quot;</span><span class="op">&gt;</span><span class="cn">R</span>ecarregar<span class="op">&lt;/</span>a<span class="op">&gt;</span> <span class="op">|</span> <span class="op">&lt;</span>a href<span class="op">=</span><span class="st">&quot;04-sessao.php?zerar=1&quot;</span><span class="op">&gt;</span><span class="cn">Z</span>erar<span class="op">&lt;/</span>a<span class="op">&gt;&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>Abra a página em uma janela normal e em uma janela anônima: cada uma tem o seu contador, porque cada uma recebeu um identificador diferente.</p>
+<p>As opções passadas para <code>session_start()</code> deixam o cookie de sessão mais seguro:</p>
+<ul>
+<li><code>cookie_httponly</code>: o JavaScript da página não consegue ler o identificador.</li>
+<li><code>cookie_samesite</code>: o cookie não é enviado em formulários vindos de outros sites.</li>
+<li><code>use_strict_mode</code>: o PHP recusa identificadores que ele mesmo não criou. Sem isso, um atacante poderia “plantar” um identificador conhecido no navegador da vítima e esperar ela fazer login.</li>
+</ul>
+<p>Em produção, com HTTPS, acrescente <code>'cookie_secure' =&gt; true</code>.</p>
+<p>Duas operações completam o uso de sessões:</p>
+<ul>
+<li><strong>Encerrar a sessão (logout):</strong> esvazie o array com <code>$_SESSION = []</code> e chame <code>session_destroy()</code>, que apaga os dados no servidor.</li>
+<li><strong>Trocar o identificador no login:</strong> chame <code>session_regenerate_id(true)</code> logo depois de confirmar a senha. Assim, o identificador que existia antes do login, e que pode ter vazado, deixa de valer. O Exercício 2 mostra isso na prática.</li>
+</ul>
+<p>No projeto, a abertura da sessão ficou em uma função, para que todas as páginas usem as mesmas opções:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Inicia a sessão com opções seguras.</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> iniciarSessao()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">session_status</span>() <span class="op">===</span> <span class="cn">PHP_SESSION_ACTIVE</span>) {</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span><span class="ot">;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">session_start</span>([</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;cookie_httponly&#39;</span> =&gt; <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;cookie_samesite&#39;</span> =&gt; <span class="st">&#39;Lax&#39;</span><span class="ot">,</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;use_strict_mode&#39;</span> =&gt; <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    ])<span class="ot">;</span></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<h2 id="mensagens-flash">7.9 Mensagens flash</h2>
+<p>Quando o PHP redireciona depois de um envio (seção 7.6), a página de destino não sabe o que aconteceu. Como mostrar “Mensagem enviada com sucesso!” depois do redirecionamento?</p>
+<p>A resposta é a <strong>mensagem flash</strong>: uma mensagem guardada na sessão que é exibida uma única vez e apagada em seguida.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Guarda uma mensagem para ser exibida na próxima página (e só nela).</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> definirFlash(<span class="dt">string</span> <span class="va">$tipo</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$mensagem</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">$_SESSION</span>[<span class="st">&#39;flash&#39;</span>] <span class="op">=</span> [<span class="st">&#39;tipo&#39;</span> =&gt; <span class="va">$tipo</span><span class="ot">,</span> <span class="st">&#39;mensagem&#39;</span> =&gt; <span class="va">$mensagem</span>]<span class="ot">;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="co"> * Lê e apaga a mensagem guardada por definirFlash().</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> lerFlash()<span class="ot">:</span> <span class="ot">?</span><span class="dt">array</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    <span class="va">$flash</span> <span class="op">=</span> <span class="va">$_SESSION</span>[<span class="st">&#39;flash&#39;</span>] <span class="op">??</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">unset</span>(<span class="va">$_SESSION</span>[<span class="st">&#39;flash&#39;</span>])<span class="ot">;</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$flash</span><span class="ot">;</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>O fluxo fica assim: o script que processa o formulário chama <code>definirFlash('sucesso', '...')</code> e redireciona. A página de destino chama <code>lerFlash()</code> e, se houver mensagem, a exibe. Como <code>lerFlash()</code> apaga a mensagem, ela não aparece de novo se o usuário atualizar a página.</p>
+<h2 id="protegendo-formulários-contra-csrf">7.10 Protegendo formulários contra CSRF</h2>
+<p>Imagine que o seu blog tem um formulário para excluir posts, e você está logado como administrador. Você visita outro site, que tem escondido nele um formulário apontando para o seu blog e um JavaScript que o envia sozinho. O navegador envia a requisição junto com o seu cookie de sessão, e o seu blog acha que foi você quem pediu a exclusão. A Figura 7.4 mostra o ataque e a defesa que você vai ver a seguir.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap07/csrf.png" alt="Figura 7.4 – Um ataque CSRF, com e sem token" />
+<figcaption aria-hidden="true">Figura 7.4 – Um ataque CSRF, com e sem token</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;Vítima (logada no blog)&quot;, &quot;ator&quot;: true}, {&quot;nome&quot;: &quot;Site malicioso&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Seu blog&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;visita a página&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;formulário escondido&lt;br/&gt;action=\&quot;blog/excluir\&quot; + script que o envia&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;POST /excluir (com o cookie de sessão)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;post excluído 😱&quot;, &quot;bloco&quot;: &quot;sem token CSRF&quot;}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 2, &quot;para&quot;: 2, &quot;texto&quot;: &quot;token ausente ou diferente&lt;br/&gt;do guardado na sessão&quot;, &quot;bloco&quot;: &quot;com token CSRF&quot;}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;403 Proibido&quot;, &quot;bloco&quot;: &quot;com token CSRF&quot;}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Esse ataque se chama <strong>CSRF</strong> (<em>cross-site request forgery</em>, ou falsificação de requisição entre sites). A opção <code>samesite</code> dos cookies já atrapalha bastante o atacante, mas a defesa clássica, recomendada pela OWASP, é o <strong>token CSRF</strong>:</p>
+<ol type="1">
+<li>O servidor gera um valor aleatório e o guarda na sessão do usuário.</li>
+<li>Todo formulário inclui esse valor em um campo escondido.</li>
+<li>Ao receber o envio, o servidor confere se o valor enviado é igual ao da sessão.</li>
+</ol>
+<p>O site do atacante não consegue ler o token (ele está na sessão e nas páginas do seu site, às quais o atacante não tem acesso), então não consegue montar um formulário válido.</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Devolve o token CSRF da sessão, criando um na primeira vez.</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> tokenCsrf()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">$_SESSION</span>[<span class="st">&#39;csrf&#39;</span>] <span class="op">??=</span> <span class="fu">bin2hex</span>(<span class="fu">random_bytes</span>(<span class="dv">32</span>))<span class="ot">;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$_SESSION</span>[<span class="st">&#39;csrf&#39;</span>]<span class="ot">;</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="co"> * Confere se o token enviado pelo formulário é o mesmo da sessão.</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> csrfValido(<span class="ot">?</span><span class="dt">string</span> <span class="va">$tokenEnviado</span>)<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">is_string</span>(<span class="va">$tokenEnviado</span>)</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>        <span class="op">&amp;&amp;</span> <span class="kw">isset</span>(<span class="va">$_SESSION</span>[<span class="st">&#39;csrf&#39;</span>])</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>        <span class="op">&amp;&amp;</span> <span class="fu">hash_equals</span>(<span class="va">$_SESSION</span>[<span class="st">&#39;csrf&#39;</span>]<span class="ot">,</span> <span class="va">$tokenEnviado</span>)<span class="ot">;</span></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Alguns detalhes importantes:</p>
+<ul>
+<li><code>random_bytes(32)</code> gera 32 bytes aleatórios próprios para segurança, e <code>bin2hex()</code> os transforma em 64 caracteres hexadecimais. Nunca use <code>rand()</code> ou <code>uniqid()</code> para isso: os valores deles podem ser adivinhados.</li>
+<li>O operador <code>??=</code> só atribui se a chave ainda não existir. Assim, o token é criado uma vez e reaproveitado em todas as páginas da sessão.</li>
+<li><code>hash_equals()</code> compara dois textos sempre no mesmo tempo, não importa em que posição eles diferem. Uma comparação com <code>===</code> para na primeira diferença, e um atacante paciente poderia medir esse tempo para descobrir o token caractere por caractere.</li>
+</ul>
+<p>No formulário, o token vai em um campo escondido:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;hidden&quot;</span> name<span class="op">=</span><span class="st">&quot;_csrf&quot;</span> value<span class="op">=</span><span class="st">&quot;&lt;?= e(tokenCsrf()) ?&gt;&quot;</span><span class="op">&gt;</span></span></code></pre></div>
+<p>E no processamento, ele é conferido antes de qualquer outra coisa:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="op">!</span>csrfValido(<span class="va">$_POST</span>[<span class="st">&#39;_csrf&#39;</span>] <span class="op">??</span> <span class="kw">null</span>)) {</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">http_response_code</span>(<span class="dv">403</span>)<span class="ot">;</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">exit</span>(<span class="st">&#39;Sessão expirada. Volte, recarregue a página e tente de novo.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<h2 id="upload-de-arquivos">7.11 Upload de arquivos</h2>
+<p>Receber arquivos é uma das tarefas mais delicadas de um site, porque você está deixando estranhos gravarem coisas no seu servidor. Vamos por partes.</p>
+<h3 id="o-formulário">O formulário</h3>
+<p>Um formulário com upload precisa de duas coisas: <code>method="post"</code> e o atributo <code>enctype="multipart/form-data"</code>. Sem o <code>enctype</code>, o navegador envia só o nome do arquivo, e não o conteúdo.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode html"><code class="sourceCode html"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">form</span> <span class="er">method</span><span class="ot">=</span><span class="st">&quot;post&quot;</span> <span class="er">enctype</span><span class="ot">=</span><span class="st">&quot;multipart/form-data&quot;</span><span class="dt">&gt;</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&lt;</span><span class="kw">input</span> <span class="er">type</span><span class="ot">=</span><span class="st">&quot;file&quot;</span> <span class="er">name</span><span class="ot">=</span><span class="st">&quot;foto&quot;</span><span class="dt">&gt;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&lt;</span><span class="kw">button</span><span class="dt">&gt;</span>Enviar<span class="dt">&lt;/</span><span class="kw">button</span><span class="dt">&gt;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;/</span><span class="kw">form</span><span class="dt">&gt;</span></span></code></pre></div>
+<h3 id="o-array-_files">O array <code>$_FILES</code></h3>
+<p>Os arquivos recebidos chegam no array <code>$_FILES</code>, e não em <code>$_POST</code>. Para cada campo, há um array com estas informações:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Chave</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>name</code></td>
+<td>O nome original do arquivo no computador do usuário.</td>
+</tr>
+<tr class="even">
+<td><code>full_path</code></td>
+<td>O caminho relativo enviado pelo navegador, útil no upload de pastas.</td>
+</tr>
+<tr class="odd">
+<td><code>type</code></td>
+<td>O tipo informado pelo navegador (não confie nele).</td>
+</tr>
+<tr class="even">
+<td><code>tmp_name</code></td>
+<td>Onde o PHP guardou o arquivo temporariamente no servidor.</td>
+</tr>
+<tr class="odd">
+<td><code>error</code></td>
+<td>O código de erro do upload. <code>UPLOAD_ERR_OK</code> (0) significa sucesso.</td>
+</tr>
+<tr class="even">
+<td><code>size</code></td>
+<td>O tamanho em bytes.</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.1:</strong> a chave <code>full_path</code> foi adicionada no PHP 8.1, para permitir o envio de pastas inteiras com o atributo <code>webkitdirectory</code> do HTML.</p>
+</aside>
+<p>O arquivo temporário é apagado ao final da requisição. Se você quiser mantê-lo, precisa movê-lo para uma pasta definitiva com <code>move_uploaded_file()</code>.</p>
+<p>O exemplo <code>06-upload.php</code> recebe um arquivo e mostra o que o PHP sabe sobre ele:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="va">$mensagem</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$_SERVER</span>[<span class="st">&#39;REQUEST_METHOD&#39;</span>] <span class="op">===</span> <span class="st">&#39;POST&#39;</span>) {</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$arquivo</span> <span class="op">=</span> <span class="va">$_FILES</span>[<span class="st">&#39;foto&#39;</span>] <span class="op">??</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$arquivo</span> <span class="op">===</span> <span class="kw">null</span> <span class="op">||</span> <span class="va">$arquivo</span>[<span class="st">&#39;error&#39;</span>] <span class="op">===</span> <span class="cn">UPLOAD_ERR_NO_FILE</span>) {</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">$mensagem</span> <span class="op">=</span> <span class="st">&#39;Escolha um arquivo.&#39;</span><span class="ot">;</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">elseif</span> (<span class="va">$arquivo</span>[<span class="st">&#39;error&#39;</span>] <span class="op">!==</span> <span class="cn">UPLOAD_ERR_OK</span>) {</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>        <span class="va">$mensagem</span> <span class="op">=</span> <span class="st">&#39;Erro no envio (código &#39;</span> <span class="op">.</span> <span class="va">$arquivo</span>[<span class="st">&#39;error&#39;</span>] <span class="op">.</span> <span class="st">&#39;).&#39;</span><span class="ot">;</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Confere o tipo real pelo conteúdo, e não pelo nome</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>        <span class="va">$tipo</span> <span class="op">=</span> (<span class="kw">new</span> <span class="bu">finfo</span>(<span class="cn">FILEINFO_MIME_TYPE</span>))-&gt;<span class="fu">file</span>(<span class="va">$arquivo</span>[<span class="st">&#39;tmp_name&#39;</span>])<span class="ot">;</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>        <span class="va">$mensagem</span> <span class="op">=</span> <span class="fu">sprintf</span>(</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;Recebido: %s, %s, %d bytes.&#39;</span><span class="ot">,</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>            <span class="va">$arquivo</span>[<span class="st">&#39;name&#39;</span>]<span class="ot">,</span></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>            <span class="va">$tipo</span><span class="ot">,</span></span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>            <span class="va">$arquivo</span>[<span class="st">&#39;size&#39;</span>]<span class="ot">,</span></span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a>        )<span class="ot">;</span></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb20-29"><a href="#cb20-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb20-30"><a href="#cb20-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">U</span>pload<span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb20-31"><a href="#cb20-31" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb20-32"><a href="#cb20-32" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb20-33"><a href="#cb20-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>form method<span class="op">=</span><span class="st">&quot;post&quot;</span> enctype<span class="op">=</span><span class="st">&quot;multipart/form-data&quot;</span><span class="op">&gt;</span></span>
+<span id="cb20-34"><a href="#cb20-34" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;file&quot;</span> name<span class="op">=</span><span class="st">&quot;foto&quot;</span><span class="op">&gt;</span></span>
+<span id="cb20-35"><a href="#cb20-35" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>button<span class="op">&gt;</span><span class="cn">E</span>nviar<span class="op">&lt;/</span>button<span class="op">&gt;</span></span>
+<span id="cb20-36"><a href="#cb20-36" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>form<span class="op">&gt;</span></span>
+<span id="cb20-37"><a href="#cb20-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-38"><a href="#cb20-38" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">if</span> (<span class="va">$mensagem</span> <span class="op">!==</span> <span class="kw">null</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb20-39"><a href="#cb20-39" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>p<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="va">$mensagem</span>) <span class="kw">?&gt;</span><span class="op">&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb20-40"><a href="#cb20-40" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">endif</span><span class="ot">;</span> <span class="kw">?&gt;</span></span>
+<span id="cb20-41"><a href="#cb20-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-42"><a href="#cb20-42" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>pre<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="fu">print_r</span>(<span class="va">$_FILES</span><span class="ot">,</span> <span class="kw">true</span>)) <span class="kw">?&gt;</span><span class="op">&lt;/</span>pre<span class="op">&gt;</span></span>
+<span id="cb20-43"><a href="#cb20-43" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb20-44"><a href="#cb20-44" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>Faça uma experiência: renomeie um PDF para <code>foto.jpg</code> e envie. O nome diz <code>.jpg</code>, e o campo <code>type</code> provavelmente também diz <code>image/jpeg</code>, porque o navegador deduz o tipo pela extensão. Mas a mensagem mostra <code>application/pdf</code>, o tipo verdadeiro, descoberto pelo conteúdo do arquivo.</p>
+<h3 id="os-códigos-de-erro">Os códigos de erro</h3>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Constante</th>
+<th>Valor</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>UPLOAD_ERR_OK</code></td>
+<td>0</td>
+<td>Sucesso.</td>
+</tr>
+<tr class="even">
+<td><code>UPLOAD_ERR_INI_SIZE</code></td>
+<td>1</td>
+<td>Maior que <code>upload_max_filesize</code>, do <code>php.ini</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>UPLOAD_ERR_FORM_SIZE</code></td>
+<td>2</td>
+<td>Maior que o campo <code>MAX_FILE_SIZE</code> do formulário.</td>
+</tr>
+<tr class="even">
+<td><code>UPLOAD_ERR_PARTIAL</code></td>
+<td>3</td>
+<td>O envio foi interrompido no meio.</td>
+</tr>
+<tr class="odd">
+<td><code>UPLOAD_ERR_NO_FILE</code></td>
+<td>4</td>
+<td>Nenhum arquivo foi escolhido.</td>
+</tr>
+<tr class="even">
+<td><code>UPLOAD_ERR_NO_TMP_DIR</code></td>
+<td>6</td>
+<td>Falta a pasta temporária no servidor.</td>
+</tr>
+<tr class="odd">
+<td><code>UPLOAD_ERR_CANT_WRITE</code></td>
+<td>7</td>
+<td>O servidor não conseguiu gravar o arquivo.</td>
+</tr>
+<tr class="even">
+<td><code>UPLOAD_ERR_EXTENSION</code></td>
+<td>8</td>
+<td>Uma extensão do PHP interrompeu o envio.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="os-limites-do-php.ini">Os limites do <code>php.ini</code></h3>
+<p>Três diretivas controlam o tamanho dos uploads. No ambiente do Capítulo 2, o arquivo <code>docker/php/php.ini</code> já define as duas primeiras:</p>
+<ul>
+<li><code>upload_max_filesize = 10M</code>: tamanho máximo de cada arquivo.</li>
+<li><code>post_max_size = 12M</code>: tamanho máximo de toda a requisição, somando arquivos e campos. Precisa ser maior que <code>upload_max_filesize</code>.</li>
+<li><code>max_file_uploads</code>: quantos arquivos podem ser enviados de uma vez (o padrão é 20).</li>
+</ul>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> quando a requisição inteira passa de <code>post_max_size</code>, o PHP descarta tudo: <code>$_POST</code> e <code>$_FILES</code> chegam <strong>vazios</strong>, sem nenhum código de erro. No projeto deste capítulo, isso faz a verificação do token CSRF falhar, porque o token também se perdeu. Se um formulário com upload “esquecer” todos os campos, desconfie desse limite.</p>
+</aside>
+<h3 id="as-regras-de-um-upload-seguro">As regras de um upload seguro</h3>
+<ol type="1">
+<li><strong>Confira o código de erro</strong> antes de qualquer outra coisa.</li>
+<li><strong>Confira o tamanho</strong> no servidor. O campo <code>MAX_FILE_SIZE</code> do formulário só serve para avisar o usuário mais cedo; ele pode ser alterado.</li>
+<li><strong>Descubra o tipo pelo conteúdo</strong>, com a classe <code>finfo</code>, e aceite só uma lista fechada de tipos. Nunca confie na extensão do nome nem no campo <code>type</code>.</li>
+<li><strong>Nunca use o nome original para gravar.</strong> Ele pode conter caminhos como <code>../../index.php</code> ou caracteres estranhos. Gere um nome aleatório e escolha a extensão a partir do tipo verificado.</li>
+<li><strong>Grave fora da pasta pública.</strong> Se um arquivo malicioso conseguir passar e estiver em <code>public/</code>, alguém pode abri-lo pelo navegador, e um <code>.php</code> seria executado. Fora de <code>public/</code>, ele só é entregue quando o seu código decidir.</li>
+<li><strong>Use <code>move_uploaded_file()</code></strong>, que só aceita arquivos que realmente vieram de um upload.</li>
+</ol>
+<p>A Figura 7.5 resume essas verificações na ordem em que acontecem.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap07/upload-seguro.png" alt="Figura 7.5 – As verificações de um upload seguro" />
+<figcaption aria-hidden="true">Figura 7.5 – As verificações de um upload seguro</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O projeto a seguir aplica todas essas regras. No Capítulo 21, os arquivos vão para o Amazon S3, em vez do disco do servidor.</p>
+<h2 id="projeto-prático-formulário-de-contato">7.12 Projeto prático: formulário de contato</h2>
+<p>Todo blog tem uma página “Fale conosco”. Vamos construir a do nosso, com tudo o que este capítulo mostrou:</p>
+<ul>
+<li>campos de nome, e-mail, assunto e mensagem, todos validados no servidor;</li>
+<li>mensagens de erro ao lado de cada campo, sem perder o que o usuário digitou;</li>
+<li>anexo opcional (PDF, JPG ou PNG, até 2 MB);</li>
+<li>proteção contra XSS e CSRF;</li>
+<li>Post/Redirect/Get com mensagem flash de sucesso.</li>
+</ul>
+<p>A estrutura do projeto é esta:</p>
+<pre><code>cap07/projeto/
+├── public/
+│   └── index.php          a página do formulário
+├── src/
+│   ├── web.php            funções de web: e(), sessão, CSRF, flash, redirecionar
+│   └── contato.php        regras do formulário de contato
+└── storage/
+    └── uploads/           anexos recebidos (fora da pasta pública)</code></pre>
+<p>Só a pasta <code>public</code> fica acessível pelo navegador. O código das regras e os arquivos enviados ficam fora dela. É a mesma organização que o blog vai usar.</p>
+<p>Para rodar:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose run <span class="at">--rm</span> <span class="at">-p</span> 8000:8000 php php <span class="at">-S</span> 0.0.0.0:8000 <span class="at">-t</span> cap07/projeto/public</span></code></pre></div>
+<p>E abra <code>http://localhost:8000</code>. Você verá o formulário da Figura 7.6.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap07/tela-contato-vazio.png" alt="Figura 7.6 – O formulário de contato" />
+<figcaption aria-hidden="true">Figura 7.6 – O formulário de contato</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<h3 id="as-funções-de-web">As funções de web</h3>
+<p>O arquivo <code>src/web.php</code> reúne as funções que você viu ao longo do capítulo: <code>e()</code> (seção 7.5), <code>redirecionar()</code> (7.6), <code>iniciarSessao()</code> (7.8), <code>definirFlash()</code> e <code>lerFlash()</code> (7.9), <code>tokenCsrf()</code> e <code>csrfValido()</code> (7.10). Elas não têm nada de específico do formulário de contato e serão reaproveitadas em outros formulários, como mostram os exercícios.</p>
+<h3 id="as-regras-do-contato">As regras do contato</h3>
+<p>O arquivo <code>src/contato.php</code> começa com as constantes que definem as regras:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">ASSUNTOS</span> <span class="op">=</span> [</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;duvida&#39;</span> =&gt; <span class="st">&#39;Dúvida&#39;</span><span class="ot">,</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;orcamento&#39;</span> =&gt; <span class="st">&#39;Orçamento&#39;</span><span class="ot">,</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;sugestao&#39;</span> =&gt; <span class="st">&#39;Sugestão&#39;</span><span class="ot">,</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">TIPOS_DE_ANEXO</span> <span class="op">=</span> [</span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;application/pdf&#39;</span> =&gt; <span class="st">&#39;pdf&#39;</span><span class="ot">,</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;image/jpeg&#39;</span> =&gt; <span class="st">&#39;jpg&#39;</span><span class="ot">,</span></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;image/png&#39;</span> =&gt; <span class="st">&#39;png&#39;</span><span class="ot">,</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">TAMANHO_MAXIMO_ANEXO</span> <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> <span class="dv">1024</span> <span class="op">*</span> <span class="dv">1024</span><span class="ot">;</span> <span class="co">// 2 MB</span></span></code></pre></div>
+<p><code>ASSUNTOS</code> serve para duas coisas: montar as opções do <code>&lt;select&gt;</code> e validar o valor recebido. <code>TIPOS_DE_ANEXO</code> liga cada tipo aceito à extensão que o arquivo vai receber ao ser gravado.</p>
+<p>Em seguida, duas funções tratam os dados de texto. A primeira lê e limpa os dados recebidos, garantindo que todas as chaves existam e sejam strings, mesmo que o atacante envie um formulário incompleto. A segunda devolve um array de erros, indexado pelo nome do campo:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Limpa os dados recebidos do formulário.</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * </span><span class="an">@return</span><span class="co"> array{nome: string, email: string, assunto: string, mensagem: string}</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> lerDadosDoContato(<span class="dt">array</span> <span class="va">$entrada</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;nome&#39;</span> =&gt; <span class="fu">trim</span>(<span class="dt">(string)</span> (<span class="va">$entrada</span>[<span class="st">&#39;nome&#39;</span>] <span class="op">??</span> <span class="st">&#39;&#39;</span>))<span class="ot">,</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;email&#39;</span> =&gt; <span class="fu">trim</span>(<span class="dt">(string)</span> (<span class="va">$entrada</span>[<span class="st">&#39;email&#39;</span>] <span class="op">??</span> <span class="st">&#39;&#39;</span>))<span class="ot">,</span></span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;assunto&#39;</span> =&gt; <span class="dt">(string)</span> (<span class="va">$entrada</span>[<span class="st">&#39;assunto&#39;</span>] <span class="op">??</span> <span class="st">&#39;&#39;</span>)<span class="ot">,</span></span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;mensagem&#39;</span> =&gt; <span class="fu">trim</span>(<span class="dt">(string)</span> (<span class="va">$entrada</span>[<span class="st">&#39;mensagem&#39;</span>] <span class="op">??</span> <span class="st">&#39;&#39;</span>))<span class="ot">,</span></span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    ]<span class="ot">;</span></span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a><span class="co"> * Valida os dados do contato.</span></span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a><span class="co"> * </span><span class="an">@return</span><span class="co"> array</span><span class="kw">&lt;string</span><span class="ot">, string</span><span class="kw">&gt;</span><span class="co"> mensagens de erro, indexadas pelo nome do campo</span></span>
+<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> validarContato(<span class="dt">array</span> <span class="va">$dados</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb24-22"><a href="#cb24-22" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb24-23"><a href="#cb24-23" aria-hidden="true" tabindex="-1"></a>    <span class="va">$erros</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb24-24"><a href="#cb24-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-25"><a href="#cb24-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">mb_strlen</span>(<span class="va">$dados</span>[<span class="st">&#39;nome&#39;</span>]) <span class="op">&lt;</span> <span class="dv">3</span>) {</span>
+<span id="cb24-26"><a href="#cb24-26" aria-hidden="true" tabindex="-1"></a>        <span class="va">$erros</span>[<span class="st">&#39;nome&#39;</span>] <span class="op">=</span> <span class="st">&#39;Informe o seu nome, com pelo menos 3 letras.&#39;</span><span class="ot">;</span></span>
+<span id="cb24-27"><a href="#cb24-27" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb24-28"><a href="#cb24-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-29"><a href="#cb24-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">filter_var</span>(<span class="va">$dados</span>[<span class="st">&#39;email&#39;</span>]<span class="ot">,</span> <span class="cn">FILTER_VALIDATE_EMAIL</span>) <span class="op">===</span> <span class="kw">false</span>) {</span>
+<span id="cb24-30"><a href="#cb24-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">$erros</span>[<span class="st">&#39;email&#39;</span>] <span class="op">=</span> <span class="st">&#39;Informe um e-mail válido.&#39;</span><span class="ot">;</span></span>
+<span id="cb24-31"><a href="#cb24-31" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb24-32"><a href="#cb24-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-33"><a href="#cb24-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span><span class="fu">array_key_exists</span>(<span class="va">$dados</span>[<span class="st">&#39;assunto&#39;</span>]<span class="ot">,</span> <span class="cn">ASSUNTOS</span>)) {</span>
+<span id="cb24-34"><a href="#cb24-34" aria-hidden="true" tabindex="-1"></a>        <span class="va">$erros</span>[<span class="st">&#39;assunto&#39;</span>] <span class="op">=</span> <span class="st">&#39;Escolha um assunto da lista.&#39;</span><span class="ot">;</span></span>
+<span id="cb24-35"><a href="#cb24-35" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb24-36"><a href="#cb24-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-37"><a href="#cb24-37" aria-hidden="true" tabindex="-1"></a>    <span class="va">$tamanho</span> <span class="op">=</span> <span class="fu">mb_strlen</span>(<span class="va">$dados</span>[<span class="st">&#39;mensagem&#39;</span>])<span class="ot">;</span></span>
+<span id="cb24-38"><a href="#cb24-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-39"><a href="#cb24-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$tamanho</span> <span class="op">&lt;</span> <span class="dv">10</span> <span class="op">||</span> <span class="va">$tamanho</span> <span class="op">&gt;</span> <span class="dv">2000</span>) {</span>
+<span id="cb24-40"><a href="#cb24-40" aria-hidden="true" tabindex="-1"></a>        <span class="va">$erros</span>[<span class="st">&#39;mensagem&#39;</span>] <span class="op">=</span> <span class="st">&#39;A mensagem deve ter entre 10 e 2.000 caracteres.&#39;</span><span class="ot">;</span></span>
+<span id="cb24-41"><a href="#cb24-41" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb24-42"><a href="#cb24-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-43"><a href="#cb24-43" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$erros</span><span class="ot">;</span></span>
+<span id="cb24-44"><a href="#cb24-44" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Um array de erros vazio significa que está tudo certo. Essa forma de validar, com uma função que recebe dados e devolve erros, sem mexer em HTML nem em superglobais, é fácil de testar. No Capítulo 16 você vai escrever testes automatizados para ela.</p>
+<p>A última função cuida do anexo, seguindo as regras da seção 7.11:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Valida e salva o anexo enviado, se houver.</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * </span><span class="an">@return</span><span class="co"> array{arquivo: ?string, erro: ?string}</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> salvarAnexo(<span class="ot">?</span><span class="dt">array</span> <span class="va">$arquivo</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$pastaDestino</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$arquivo</span> <span class="op">===</span> <span class="kw">null</span> <span class="op">||</span> <span class="va">$arquivo</span>[<span class="st">&#39;error&#39;</span>] <span class="op">===</span> <span class="cn">UPLOAD_ERR_NO_FILE</span>) {</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [<span class="st">&#39;arquivo&#39;</span> =&gt; <span class="kw">null</span><span class="ot">,</span> <span class="st">&#39;erro&#39;</span> =&gt; <span class="kw">null</span>]<span class="ot">;</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$arquivo</span>[<span class="st">&#39;error&#39;</span>] <span class="op">===</span> <span class="cn">UPLOAD_ERR_INI_SIZE</span> <span class="op">||</span> <span class="va">$arquivo</span>[<span class="st">&#39;error&#39;</span>] <span class="op">===</span> <span class="cn">UPLOAD_ERR_FORM_SIZE</span>) {</span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [<span class="st">&#39;arquivo&#39;</span> =&gt; <span class="kw">null</span><span class="ot">,</span> <span class="st">&#39;erro&#39;</span> =&gt; <span class="st">&#39;O anexo deve ter no máximo 2 MB.&#39;</span>]<span class="ot">;</span></span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-16"><a href="#cb25-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$arquivo</span>[<span class="st">&#39;error&#39;</span>] <span class="op">!==</span> <span class="cn">UPLOAD_ERR_OK</span> <span class="op">||</span> <span class="op">!</span><span class="fu">is_uploaded_file</span>(<span class="va">$arquivo</span>[<span class="st">&#39;tmp_name&#39;</span>])) {</span>
+<span id="cb25-17"><a href="#cb25-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [<span class="st">&#39;arquivo&#39;</span> =&gt; <span class="kw">null</span><span class="ot">,</span> <span class="st">&#39;erro&#39;</span> =&gt; <span class="st">&#39;Não foi possível receber o anexo. Tente de novo.&#39;</span>]<span class="ot">;</span></span>
+<span id="cb25-18"><a href="#cb25-18" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb25-19"><a href="#cb25-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-20"><a href="#cb25-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$arquivo</span>[<span class="st">&#39;size&#39;</span>] <span class="op">&gt;</span> <span class="cn">TAMANHO_MAXIMO_ANEXO</span>) {</span>
+<span id="cb25-21"><a href="#cb25-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [<span class="st">&#39;arquivo&#39;</span> =&gt; <span class="kw">null</span><span class="ot">,</span> <span class="st">&#39;erro&#39;</span> =&gt; <span class="st">&#39;O anexo deve ter no máximo 2 MB.&#39;</span>]<span class="ot">;</span></span>
+<span id="cb25-22"><a href="#cb25-22" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb25-23"><a href="#cb25-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-24"><a href="#cb25-24" aria-hidden="true" tabindex="-1"></a>    <span class="co">// O tipo é descoberto pelo conteúdo do arquivo, e não pelo nome</span></span>
+<span id="cb25-25"><a href="#cb25-25" aria-hidden="true" tabindex="-1"></a>    <span class="va">$tipo</span> <span class="op">=</span> (<span class="kw">new</span> <span class="bu">finfo</span>(<span class="cn">FILEINFO_MIME_TYPE</span>))-&gt;<span class="fu">file</span>(<span class="va">$arquivo</span>[<span class="st">&#39;tmp_name&#39;</span>])<span class="ot">;</span></span>
+<span id="cb25-26"><a href="#cb25-26" aria-hidden="true" tabindex="-1"></a>    <span class="va">$extensao</span> <span class="op">=</span> <span class="cn">TIPOS_DE_ANEXO</span>[<span class="va">$tipo</span>] <span class="op">??</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb25-27"><a href="#cb25-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-28"><a href="#cb25-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$extensao</span> <span class="op">===</span> <span class="kw">null</span>) {</span>
+<span id="cb25-29"><a href="#cb25-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [<span class="st">&#39;arquivo&#39;</span> =&gt; <span class="kw">null</span><span class="ot">,</span> <span class="st">&#39;erro&#39;</span> =&gt; <span class="st">&#39;O anexo deve ser PDF, JPG ou PNG.&#39;</span>]<span class="ot">;</span></span>
+<span id="cb25-30"><a href="#cb25-30" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb25-31"><a href="#cb25-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-32"><a href="#cb25-32" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Nome aleatório: o nome original nunca é usado para gravar</span></span>
+<span id="cb25-33"><a href="#cb25-33" aria-hidden="true" tabindex="-1"></a>    <span class="va">$nomeSalvo</span> <span class="op">=</span> <span class="fu">bin2hex</span>(<span class="fu">random_bytes</span>(<span class="dv">16</span>)) <span class="op">.</span> <span class="st">&#39;.&#39;</span> <span class="op">.</span> <span class="va">$extensao</span><span class="ot">;</span></span>
+<span id="cb25-34"><a href="#cb25-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-35"><a href="#cb25-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span><span class="fu">move_uploaded_file</span>(<span class="va">$arquivo</span>[<span class="st">&#39;tmp_name&#39;</span>]<span class="ot">,</span> <span class="va">$pastaDestino</span> <span class="op">.</span> <span class="st">&#39;/&#39;</span> <span class="op">.</span> <span class="va">$nomeSalvo</span>)) {</span>
+<span id="cb25-36"><a href="#cb25-36" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [<span class="st">&#39;arquivo&#39;</span> =&gt; <span class="kw">null</span><span class="ot">,</span> <span class="st">&#39;erro&#39;</span> =&gt; <span class="st">&#39;Não foi possível salvar o anexo.&#39;</span>]<span class="ot">;</span></span>
+<span id="cb25-37"><a href="#cb25-37" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb25-38"><a href="#cb25-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-39"><a href="#cb25-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> [<span class="st">&#39;arquivo&#39;</span> =&gt; <span class="va">$nomeSalvo</span><span class="ot">,</span> <span class="st">&#39;erro&#39;</span> =&gt; <span class="kw">null</span>]<span class="ot">;</span></span>
+<span id="cb25-40"><a href="#cb25-40" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>A função devolve um array com duas chaves: o nome do arquivo salvo ou a mensagem de erro. Se nenhum arquivo foi escolhido, ela devolve as duas como <code>null</code>, já que o anexo é opcional. A anotação <code>@return array{arquivo: ?string, erro: ?string}</code> documenta esse formato. No Capítulo 12, você vai trocar arrays como este por objetos com propriedades tipadas.</p>
+<h3 id="a-página">A página</h3>
+<p>O arquivo <code>public/index.php</code> junta tudo. A parte de cima processa o envio:</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../src/web.php&#39;</span><span class="ot">;</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../src/contato.php&#39;</span><span class="ot">;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">PASTA_UPLOADS</span> <span class="op">=</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../storage/uploads&#39;</span><span class="ot">;</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>iniciarSessao()<span class="ot">;</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="va">$dados</span> <span class="op">=</span> lerDadosDoContato([])<span class="ot">;</span></span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a><span class="va">$erros</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$_SERVER</span>[<span class="st">&#39;REQUEST_METHOD&#39;</span>] <span class="op">===</span> <span class="st">&#39;POST&#39;</span>) {</span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span>csrfValido(<span class="va">$_POST</span>[<span class="st">&#39;_csrf&#39;</span>] <span class="op">??</span> <span class="kw">null</span>)) {</span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>        <span class="fu">http_response_code</span>(<span class="dv">403</span>)<span class="ot">;</span></span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">exit</span>(<span class="st">&#39;Sessão expirada. Volte, recarregue a página e tente de novo.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>    <span class="va">$dados</span> <span class="op">=</span> lerDadosDoContato(<span class="va">$_POST</span>)<span class="ot">;</span></span>
+<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a>    <span class="va">$erros</span> <span class="op">=</span> validarContato(<span class="va">$dados</span>)<span class="ot">;</span></span>
+<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$erros</span> <span class="op">===</span> []) {</span>
+<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a>        <span class="va">$anexo</span> <span class="op">=</span> salvarAnexo(<span class="va">$_FILES</span>[<span class="st">&#39;anexo&#39;</span>] <span class="op">??</span> <span class="kw">null</span><span class="ot">,</span> <span class="cn">PASTA_UPLOADS</span>)<span class="ot">;</span></span>
+<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-27"><a href="#cb26-27" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$anexo</span>[<span class="st">&#39;erro&#39;</span>] <span class="op">!==</span> <span class="kw">null</span>) {</span>
+<span id="cb26-28"><a href="#cb26-28" aria-hidden="true" tabindex="-1"></a>            <span class="va">$erros</span>[<span class="st">&#39;anexo&#39;</span>] <span class="op">=</span> <span class="va">$anexo</span>[<span class="st">&#39;erro&#39;</span>]<span class="ot">;</span></span>
+<span id="cb26-29"><a href="#cb26-29" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb26-30"><a href="#cb26-30" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-31"><a href="#cb26-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-32"><a href="#cb26-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$erros</span> <span class="op">===</span> []) {</span>
+<span id="cb26-33"><a href="#cb26-33" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Aqui a mensagem seria salva ou enviada por e-mail (Capítulo 8)</span></span>
+<span id="cb26-34"><a href="#cb26-34" aria-hidden="true" tabindex="-1"></a>        <span class="va">$complemento</span> <span class="op">=</span> <span class="kw">isset</span>(<span class="va">$anexo</span>[<span class="st">&#39;arquivo&#39;</span>]) <span class="ot">?</span> <span class="st">&#39; O anexo foi recebido.&#39;</span> <span class="ot">:</span> <span class="st">&#39;&#39;</span><span class="ot">;</span></span>
+<span id="cb26-35"><a href="#cb26-35" aria-hidden="true" tabindex="-1"></a>        definirFlash(<span class="st">&#39;sucesso&#39;</span><span class="ot">,</span> <span class="st">&quot;Obrigado, </span>{<span class="va">$dados</span>[<span class="st">&#39;nome&#39;</span>]}<span class="st">! Sua mensagem foi enviada.</span><span class="va">$complemento</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb26-36"><a href="#cb26-36" aria-hidden="true" tabindex="-1"></a>        redirecionar(<span class="st">&#39;/&#39;</span>)<span class="ot">;</span></span>
+<span id="cb26-37"><a href="#cb26-37" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-38"><a href="#cb26-38" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb26-39"><a href="#cb26-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-40"><a href="#cb26-40" aria-hidden="true" tabindex="-1"></a><span class="va">$flash</span> <span class="op">=</span> lerFlash()<span class="ot">;</span></span>
+<span id="cb26-41"><a href="#cb26-41" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span></code></pre></div>
+<p>Acompanhe o fluxo:</p>
+<ol type="1">
+<li>Na primeira visita (<code>GET</code>), <code>$dados</code> começa com todos os campos vazios (<code>lerDadosDoContato([])</code>) e não há erros. O script pula o <code>if</code> e mostra o formulário.</li>
+<li>No envio (<code>POST</code>), o token CSRF é conferido primeiro. Se falhar, a página para ali, com o código 403.</li>
+<li>Os dados são lidos e validados. O anexo só é processado se os campos de texto estiverem corretos, para não gravar arquivos de envios que serão recusados.</li>
+<li>Se não houver erros, a mensagem flash é definida e o navegador é redirecionado. Se houver, o script segue para o HTML, que mostra o formulário com os erros e com os valores digitados.</li>
+</ol>
+<p>Repare que o nome do usuário vai para a mensagem flash sem escape. Isso está certo: o escape acontece na <strong>saída</strong>, quando a mensagem é colocada no HTML com <code>e()</code>. Escapar na entrada e na saída geraria textos como <code>&amp;amp;amp;</code>.</p>
+<p>A parte de baixo é o HTML. Este é o trecho de um dos campos (o arquivo completo está no repositório):</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>form method<span class="op">=</span><span class="st">&quot;post&quot;</span> enctype<span class="op">=</span><span class="st">&quot;multipart/form-data&quot;</span> novalidate<span class="op">&gt;</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;hidden&quot;</span> name<span class="op">=</span><span class="st">&quot;_csrf&quot;</span> value<span class="op">=</span><span class="st">&quot;&lt;?= e(tokenCsrf()) ?&gt;&quot;</span><span class="op">&gt;</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>label <span class="cf">for</span><span class="op">=</span><span class="st">&quot;nome&quot;</span><span class="op">&gt;</span><span class="cn">N</span>ome<span class="op">&lt;/</span>label<span class="op">&gt;</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;text&quot;</span> id<span class="op">=</span><span class="st">&quot;nome&quot;</span> name<span class="op">=</span><span class="st">&quot;nome&quot;</span> value<span class="op">=</span><span class="st">&quot;&lt;?= e(</span><span class="va">$dados</span>[<span class="er">&#39;</span><span class="st">nome&#39;]) ?&gt;&quot;</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>           <span class="kw">class</span><span class="op">=</span><span class="st">&quot;&lt;?= isset(</span><span class="va">$erros</span>[<span class="er">&#39;</span><span class="st">nome&#39;]) ? &#39;campo-com-erro&#39; : &#39;&#39; ?&gt;&quot;</span><span class="op">&gt;</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">if</span> (<span class="kw">isset</span>(<span class="va">$erros</span>[<span class="st">&#39;nome&#39;</span>]))<span class="ot">:</span> <span class="kw">?&gt;</span><span class="op">&lt;</span>p <span class="kw">class</span><span class="op">=</span><span class="st">&quot;erro&quot;</span><span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> e(<span class="va">$erros</span>[<span class="st">&#39;nome&#39;</span>]) <span class="kw">?&gt;</span><span class="op">&lt;/</span>p<span class="op">&gt;&lt;</span><span class="ot">?</span>php <span class="cf">endif</span><span class="ot">;</span> <span class="kw">?&gt;</span></span></code></pre></div>
+<p>E este é o <code>&lt;select&gt;</code> de assuntos, montado a partir da constante <code>ASSUNTOS</code>, com a opção escolhida marcada:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>select id<span class="op">=</span><span class="st">&quot;assunto&quot;</span> name<span class="op">=</span><span class="st">&quot;assunto&quot;</span> <span class="kw">class</span><span class="op">=</span><span class="st">&quot;&lt;?= isset(</span><span class="va">$erros</span>[<span class="er">&#39;</span><span class="st">assunto&#39;]) ? &#39;campo-com-erro&#39; : &#39;&#39; ?&gt;&quot;</span><span class="op">&gt;</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>option value<span class="op">=</span><span class="st">&quot;&quot;</span><span class="op">&gt;</span><span class="cn">E</span>scolha...<span class="op">&lt;/</span>option<span class="op">&gt;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">foreach</span> (<span class="cn">ASSUNTOS</span> <span class="kw">as</span> <span class="va">$valor</span> =&gt; <span class="va">$rotulo</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>option value<span class="op">=</span><span class="st">&quot;&lt;?= e(</span><span class="va">$valor</span><span class="st">) ?&gt;&quot;</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$dados</span>[<span class="st">&#39;assunto&#39;</span>] <span class="op">===</span> <span class="va">$valor</span> <span class="ot">?</span> <span class="st">&#39;selected&#39;</span> <span class="ot">:</span> <span class="st">&#39;&#39;</span> <span class="kw">?&gt;</span><span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> e(<span class="va">$rotulo</span>) <span class="kw">?&gt;</span><span class="op">&lt;/</span>option<span class="op">&gt;</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">endforeach</span><span class="ot">;</span> <span class="kw">?&gt;</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>select<span class="op">&gt;</span></span></code></pre></div>
+<p>O campo de anexo vem acompanhado do campo escondido <code>MAX_FILE_SIZE</code>, que precisa aparecer <strong>antes</strong> do <code>&lt;input type="file"&gt;</code>:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;hidden&quot;</span> name<span class="op">=</span><span class="st">&quot;MAX_FILE_SIZE&quot;</span> value<span class="op">=</span><span class="st">&quot;&lt;?= TAMANHO_MAXIMO_ANEXO ?&gt;&quot;</span><span class="op">&gt;</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>input type<span class="op">=</span><span class="st">&quot;file&quot;</span> id<span class="op">=</span><span class="st">&quot;anexo&quot;</span> name<span class="op">=</span><span class="st">&quot;anexo&quot;</span> accept<span class="op">=</span><span class="st">&quot;.pdf,.jpg,.jpeg,.png&quot;</span><span class="op">&gt;</span></span></code></pre></div>
+<p>O atributo <code>novalidate</code> do formulário desliga a validação do navegador. Ele está ali só para você conseguir testar a validação do servidor enviando dados errados. Em um site de verdade, você pode removê-lo e deixar as duas validações funcionando juntas.</p>
+<h3 id="testando-o-formulário">Testando o formulário</h3>
+<p>Faça estes testes no navegador:</p>
+<ol type="1">
+<li>Envie o formulário vazio. Todos os campos obrigatórios devem mostrar um erro.</li>
+<li>Preencha só o nome com “Al” e um e-mail inválido. Os erros aparecem, e o que você digitou continua nos campos.</li>
+<li>Digite <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> no nome e envie com algum erro em outro campo. O texto aparece no campo, mas o script não é executado.</li>
+<li>Envie tudo certo, com um PDF. A página é redirecionada e mostra a mensagem de sucesso. Confira o arquivo em <code>storage/uploads</code>, com um nome aleatório. Agora aperte F5: a mensagem some, e nada é reenviado.</li>
+<li>Renomeie um arquivo de texto para <code>.jpg</code> e envie como anexo. O erro “O anexo deve ser PDF, JPG ou PNG” aparece.</li>
+<li>Abra as ferramentas de desenvolvedor do navegador (F12), apague o valor do campo <code>_csrf</code> e envie. A página responde com o erro 403.</li>
+</ol>
+<p>As Figuras 7.7 e 7.8 mostram o resultado dos testes 2 e 4.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap07/tela-contato-erros.png" alt="Figura 7.7 – O formulário com erros de validação" />
+<figcaption aria-hidden="true">Figura 7.7 – O formulário com erros de validação</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<figure>
+<img loading="lazy" src="../figuras/cap07/tela-contato-sucesso.png" alt="Figura 7.8 – A mensagem flash depois do envio" />
+<figcaption aria-hidden="true">Figura 7.8 – A mensagem flash depois do envio</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> neste capítulo, o servidor embutido roda como o usuário <code>root</code> do contêiner, que pode gravar em qualquer pasta. Quando o blog rodar no PHP-FPM, atrás do Nginx, o PHP roda como o usuário <code>www-data</code>, e a pasta de uploads precisa ter permissão de escrita para ele. A Parte 6 cuida disso.</p>
+</aside>
+<p>Por enquanto, a mensagem não é guardada em lugar nenhum: ela se perde depois do redirecionamento. No Capítulo 8, você vai gravar as mensagens recebidas em um arquivo JSON e exportá-las para CSV. No Capítulo 10, elas vão para o PostgreSQL.</p>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>A web funciona com requisições e respostas HTTP. Cada requisição é independente: o script começa do zero a cada página.</li>
+<li><code>$_GET</code> traz os dados da URL, <code>$_POST</code> os dados de formulários enviados com <code>POST</code>, e <code>$_SERVER['REQUEST_METHOD']</code> diz qual método foi usado.</li>
+<li>Use <code>GET</code> para ler e <code>POST</code> para alterar.</li>
+<li>Todo dado vindo do usuário pode ter sido alterado. Valide na entrada (<code>filter_var()</code>, listas de valores permitidos, tamanhos com <code>mb_strlen()</code>) e escape na saída com <code>htmlspecialchars()</code>, ou com a função <code>e()</code>.</li>
+<li>Depois de processar um <code>POST</code>, redirecione com o código 303 (Post/Redirect/Get). <code>header()</code> e <code>setcookie()</code> precisam vir antes de qualquer saída.</li>
+<li>Cookies ficam no navegador e podem ser alterados pelo usuário. Sessões ficam no servidor, e o navegador guarda só o identificador.</li>
+<li>Inicie sessões com <code>cookie_httponly</code>, <code>cookie_samesite</code> e <code>use_strict_mode</code>, e troque o identificador no login com <code>session_regenerate_id(true)</code>.</li>
+<li>Mensagens flash ficam na sessão e são exibidas uma única vez.</li>
+<li>Tokens CSRF, gerados com <code>random_bytes()</code> e comparados com <code>hash_equals()</code>, impedem que outros sites enviem formulários em nome do usuário.</li>
+<li>Em uploads, confira o erro e o tamanho, descubra o tipo com <code>finfo</code>, gere um nome aleatório e grave fora da pasta pública com <code>move_uploaded_file()</code>.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Crie uma página de inscrição na newsletter do blog, com um único campo de e-mail. Valide o e-mail, mantenha o valor digitado quando houver erro, proteja o formulário com token CSRF e, em caso de sucesso, redirecione mostrando a mensagem flash “Pronto! Enviaremos as novidades para (e-mail)”. Reaproveite as funções de <code>projeto/src/web.php</code>.</li>
+<li>Crie uma página de login com um único usuário guardado em uma constante: o e-mail <code>ana@exemplo.com</code> e o hash da senha <code>segredo123</code>, gerado com <code>password_hash()</code>. Confira a senha com <code>password_verify()</code>, troque o identificador da sessão no login e mostre “Bem-vindo, (e-mail)!” com um botão “Sair” que encerra a sessão. Dica: em caso de erro, mostre a mesma mensagem para e-mail e senha errados.</li>
+<li>Crie uma página que mostre “Esta é a sua primeira visita” ou “Sua última visita foi em 05/12/2026 às 14:30”, guardando o momento da visita em um cookie que dure um ano. Lembre-se de que o cookie pode ter sido alterado: aceite só um número inteiro.</li>
+<li>Escreva a função <code>validarIdade(mixed $valor): ?int</code>, que usa <code>filter_var()</code> para aceitar só inteiros de 0 a 130 e devolve <code>null</code> para qualquer outro valor. Teste com <code>'30'</code>, <code>' 42 '</code>, <code>'131'</code>, <code>'-1'</code>, <code>'25.5'</code>, <code>'abc'</code> e <code>''</code>.</li>
+<li>Desafio: crie uma página que aceite até 3 anexos de uma vez, usando <code>&lt;input type="file" name="anexos[]" multiple&gt;</code>. Use <code>print_r($_FILES)</code> para descobrir como o PHP organiza vários arquivos de um mesmo campo, escreva uma função que transforme essa estrutura em uma lista de arquivos no formato de um upload simples e reaproveite <code>salvarAnexo()</code> para cada um.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap07/respostas</code> do repositório. Para rodá-las, sirva a pasta <code>cap07</code> inteira: <code>docker compose run --rm -p 8000:8000 php php -S 0.0.0.0:8000 -t cap07</code> e abra, por exemplo, <code>http://localhost:8000/respostas/01-newsletter.php</code>. A resposta do Exercício 4 roda no terminal: <code>docker compose exec php php cap07/respostas/04-idade.php</code>.</p>
+<h2 id="referências">Referências</h2>
+<p>MOZILLA. <strong>Overview of HTTP</strong>. MDN Web Docs. [<em>S. l.</em>], 2026a. Disponível em: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview. Acesso em: 5 dez. 2026.</p>
+<p>MOZILLA. <strong>303 See Other</strong>. MDN Web Docs. [<em>S. l.</em>], 2026b. Disponível em: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/303. Acesso em: 5 dez. 2026.</p>
+<p>MOZILLA. <strong>Using HTTP cookies</strong>. MDN Web Docs. [<em>S. l.</em>], 2026c. Disponível em: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies. Acesso em: 5 dez. 2026.</p>
+<p>OWASP FOUNDATION. <strong>Cross Site Scripting Prevention Cheat Sheet</strong>. OWASP Cheat Sheet Series. [<em>S. l.</em>], 2026a. Disponível em: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html. Acesso em: 5 dez. 2026.</p>
+<p>OWASP FOUNDATION. <strong>Cross-Site Request Forgery Prevention Cheat Sheet</strong>. OWASP Cheat Sheet Series. [<em>S. l.</em>], 2026b. Disponível em: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html. Acesso em: 5 dez. 2026.</p>
+<p>OWASP FOUNDATION. <strong>File Upload Cheat Sheet</strong>. OWASP Cheat Sheet Series. [<em>S. l.</em>], 2026c. Disponível em: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html. Acesso em: 5 dez. 2026.</p>
+<p>OWASP FOUNDATION. <strong>Session Management Cheat Sheet</strong>. OWASP Cheat Sheet Series. [<em>S. l.</em>], 2026d. Disponível em: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Variáveis de fontes externas</strong>. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/language.variables.external.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Filtros de validação</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/filter.filters.validate.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>htmlspecialchars</strong>. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/function.htmlspecialchars.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>setcookie</strong>. Manual do PHP. [<em>S. l.</em>], 2026d. Disponível em: https://www.php.net/manual/pt_BR/function.setcookie.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Sessões</strong>. Manual do PHP. [<em>S. l.</em>], 2026e. Disponível em: https://www.php.net/manual/pt_BR/book.session.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Gerenciamento de sessões seguro</strong>. Manual do PHP. [<em>S. l.</em>], 2026f. Disponível em: https://www.php.net/manual/pt_BR/features.session.security.management.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Upload de arquivos</strong>. Manual do PHP. [<em>S. l.</em>], 2026g. Disponível em: https://www.php.net/manual/pt_BR/features.file-upload.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>request_parse_body</strong>. Manual do PHP. [<em>S. l.</em>], 2026h. Disponível em: https://www.php.net/manual/pt_BR/function.request-parse-body.php. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="06-funcoes.html"><small>← Anterior</small>Cap. 6: Funções</a><a class="proximo" href="08-textos-datas-arquivos-json.html"><small>Próximo →</small>Cap. 8: Textos, datas, arquivos e JSON</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

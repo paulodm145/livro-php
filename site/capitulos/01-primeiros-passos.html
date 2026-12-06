@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 1: Primeiros passos com PHP · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#o-que-é-php" id="toc-o-que-é-php">1.1 O que é PHP</a></li>
+<li><a href="#como-a-web-funciona" id="toc-como-a-web-funciona">1.2 Como a web funciona</a></li>
+<li><a href="#o-que-mudou-no-php-8" id="toc-o-que-mudou-no-php-8">1.3 O que mudou no PHP 8</a></li>
+<li><a href="#seu-primeiro-script-no-terminal" id="toc-seu-primeiro-script-no-terminal">1.4 Seu primeiro script no terminal</a></li>
+<li><a href="#php-no-navegador" id="toc-php-no-navegador">1.5 PHP no navegador</a></li>
+<li><a href="#projeto-prático-página-pessoal-dinâmica" id="toc-projeto-prático-página-pessoal-dinâmica">1.6 Projeto prático: página pessoal dinâmica</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 1</p><h1>Primeiros passos com PHP</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap01" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>entender o que é o PHP e de onde ele veio;</li>
+<li>ver como um navegador e um servidor conversam na web, e onde o PHP entra nessa conversa;</li>
+<li>conhecer as principais novidades da série PHP 8;</li>
+<li>rodar o seu primeiro script, no terminal e no navegador;</li>
+<li>construir uma página pessoal que muda sozinha conforme o dia e a hora.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> nenhum conhecimento de programação. Você só precisa ter o Docker instalado. Se ainda não tem, siga o guia oficial do Docker Desktop para o seu sistema (DOCKER, 2026a). No Capítulo 2, você vai entender o Docker em detalhes. Por enquanto, basta copiar os comandos.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap01</code> do repositório do livro.</p>
+<h2 id="o-que-é-php">1.1 O que é PHP</h2>
+<p>PHP é uma linguagem de programação criada para a web. O código PHP roda no <strong>servidor</strong>, e não no navegador: quando alguém abre uma página, o servidor executa o PHP, gera o HTML e envia apenas o resultado. Quem visita o site nunca vê o código PHP, só o HTML que ele produziu.</p>
+<p>A história começa em 1994, quando o programador Rasmus Lerdorf escreveu um conjunto de pequenos programas em C para acompanhar as visitas ao seu currículo online. Ele chamou esse conjunto de <em>Personal Home Page Tools</em>, ou “PHP Tools” (PHP GROUP, 2026a). O projeto cresceu, ganhou colaboradores e, em 1998, o PHP 3 foi reescrito por Andi Gutmans e Zeev Suraski e se tornou a base da linguagem que conhecemos. O nome também mudou: hoje PHP significa <em>PHP: Hypertext Preprocessor</em>, um acrônimo recursivo, em que a própria sigla aparece dentro do nome.</p>
+<p>Desde então, vieram versões importantes. O PHP 5, de 2004, trouxe um modelo de orientação a objetos completo. O PHP 7, de 2015, deixou a linguagem até duas vezes mais rápida que o PHP 5.6 (PHP GROUP, 2026a). A série PHP 8, iniciada em 2020, é o assunto deste livro.</p>
+<p>Embora tenha nascido para a web, o PHP também roda no terminal, como qualquer outra linguagem. Você vai usar as duas formas neste livro: scripts de terminal para aprender os fundamentos e páginas web para os projetos.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> quando tiver dúvida sobre uma função, consulte o manual oficial em https://www.php.net/manual/pt_BR/ (PHP GROUP, 2026b). Ele está em português, tem exemplos em todas as páginas e é a referência mais confiável sobre a linguagem.</p>
+</aside>
+<h2 id="como-a-web-funciona">1.2 Como a web funciona</h2>
+<p>Para entender onde o PHP entra, você precisa conhecer a conversa entre o navegador e o servidor. Essa conversa segue um protocolo chamado <strong>HTTP</strong> e acontece sempre em duas etapas: uma <strong>requisição</strong> e uma <strong>resposta</strong> (MOZILLA, 2026).</p>
+<ol type="1">
+<li>Você digita um endereço no navegador, por exemplo <code>https://exemplo.com.br/contato</code>.</li>
+<li>O navegador envia uma <strong>requisição</strong> HTTP ao servidor desse endereço. Ela diz o que o navegador quer: o método (<code>GET</code> para buscar uma página), o caminho (<code>/contato</code>) e alguns cabeçalhos com informações extras.</li>
+<li>O servidor web, como o Nginx ou o Apache, recebe a requisição. Se o caminho aponta para um arquivo PHP, ele repassa o trabalho para o interpretador PHP.</li>
+<li>O PHP executa o código. Nesse momento, ele pode consultar um banco de dados, ler arquivos e tomar decisões. No fim, produz um texto, quase sempre HTML.</li>
+<li>O servidor envia esse texto de volta ao navegador como <strong>resposta</strong> HTTP, junto com um código de status (<code>200</code> para sucesso, <code>404</code> para página não encontrada).</li>
+<li>O navegador lê o HTML e desenha a página na tela.</li>
+</ol>
+<p>A Figura 1.1 mostra essa conversa do começo ao fim.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap01/web-requisicao-resposta.png" alt="Figura 1.1 – O caminho de uma requisição até a resposta" />
+<figcaption aria-hidden="true">Figura 1.1 – O caminho de uma requisição até a resposta</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;Você&quot;, &quot;ator&quot;: true}, {&quot;nome&quot;: &quot;Navegador&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Servidor web&lt;br/&gt;(Nginx ou Apache)&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;PHP&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Banco de dados&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;digita exemplo.com.br/contato&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;Requisição HTTP&lt;br/&gt;GET /contato&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 3, &quot;volta&quot;: false, &quot;texto&quot;: &quot;repassa o arquivo .php&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 3, &quot;para&quot;: 4, &quot;volta&quot;: false, &quot;texto&quot;: &quot;consulta dados (opcional)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 4, &quot;para&quot;: 3, &quot;volta&quot;: true, &quot;texto&quot;: &quot;resultados&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 3, &quot;para&quot;: 2, &quot;volta&quot;: true, &quot;texto&quot;: &quot;HTML gerado&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 1, &quot;volta&quot;: true, &quot;texto&quot;: &quot;Resposta HTTP&lt;br/&gt;200 OK + HTML&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;desenha a página&quot;, &quot;bloco&quot;: null}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Uma requisição simplificada se parece com isto:</p>
+<pre class="http"><code>GET /contato HTTP/1.1
+Host: exemplo.com.br
+Accept: text/html</code></pre>
+<p>E a resposta, com isto:</p>
+<pre class="http"><code>HTTP/1.1 200 OK
+Content-Type: text/html; charset=UTF-8
+
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;body&gt;&lt;h1&gt;Fale conosco&lt;/h1&gt;&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p>Repare em um ponto importante: o PHP roda <strong>uma vez por requisição</strong>. Cada vez que alguém abre ou atualiza a página, o ciclo inteiro acontece de novo, e o PHP pode gerar um HTML diferente a cada vez. É isso que torna uma página <strong>dinâmica</strong>. Uma página <strong>estática</strong>, em HTML puro, devolve sempre o mesmo conteúdo.</p>
+<h2 id="o-que-mudou-no-php-8">1.3 O que mudou no PHP 8</h2>
+<p>A série 8 transformou a forma de escrever PHP. A cada ano, sai uma versão nova, sempre no fim de novembro ou no começo de dezembro (PHP.WATCH, 2026a). A tabela abaixo mostra os destaques de cada uma. Não se preocupe se os nomes ainda não fizerem sentido: todos aparecem ao longo do livro, e o capítulo onde cada um é explicado está indicado.</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Versão</th>
+<th>Lançamento</th>
+<th>Destaques</th>
+<th>Onde aparece no livro</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>8.0</td>
+<td>nov. 2020</td>
+<td>Argumentos nomeados, expressão <code>match</code>, union types, promoção de propriedades no construtor, compilador JIT</td>
+<td>Caps. 4, 6 e 12</td>
+</tr>
+<tr class="even">
+<td>8.1</td>
+<td>nov. 2021</td>
+<td>Enums, propriedades <code>readonly</code>, tipo de retorno <code>never</code>, Fibers</td>
+<td>Caps. 12 a 14</td>
+</tr>
+<tr class="odd">
+<td>8.2</td>
+<td>dez. 2022</td>
+<td>Classes <code>readonly</code>, tipos DNF, extensão <code>random</code></td>
+<td>Caps. 12 e 13</td>
+</tr>
+<tr class="even">
+<td>8.3</td>
+<td>nov. 2023</td>
+<td>Constantes de classe tipadas</td>
+<td>Cap. 12</td>
+</tr>
+<tr class="odd">
+<td>8.4</td>
+<td>nov. 2024</td>
+<td>Property hooks, visibilidade assimétrica, novas funções de array como <code>array_find</code></td>
+<td>Caps. 5 e 12</td>
+</tr>
+<tr class="even">
+<td>8.5</td>
+<td>nov. 2025</td>
+<td>Operador pipe (<code>\|&gt;</code>), extensão URI</td>
+<td>Cap. 6</td>
+</tr>
+<tr class="odd">
+<td>8.6</td>
+<td>nov. 2026</td>
+<td>Função <code>clamp()</code>, enum <code>SortDirection</code>, mensagens de erro do <code>json_decode</code> com a posição do problema</td>
+<td>Caps. 3, 5 e 8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fontes: PHP.Watch (2026a; 2026b).</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.x:</strong> ao longo do livro, toda caixa como esta indica um recurso recente e a versão em que ele surgiu. Se você trabalhar em um servidor com uma versão mais antiga, saberá na hora o que pode e o que não pode usar.</p>
+</aside>
+<h2 id="seu-primeiro-script-no-terminal">1.4 Seu primeiro script no terminal</h2>
+<p>Chegou a hora de escrever código. Crie uma pasta chamada <code>cap01</code> em qualquer lugar do seu computador e, dentro dela, um arquivo chamado <code>ola.php</code> com o conteúdo abaixo:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Meu primeiro script em PHP</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Olá, mundo!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Estou rodando o PHP &quot;</span> <span class="op">.</span> <span class="cn">PHP_VERSION</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Agora abra o terminal <strong>dentro da pasta <code>cap01</code></strong> e execute:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-v</span> <span class="st">&quot;</span><span class="va">$PWD</span><span class="st">&quot;</span>:/app <span class="at">-w</span> /app php:8.6-cli php ola.php</span></code></pre></div>
+<p>No Windows, use o PowerShell e troque <code>"$PWD"</code> por <code>"${PWD}"</code>. Na primeira vez, o Docker baixa a imagem do PHP, o que pode levar alguns minutos. Depois disso, o comando roda na hora. O resultado será como o da Figura 1.2.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap01/terminal-ola.png" alt="Figura 1.2 – O primeiro script rodando no terminal" />
+<figcaption aria-hidden="true">Figura 1.2 – O primeiro script rodando no terminal</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O número da versão pode terminar diferente, de acordo com a atualização mais recente da imagem.</p>
+<p>Esse comando pede ao Docker para criar um contêiner com a imagem oficial do PHP 8.6 (<code>php:8.6-cli</code>) (DOCKER, 2026b), deixar a sua pasta visível dentro dele (<code>-v "$PWD":/app</code>), executar <code>php ola.php</code> e apagar o contêiner ao terminar (<code>--rm</code>). No Capítulo 2, você vai entender cada parte com calma.</p>
+<p>Agora veja o que cada linha do script faz:</p>
+<ul>
+<li><code>&lt;?php</code> abre um bloco de código PHP. Tudo o que vem depois dessa marca é tratado como código.</li>
+<li><code>// Meu primeiro script em PHP</code> é um <strong>comentário</strong>. O PHP ignora tudo o que vem depois de <code>//</code> na mesma linha. Comentários servem para explicar o código para quem vai lê-lo.</li>
+<li><code>echo</code> envia um texto para a saída, que aqui é o terminal.</li>
+<li><code>"Olá, mundo!\n"</code> é um texto entre aspas, chamado de <strong>string</strong>. O <code>\n</code> representa uma quebra de linha.</li>
+<li><code>PHP_VERSION</code> é uma <strong>constante</strong> que o próprio PHP oferece, com a versão em uso.</li>
+<li>O ponto (<code>.</code>) junta duas strings em uma só. Essa operação se chama <strong>concatenação</strong>.</li>
+<li>O ponto e vírgula (<code>;</code>) termina cada instrução. Esquecer o ponto e vírgula é o erro mais comum de quem está começando.</li>
+</ul>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> em arquivos que contêm só PHP, não feche o bloco com <code>?&gt;</code> no fim. Se sobrar um espaço ou uma linha em branco depois do <code>?&gt;</code>, ele vai parar na saída e pode causar erros difíceis de encontrar. O guia de estilo da comunidade, a PSR-12, recomenda omitir essa marca (PHP FRAMEWORK INTEROP GROUP, 2026).</p>
+</aside>
+<h2 id="php-no-navegador">1.5 PHP no navegador</h2>
+<p>Agora vamos ver o PHP fazendo o trabalho para o qual foi criado: gerar páginas web. Na mesma pasta, crie o arquivo <code>index.php</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">M</span>eu primeiro <span class="cn">PHP</span> na web<span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>h1<span class="op">&gt;</span><span class="cn">O</span>lá<span class="ot">,</span> navegador<span class="op">!&lt;/</span>h1<span class="op">&gt;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">E</span>sta página foi gerada pelo <span class="cn">PHP</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="cn">PHP_VERSION</span> <span class="kw">?&gt;</span><span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">A</span>gora são <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">date</span>(<span class="st">&#39;H:i:s&#39;</span>) <span class="kw">?&gt;</span> no servidor<span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>Esse arquivo é quase todo HTML. O PHP aparece só em dois pontos, dentro das marcas <code>&lt;?= ... ?&gt;</code>. Essa forma curta significa “execute isto e escreva o resultado aqui”. Ela equivale a <code>&lt;?php echo ...; ?&gt;</code>.</p>
+<p>O PHP tem um servidor web embutido, ótimo para estudar. Para iniciá-lo dentro do Docker, execute:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-p</span> 8000:8000 <span class="at">-v</span> <span class="st">&quot;</span><span class="va">$PWD</span><span class="st">&quot;</span>:/app <span class="at">-w</span> /app php:8.6-cli php <span class="at">-S</span> 0.0.0.0:8000</span></code></pre></div>
+<p>Abra o navegador em <code>http://localhost:8000</code>. Você verá a página com a versão do PHP e a hora do servidor. Atualize a página algumas vezes e observe os segundos mudando: a cada atualização, o navegador faz uma nova requisição, e o PHP gera um HTML novo.</p>
+<p>Agora clique com o botão direito na página e escolha <strong>Exibir código-fonte</strong>. Não há nenhum <code>&lt;?=</code> ali, só HTML puro com a hora já preenchida. Isso confirma o que vimos na seção 1.2: o PHP roda no servidor, e o navegador recebe apenas o resultado.</p>
+<p>Para parar o servidor, volte ao terminal e pressione <code>Ctrl+C</code>.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> o servidor embutido do PHP serve apenas para desenvolvimento. Em produção, use um servidor web de verdade, como o Nginx ou o Apache. É o que você vai configurar no Capítulo 2.</p>
+</aside>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> a hora exibida pode estar algumas horas adiantada ou atrasada. O contêiner usa o fuso horário UTC por padrão. No projeto prático, você vai aprender a escolher o fuso horário de Brasília.</p>
+</aside>
+<h2 id="projeto-prático-página-pessoal-dinâmica">1.6 Projeto prático: página pessoal dinâmica</h2>
+<p>Agora você vai construir uma página de apresentação pessoal que muda sozinha. Ela vai:</p>
+<ul>
+<li>cumprimentar o visitante com “Bom dia”, “Boa tarde” ou “Boa noite”, conforme a hora;</li>
+<li>mostrar a data de hoje por extenso, em português;</li>
+<li>calcular há quantos anos você estuda programação;</li>
+<li>listar o que você está aprendendo.</li>
+</ul>
+<p>Este projeto usa alguns recursos que só serão explicados com calma nos próximos capítulos, como variáveis, condições, listas e repetições. Não tem problema: leia os comentários, digite o código e veja o resultado. Quando você chegar aos Capítulos 3, 4 e 5, vai reconhecer cada parte.</p>
+<p>Crie uma pasta <code>projeto</code> dentro de <code>cap01</code> e, nela, o arquivo <code>index.php</code>. Vamos montá-lo em quatro partes.</p>
+<h3 id="parte-1-os-seus-dados">Parte 1: os seus dados</h3>
+<div class="sourceCode" id="cb7"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Fuso horário usado em todas as datas desta página</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">date_default_timezone_set</span>(<span class="st">&#39;America/Sao_Paulo&#39;</span>)<span class="ot">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co">// 1. Dados pessoais: troque pelos seus</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="va">$nome</span> <span class="op">=</span> <span class="st">&#39;Maria Silva&#39;</span><span class="ot">;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="va">$profissao</span> <span class="op">=</span> <span class="st">&#39;Estudante de programação&#39;</span><span class="ot">;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="va">$cidade</span> <span class="op">=</span> <span class="st">&#39;Vitória - ES&#39;</span><span class="ot">;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="va">$anoQueComecei</span> <span class="op">=</span> <span class="dv">2025</span><span class="ot">;</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="va">$interesses</span> <span class="op">=</span> [<span class="st">&#39;PHP&#39;</span><span class="ot">,</span> <span class="st">&#39;Banco de dados&#39;</span><span class="ot">,</span> <span class="st">&#39;Docker&#39;</span>]<span class="ot">;</span></span></code></pre></div>
+<p>Cada linha que começa com <code>$</code> cria uma <strong>variável</strong>, um nome que guarda um valor para ser usado depois. <code>$nome</code> guarda um texto, <code>$anoQueComecei</code> guarda um número e <code>$interesses</code> guarda uma lista de textos, chamada de <strong>array</strong>. A primeira linha ajusta o fuso horário para o de Brasília, para que a hora fique certa.</p>
+<h3 id="parte-2-a-saudação">Parte 2: a saudação</h3>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 2. Saudação de acordo com a hora atual</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="va">$hora</span> <span class="op">=</span> (<span class="dt">int</span>) <span class="fu">date</span>(<span class="st">&#39;G&#39;</span>)<span class="ot">;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$hora</span> <span class="op">&lt;</span> <span class="dv">12</span>) {</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">$saudacao</span> <span class="op">=</span> <span class="st">&#39;Bom dia&#39;</span><span class="ot">;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>} <span class="cf">elseif</span> (<span class="va">$hora</span> <span class="op">&lt;</span> <span class="dv">18</span>) {</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">$saudacao</span> <span class="op">=</span> <span class="st">&#39;Boa tarde&#39;</span><span class="ot">;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">$saudacao</span> <span class="op">=</span> <span class="st">&#39;Boa noite&#39;</span><span class="ot">;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>A função <code>date('G')</code> devolve a hora atual, de 0 a 23, e o <code>(int)</code> garante que ela seja tratada como número. Em seguida, o <code>if</code> toma uma decisão: se a hora for menor que 12, a saudação é “Bom dia”; se não, mas for menor que 18, é “Boa tarde”; nos demais casos, é “Boa noite”.</p>
+<h3 id="parte-3-a-data-por-extenso">Parte 3: a data por extenso</h3>
+<div class="sourceCode" id="cb9"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">// 3. Data por extenso em português</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="va">$diasDaSemana</span> <span class="op">=</span> [<span class="st">&#39;domingo&#39;</span><span class="ot">,</span> <span class="st">&#39;segunda-feira&#39;</span><span class="ot">,</span> <span class="st">&#39;terça-feira&#39;</span><span class="ot">,</span> <span class="st">&#39;quarta-feira&#39;</span><span class="ot">,</span> <span class="st">&#39;quinta-feira&#39;</span><span class="ot">,</span> <span class="st">&#39;sexta-feira&#39;</span><span class="ot">,</span> <span class="st">&#39;sábado&#39;</span>]<span class="ot">;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="va">$meses</span> <span class="op">=</span> [<span class="dv">1</span> =&gt; <span class="st">&#39;janeiro&#39;</span><span class="ot">,</span> <span class="st">&#39;fevereiro&#39;</span><span class="ot">,</span> <span class="st">&#39;março&#39;</span><span class="ot">,</span> <span class="st">&#39;abril&#39;</span><span class="ot">,</span> <span class="st">&#39;maio&#39;</span><span class="ot">,</span> <span class="st">&#39;junho&#39;</span><span class="ot">,</span> <span class="st">&#39;julho&#39;</span><span class="ot">,</span> <span class="st">&#39;agosto&#39;</span><span class="ot">,</span> <span class="st">&#39;setembro&#39;</span><span class="ot">,</span> <span class="st">&#39;outubro&#39;</span><span class="ot">,</span> <span class="st">&#39;novembro&#39;</span><span class="ot">,</span> <span class="st">&#39;dezembro&#39;</span>]<span class="ot">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="va">$diaDaSemana</span> <span class="op">=</span> <span class="va">$diasDaSemana</span>[(<span class="dt">int</span>) <span class="fu">date</span>(<span class="st">&#39;w&#39;</span>)]<span class="ot">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="va">$mes</span> <span class="op">=</span> <span class="va">$meses</span>[(<span class="dt">int</span>) <span class="fu">date</span>(<span class="st">&#39;n&#39;</span>)]<span class="ot">;</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="va">$dataPorExtenso</span> <span class="op">=</span> <span class="va">$diaDaSemana</span> <span class="op">.</span> <span class="st">&#39;, &#39;</span> <span class="op">.</span> <span class="fu">date</span>(<span class="st">&#39;j&#39;</span>) <span class="op">.</span> <span class="st">&#39; de &#39;</span> <span class="op">.</span> <span class="va">$mes</span> <span class="op">.</span> <span class="st">&#39; de &#39;</span> <span class="op">.</span> <span class="fu">date</span>(<span class="st">&#39;Y&#39;</span>)<span class="ot">;</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="co">// 4. Há quanto tempo estou estudando</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="va">$anosEstudando</span> <span class="op">=</span> (<span class="dt">int</span>) <span class="fu">date</span>(<span class="st">&#39;Y&#39;</span>) <span class="op">-</span> <span class="va">$anoQueComecei</span><span class="ot">;</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span></code></pre></div>
+<p>A função <code>date()</code> devolve os nomes de dias e meses em inglês. Para escrevê-los em português, criamos duas listas. <code>date('w')</code> devolve o número do dia da semana (0 para domingo, 6 para sábado), e usamos esse número para buscar o nome certo na lista. Os meses funcionam igual, mas começam em 1, por isso o <code>1 =&gt;</code> no início da lista. Por fim, juntamos tudo com o ponto, como no <code>ola.php</code>.</p>
+<p>A marca <code>?&gt;</code> no fim fecha o bloco PHP, porque a partir daqui vem o HTML.</p>
+<h3 id="parte-4-o-html">Parte 4: o HTML</h3>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta name<span class="op">=</span><span class="st">&quot;viewport&quot;</span> content<span class="op">=</span><span class="st">&quot;width=device-width, initial-scale=1&quot;</span><span class="op">&gt;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$nome</span> <span class="kw">?&gt;</span><span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>style<span class="op">&gt;</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        body { font<span class="op">-</span>family<span class="ot">:</span> <span class="fu">system</span><span class="op">-</span>ui<span class="ot">,</span> sans<span class="op">-</span>serif<span class="ot">;</span> <span class="fu">max</span><span class="op">-</span>width<span class="ot">:</span> <span class="er">640</span>px<span class="ot">;</span> margin<span class="ot">:</span> <span class="dv">3</span>rem auto<span class="ot">;</span> padding<span class="ot">:</span> <span class="dv">0</span> <span class="dv">1</span>rem<span class="ot">;</span> line<span class="op">-</span>height<span class="ot">:</span> <span class="fl">1.6</span><span class="ot">;</span> color<span class="ot">:</span> <span class="co">#222; }</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span>data { color<span class="ot">:</span> <span class="co">#666; font-size: .9rem; }</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>        h1 { margin<span class="op">-</span>bottom<span class="ot">:</span> <span class="dv">0</span><span class="ot">;</span> }</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span>profissao { margin<span class="op">-</span>top<span class="ot">:</span> <span class="dv">0</span><span class="ot">;</span> color<span class="ot">:</span> <span class="co">#4f5b93; font-weight: bold; }</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>style<span class="op">&gt;</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p <span class="kw">class</span><span class="op">=</span><span class="st">&quot;data&quot;</span><span class="op">&gt;</span><span class="cn">H</span>oje é <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$dataPorExtenso</span> <span class="kw">?&gt;</span><span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>h1<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$saudacao</span> <span class="kw">?&gt;</span><span class="op">!</span> <span class="cn">E</span>u sou <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$nome</span> <span class="kw">?&gt;</span><span class="op">.&lt;/</span>h1<span class="op">&gt;</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p <span class="kw">class</span><span class="op">=</span><span class="st">&quot;profissao&quot;</span><span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$profissao</span> <span class="kw">?&gt;</span><span class="op">&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">M</span>oro em <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$cidade</span> <span class="kw">?&gt;</span> e comecei a estudar programação em <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$anoQueComecei</span> <span class="kw">?&gt;</span><span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">if</span> (<span class="va">$anosEstudando</span> <span class="op">===</span> <span class="dv">0</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">E</span>ste é o meu primeiro ano estudando programação<span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">else</span><span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>p<span class="op">&gt;</span><span class="cn">E</span>studo programação há <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$anosEstudando</span> <span class="kw">?&gt;</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$anosEstudando</span> <span class="op">===</span> <span class="dv">1</span> <span class="ot">?</span> <span class="st">&#39;ano&#39;</span> <span class="ot">:</span> <span class="st">&#39;anos&#39;</span> <span class="kw">?&gt;</span><span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">endif</span><span class="ot">;</span> <span class="kw">?&gt;</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>h2<span class="op">&gt;</span><span class="cn">O</span> que estou aprendendo<span class="op">&lt;/</span>h2<span class="op">&gt;</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>ul<span class="op">&gt;</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">foreach</span> (<span class="va">$interesses</span> <span class="kw">as</span> <span class="va">$interesse</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>            <span class="op">&lt;</span>li<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="va">$interesse</span> <span class="kw">?&gt;</span><span class="op">&lt;/</span>li<span class="op">&gt;</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">endforeach</span><span class="ot">;</span> <span class="kw">?&gt;</span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>ul<span class="op">&gt;</span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>footer<span class="op">&gt;</span></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span>p <span class="kw">class</span><span class="op">=</span><span class="st">&quot;data&quot;</span><span class="op">&gt;</span><span class="cn">P</span>ágina gerada pelo <span class="cn">PHP</span> <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="cn">PHP_VERSION</span> <span class="kw">?&gt;</span> às <span class="op">&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">date</span>(<span class="st">&#39;H:i&#39;</span>) <span class="kw">?&gt;</span><span class="op">.&lt;/</span>p<span class="op">&gt;</span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>footer<span class="op">&gt;</span></span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>No HTML, o PHP aparece em três formas:</p>
+<ul>
+<li><code>&lt;?= $nome ?&gt;</code> escreve o valor de uma variável na página.</li>
+<li><code>&lt;?php if (...): ?&gt; ... &lt;?php else: ?&gt; ... &lt;?php endif; ?&gt;</code> mostra um trecho de HTML ou outro, conforme uma condição. Essa forma, com dois-pontos e <code>endif</code>, é a mais legível quando o PHP está misturado ao HTML.</li>
+<li><code>&lt;?php foreach (...): ?&gt; ... &lt;?php endforeach; ?&gt;</code> repete um trecho de HTML para cada item da lista. Aqui, ele cria um <code>&lt;li&gt;</code> para cada interesse.</li>
+</ul>
+<p>O trecho <code>$anosEstudando === 1 ? 'ano' : 'anos'</code> é uma forma curta de <code>if</code>: se o número for 1, escreve “ano”; se não, escreve “anos”.</p>
+<h3 id="rodando-o-projeto">Rodando o projeto</h3>
+<p>No terminal, entre na pasta <code>projeto</code> e inicie o servidor:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-p</span> 8000:8000 <span class="at">-v</span> <span class="st">&quot;</span><span class="va">$PWD</span><span class="st">&quot;</span>:/app <span class="at">-w</span> /app php:8.6-cli php <span class="at">-S</span> 0.0.0.0:8000</span></code></pre></div>
+<p>Abra <code>http://localhost:8000</code>. Você verá uma página como a da Figura 1.3.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap01/tela-pagina-pessoal.png" alt="Figura 1.3 – A página pessoal gerada pelo PHP" />
+<figcaption aria-hidden="true">Figura 1.3 – A página pessoal gerada pelo PHP</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Troque os dados da Parte 1 pelos seus, salve o arquivo e atualize o navegador. Não é preciso reiniciar o servidor: o PHP lê o arquivo de novo a cada requisição.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> nesta página, todos os textos exibidos foram escritos por você, no próprio código. Quando os dados vierem do visitante, por exemplo de um formulário, escrevê-los direto com <code>&lt;?= ?&gt;</code> abre uma falha de segurança chamada XSS. No Capítulo 7, você vai aprender a evitá-la com a função <code>htmlspecialchars()</code>.</p>
+</aside>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>O PHP é uma linguagem que roda no servidor. Ele gera o HTML, e o navegador recebe apenas o resultado.</li>
+<li>A web funciona com requisições e respostas HTTP. O PHP roda uma vez a cada requisição, por isso pode gerar uma página diferente a cada visita.</li>
+<li>A série PHP 8 trouxe recursos como <code>match</code>, enums, <code>readonly</code>, property hooks e o operador pipe. A versão usada neste livro é a 8.6.</li>
+<li>Todo código PHP começa com <code>&lt;?php</code>, e cada instrução termina com <code>;</code>.</li>
+<li><code>echo</code> e <code>&lt;?= ?&gt;</code> escrevem valores na saída.</li>
+<li>Com o Docker, você roda o PHP 8.6 sem instalar nada além do próprio Docker.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Altere o <code>ola.php</code> para exibir também o seu nome e a sua cidade, cada um em uma linha.</li>
+<li>Na página do projeto, troque a cor do nome da profissão e acrescente mais dois itens à lista de interesses.</li>
+<li>Acrescente à página uma frase que mostre o nome do mês atual, por exemplo: “Estamos em dezembro”.</li>
+<li>Mude a saudação para que, entre meia-noite e 5h59, a página mostre “Boa madrugada”.</li>
+<li>Desafio: use <code>date('z')</code>, que devolve o dia do ano começando em 0, para mostrar uma frase como “Hoje é o 339º dia do ano”. Dica: some 1 ao valor.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap01/respostas</code> do repositório.</p>
+<h2 id="referências">Referências</h2>
+<p>DOCKER. <strong>Docker Desktop</strong>. [<em>S. l.</em>], 2026a. Disponível em: https://docs.docker.com/desktop/. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>php: Docker Official Image</strong>. [<em>S. l.</em>], 2026b. Disponível em: https://hub.docker.com/_/php. Acesso em: 5 dez. 2026.</p>
+<p>MOZILLA. <strong>Uma visão geral do HTTP</strong>. MDN Web Docs. [<em>S. l.</em>], 2026. Disponível em: https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Guides/Overview. Acesso em: 5 dez. 2026.</p>
+<p>PHP FRAMEWORK INTEROP GROUP. <strong>PSR-12</strong>: Extended Coding Style. [<em>S. l.</em>], 2026. Disponível em: https://www.php-fig.org/psr/psr-12/. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>História do PHP</strong>. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/history.php.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Manual do PHP</strong>. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/. Acesso em: 5 dez. 2026.</p>
+<p>PHP.WATCH. <strong>PHP Versions</strong>. [<em>S. l.</em>], 2026a. Disponível em: https://php.watch/versions. Acesso em: 5 dez. 2026.</p>
+<p>PHP.WATCH. <strong>PHP 8.6</strong>. [<em>S. l.</em>], 2026b. Disponível em: https://php.watch/versions/8.6. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="00-sobre-o-autor.html"><small>← Anterior</small>Sobre o autor</a><a class="proximo" href="02-ambiente-docker.html"><small>Próximo →</small>Cap. 2: Ambiente de desenvolvimento com Docker</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

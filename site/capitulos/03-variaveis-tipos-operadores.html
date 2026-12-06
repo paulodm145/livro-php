@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 3: Variáveis, tipos e operadores · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#como-rodar-os-exemplos-deste-capítulo" id="toc-como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</a></li>
+<li><a href="#variáveis" id="toc-variáveis">3.1 Variáveis</a></li>
+<li><a href="#os-tipos-básicos" id="toc-os-tipos-básicos">3.2 Os tipos básicos</a></li>
+<li><a href="#strings-trabalhando-com-textos" id="toc-strings-trabalhando-com-textos">3.3 Strings: trabalhando com textos</a></li>
+<li><a href="#conversão-de-tipos" id="toc-conversão-de-tipos">3.4 Conversão de tipos</a></li>
+<li><a href="#comparação-ou" id="toc-comparação-ou">3.5 Comparação: <code>==</code> ou <code>===</code>?</a></li>
+<li><a href="#operadores" id="toc-operadores">3.6 Operadores</a></li>
+<li><a href="#constantes" id="toc-constantes">3.7 Constantes</a></li>
+<li><a href="#tipos-estritos-com-declarestrict_types1" id="toc-tipos-estritos-com-declarestrict_types1">3.8 Tipos estritos com <code>declare(strict_types=1)</code></a></li>
+<li><a href="#projeto-prático-conversor-de-unidades" id="toc-projeto-prático-conversor-de-unidades">3.9 Projeto prático: conversor de unidades</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 3</p><h1>Variáveis, tipos e operadores</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap03" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>criar variáveis e entender as regras para dar nome a elas;</li>
+<li>conhecer os tipos básicos do PHP: inteiro, decimal, texto, lógico e nulo;</li>
+<li>trabalhar com textos usando aspas simples, aspas duplas, heredoc e nowdoc;</li>
+<li>entender como o PHP converte tipos e por que <code>===</code> é mais seguro que <code>==</code>;</li>
+<li>usar operadores aritméticos, de comparação, lógicos e de atribuição;</li>
+<li>criar constantes e ligar a verificação estrita de tipos;</li>
+<li>construir um conversor de unidades que roda no terminal.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 1 e 2. O ambiente do Capítulo 2 precisa estar no ar.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap03</code> do repositório do livro.</p>
+<h2 id="como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</h2>
+<p>Copie a pasta <code>cap03</code> para dentro da pasta do ambiente (<code>ambiente-nginx</code>) e rode os exemplos pelo contêiner do PHP:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap03/exemplos/01-variaveis.php</span></code></pre></div>
+<p>Daqui em diante, os exemplos de terminal mostram só o comando <code>php arquivo.php</code>. Lembre-se de colocar <code>docker compose exec php</code> antes dele.</p>
+<h2 id="variáveis">3.1 Variáveis</h2>
+<p>Uma <strong>variável</strong> é um nome que guarda um valor. No PHP, todo nome de variável começa com o sinal <code>$</code>:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="va">$nome</span> <span class="op">=</span> <span class="st">&#39;Ana&#39;</span><span class="ot">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="va">$idade</span> <span class="op">=</span> <span class="dv">28</span><span class="ot">;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="va">$altura</span> <span class="op">=</span> <span class="fl">1.65</span><span class="ot">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="va">$estudante</span> <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$nome</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$idade</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">// O valor de uma variável pode mudar</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="va">$idade</span> <span class="op">=</span> <span class="dv">29</span><span class="ot">;</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$idade</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">// Nomes diferenciam maiúsculas de minúsculas</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="va">$cidade</span> <span class="op">=</span> <span class="st">&#39;Vitória&#39;</span><span class="ot">;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="va">$Cidade</span> <span class="op">=</span> <span class="st">&#39;Serra&#39;</span><span class="ot">;</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$cidade</span> <span class="op">.</span> <span class="st">&#39; e &#39;</span> <span class="op">.</span> <span class="va">$Cidade</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Ana
+28
+29
+Vitória e Serra</code></pre>
+<p>O sinal de igual (<code>=</code>) é o <strong>operador de atribuição</strong>: ele guarda o valor da direita na variável da esquerda. Não confunda com a ideia de igualdade da matemática. <code>$idade = 29</code> significa “a partir de agora, <code>$idade</code> vale 29”.</p>
+<p>As regras para nomes de variáveis são poucas (PHP GROUP, 2026a):</p>
+<ul>
+<li>o nome começa com <code>$</code>, seguido de uma letra ou de um sublinhado (<code>_</code>);</li>
+<li>depois, pode ter letras, números e sublinhados;</li>
+<li>maiúsculas e minúsculas fazem diferença: <code>$cidade</code> e <code>$Cidade</code> são duas variáveis distintas.</li>
+</ul>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> use nomes que digam o que a variável guarda, como <code>$precoTotal</code> em vez de <code>$pt</code> ou <code>$x</code>. Este livro segue o padrão <em>camelCase</em>: a primeira palavra em minúsculas e as seguintes começando com maiúscula. Evite acentos em nomes de variáveis, mesmo que o PHP aceite.</p>
+</aside>
+<h2 id="os-tipos-básicos">3.2 Os tipos básicos</h2>
+<p>Todo valor no PHP tem um <strong>tipo</strong>, que diz que espécie de dado ele é. Os cinco tipos que você vai usar o tempo todo são estes:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tipo</th>
+<th>Nome no PHP</th>
+<th>Exemplos</th>
+<th>Para que serve</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Inteiro</td>
+<td><code>int</code></td>
+<td><code>42</code>, <code>-7</code>, <code>1_000_000</code></td>
+<td>Contagens, idades, quantidades</td>
+</tr>
+<tr class="even">
+<td>Decimal</td>
+<td><code>float</code></td>
+<td><code>3.14</code>, <code>-0.5</code>, <code>1.2e3</code></td>
+<td>Preços, medidas, médias</td>
+</tr>
+<tr class="odd">
+<td>Texto</td>
+<td><code>string</code></td>
+<td><code>'PHP'</code>, <code>"Olá"</code></td>
+<td>Nomes, mensagens, qualquer texto</td>
+</tr>
+<tr class="even">
+<td>Lógico</td>
+<td><code>bool</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>Respostas de sim ou não</td>
+</tr>
+<tr class="odd">
+<td>Nulo</td>
+<td><code>null</code></td>
+<td><code>null</code></td>
+<td>Ausência de valor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Existem outros tipos, como <code>array</code> (Capítulo 5) e os objetos (Capítulo 12). Por enquanto, estes cinco bastam. A Figura 3.1 mostra como os tipos se organizam.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap03/tipos-do-php.png" alt="Figura 3.1 – Os tipos do PHP" />
+<figcaption aria-hidden="true">Figura 3.1 – Os tipos do PHP</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O PHP descobre o tipo sozinho, a partir do valor. Para ver o tipo e o valor de uma variável, use a função <code>var_dump()</code>, a melhor amiga de quem está aprendendo:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="va">$inteiro</span> <span class="op">=</span> <span class="dv">42</span><span class="ot">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="va">$decimal</span> <span class="op">=</span> <span class="fl">3.14</span><span class="ot">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="va">$texto</span> <span class="op">=</span> <span class="st">&#39;PHP&#39;</span><span class="ot">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="va">$logico</span> <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="va">$nada</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$inteiro</span><span class="ot">,</span> <span class="va">$decimal</span><span class="ot">,</span> <span class="va">$texto</span><span class="ot">,</span> <span class="va">$logico</span><span class="ot">,</span> <span class="va">$nada</span>)<span class="ot">;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">gettype</span>(<span class="va">$decimal</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">get_debug_type</span>(<span class="va">$decimal</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="co">// Inteiros em outras bases e com separador de milhar</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="va">$milhao</span> <span class="op">=</span> <span class="dv">1_000_000</span><span class="ot">;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="va">$hexadecimal</span> <span class="op">=</span> <span class="bn">0xFF</span><span class="ot">;</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="va">$binario</span> <span class="op">=</span> <span class="bn">0b1010</span><span class="ot">;</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$milhao</span><span class="ot">,</span> <span class="va">$hexadecimal</span><span class="ot">,</span> <span class="va">$binario</span>)<span class="ot">;</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co">// O cuidado com números decimais</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fl">0.1</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">==</span> <span class="fl">0.3</span>)<span class="ot">;</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">round</span>(<span class="fl">0.1</span> <span class="op">+</span> <span class="fl">0.2</span><span class="ot">,</span> <span class="dv">2</span>) <span class="op">==</span> <span class="fl">0.3</span>)<span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>int(42)
+float(3.14)
+string(3) &quot;PHP&quot;
+bool(false)
+NULL
+double
+float
+int(1000000)
+int(255)
+int(10)
+bool(false)
+bool(true)</code></pre>
+<p>Alguns detalhes desse resultado merecem atenção:</p>
+<ul>
+<li><code>string(3) "PHP"</code> mostra o tipo, o tamanho em bytes e o valor.</li>
+<li>A função antiga <code>gettype()</code> chama o tipo decimal de <code>double</code>, um nome herdado da linguagem C. A função <code>get_debug_type()</code>, criada no PHP 8.0, usa os mesmos nomes que você escreve no código, como <code>float</code>. Prefira a segunda.</li>
+<li>O sublinhado em <code>1_000_000</code> serve só para facilitar a leitura. O PHP o ignora.</li>
+<li><code>0xFF</code> (hexadecimal) e <code>0b1010</code> (binário) são outras formas de escrever inteiros, comuns em cores e em permissões de arquivos.</li>
+</ul>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> <code>0.1 + 0.2 == 0.3</code> dá <code>false</code>. Isso não é um defeito do PHP: quase todas as linguagens guardam decimais em binário, e alguns números, como 0,1, não têm representação exata. O resultado real da soma é algo como 0,30000000000000004 (PHP GROUP, 2026b). Para comparar decimais, arredonde antes com <code>round()</code>. Para dinheiro, a solução mais segura é guardar os valores em centavos, como inteiros. Você vai aplicar essa técnica no Capítulo 9.</p>
+</aside>
+<h2 id="strings-trabalhando-com-textos">3.3 Strings: trabalhando com textos</h2>
+<p>Um texto no PHP se chama <strong>string</strong>. Há quatro formas de escrever uma string, e cada uma tem o seu uso:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="va">$linguagem</span> <span class="op">=</span> <span class="st">&#39;PHP&#39;</span><span class="ot">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="va">$versao</span> <span class="op">=</span> <span class="fl">8.6</span><span class="ot">;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Aspas simples: o texto é usado exatamente como está</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Aprendendo $linguagem\n&#39;</span><span class="ot">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="co">// Aspas duplas: variáveis e sequências como \n são interpretadas</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Aprendendo </span><span class="va">$linguagem</span><span class="st"> </span><span class="va">$versao</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Versão entre chaves: </span>{<span class="va">$linguagem</span>}<span class="st">-</span>{<span class="va">$versao</span>}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="co">// Concatenação com o ponto</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Linguagem: &#39;</span> <span class="op">.</span> <span class="va">$linguagem</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="co">// Heredoc: texto de várias linhas, com variáveis</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="va">$produto</span> <span class="op">=</span> <span class="st">&#39;Livro de PHP&#39;</span><span class="ot">;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="va">$preco</span> <span class="op">=</span> <span class="fl">59.9</span><span class="ot">;</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="va">$mensagem</span> <span class="op">=</span> <span class="ss">&lt;&lt;&lt;TEXTO</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="st">    Produto: </span><span class="va">$produto</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="st">    Preço: R$ </span><span class="va">$preco</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="st">    Obrigado pela compra!</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a><span class="ss">    TEXTO</span>;</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$mensagem</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a><span class="co">// Nowdoc: várias linhas, sem interpretar variáveis</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="va">$exemplo</span> <span class="op">=</span> <span class="vs">&lt;&lt;&lt;&#39;CODIGO&#39;</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a><span class="st">    echo $nome;</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a><span class="st">    CODIGO;</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a><span class="st">echo $exemplo . &quot;\n&quot;;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Aprendendo $linguagem\n
+Aprendendo PHP 8.6
+Versão entre chaves: PHP-8.6
+Linguagem: PHP
+Produto: Livro de PHP
+Preço: R$ 59.9
+Obrigado pela compra!
+echo $nome;</code></pre>
+<ul>
+<li><strong>Aspas simples</strong> (<code>'...'</code>): o texto sai exatamente como foi escrito. <code>$linguagem</code> e <code>\n</code> aparecem literalmente.</li>
+<li><strong>Aspas duplas</strong> (<code>"..."</code>): o PHP troca as variáveis pelos seus valores e interpreta sequências especiais, como <code>\n</code> (quebra de linha) e <code>\t</code> (tabulação). Quando a variável fica colada em outro texto, coloque-a entre chaves: <code>{$linguagem}-{$versao}</code>.</li>
+<li><strong>Heredoc</strong> (<code>&lt;&lt;&lt;NOME</code>): um texto de várias linhas que se comporta como aspas duplas. Ele termina na linha com o mesmo nome usado na abertura. A indentação dessa linha final é removida de todas as linhas do texto, por isso o resultado sai sem os espaços do começo.</li>
+<li><strong>Nowdoc</strong> (<code>&lt;&lt;&lt;'NOME'</code>, com o nome entre aspas simples): igual ao heredoc, mas se comporta como aspas simples. É útil para mostrar trechos de código.</li>
+</ul>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> use aspas simples quando o texto não tiver variáveis. Assim, quem lê o código sabe na hora que nada ali vai ser substituído.</p>
+</aside>
+<h3 id="funções-úteis-para-strings">Funções úteis para strings</h3>
+<p>O PHP tem dezenas de funções para textos. Estas são as que você vai usar com mais frequência:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="va">$frase</span> <span class="op">=</span> <span class="st">&#39;  Olá, mundo  &#39;</span><span class="ot">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">strlen</span>(<span class="st">&#39;Olá&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>                  <span class="co">// 4</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">mb_strlen</span>(<span class="st">&#39;Olá&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>               <span class="co">// 3</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">mb_strtoupper</span>(<span class="st">&#39;ação&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>          <span class="co">// AÇÃO</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">trim</span>(<span class="va">$frase</span>) <span class="op">.</span> <span class="st">&quot;|</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>                  <span class="co">// Olá, mundo|</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">str_replace</span>(<span class="st">&#39;mundo&#39;</span><span class="ot">,</span> <span class="st">&#39;PHP&#39;</span><span class="ot">,</span> <span class="va">$frase</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">str_contains</span>(<span class="st">&#39;Olá, mundo&#39;</span><span class="ot">,</span> <span class="st">&#39;mundo&#39;</span>) <span class="ot">?</span> <span class="st">&quot;Contém</span><span class="sc">\n</span><span class="st">&quot;</span> <span class="ot">:</span> <span class="st">&quot;Não contém</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Repare que <code>strlen('Olá')</code> devolve <strong>4</strong>, e não 3. Isso acontece porque <code>strlen()</code> conta <strong>bytes</strong>, e a letra “á” ocupa dois bytes na codificação UTF-8, usada pela web. As funções com o prefixo <code>mb_</code> (de <em>multibyte</em>) contam <strong>caracteres</strong> e tratam acentos corretamente (PHP GROUP, 2026c).</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> em português, use sempre as versões <code>mb_</code> das funções de texto: <code>mb_strlen()</code>, <code>mb_strtoupper()</code>, <code>mb_strtolower()</code>, <code>mb_substr()</code>. As versões sem o prefixo quebram palavras acentuadas. A extensão <code>mbstring</code>, que traz essas funções, foi instalada no ambiente do Capítulo 2.</p>
+</aside>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Função</th>
+<th>O que faz</th>
+<th>Exemplo</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>mb_strlen()</code></td>
+<td>Conta os caracteres</td>
+<td><code>mb_strlen('ação')</code></td>
+<td><code>4</code></td>
+</tr>
+<tr class="even">
+<td><code>mb_strtoupper()</code></td>
+<td>Converte para maiúsculas</td>
+<td><code>mb_strtoupper('ação')</code></td>
+<td><code>'AÇÃO'</code></td>
+</tr>
+<tr class="odd">
+<td><code>mb_strtolower()</code></td>
+<td>Converte para minúsculas</td>
+<td><code>mb_strtolower('PHP')</code></td>
+<td><code>'php'</code></td>
+</tr>
+<tr class="even">
+<td><code>trim()</code></td>
+<td>Remove espaços do início e do fim</td>
+<td><code>trim('  oi ')</code></td>
+<td><code>'oi'</code></td>
+</tr>
+<tr class="odd">
+<td><code>str_replace()</code></td>
+<td>Troca um trecho por outro</td>
+<td><code>str_replace('a', 'o', 'casa')</code></td>
+<td><code>'coso'</code></td>
+</tr>
+<tr class="even">
+<td><code>str_contains()</code></td>
+<td>Verifica se contém um trecho</td>
+<td><code>str_contains('PHP 8', '8')</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="odd">
+<td><code>str_starts_with()</code></td>
+<td>Verifica o início</td>
+<td><code>str_starts_with('PHP 8', 'PHP')</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="even">
+<td><code>mb_substr()</code></td>
+<td>Pega um pedaço</td>
+<td><code>mb_substr('Programação', 0, 4)</code></td>
+<td><code>'Prog'</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>As funções <code>str_contains()</code>, <code>str_starts_with()</code> e <code>str_ends_with()</code> surgiram no PHP 8.0. Antes delas, era preciso usar <code>strpos()</code>, com resultados confusos.</p>
+<h2 id="conversão-de-tipos">3.4 Conversão de tipos</h2>
+<p>O PHP é uma linguagem de <strong>tipagem dinâmica</strong>: uma variável não tem um tipo fixo, e o PHP converte valores automaticamente quando precisa. Essa conversão automática se chama <em>type juggling</em> (PHP GROUP, 2026d):</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Conversão automática (type juggling)</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="st">&#39;10&#39;</span> <span class="op">+</span> <span class="dv">5</span>)<span class="ot">;</span>         <span class="co">// int(15)</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="st">&#39;3.5&#39;</span> <span class="op">*</span> <span class="dv">2</span>)<span class="ot">;</span>        <span class="co">// float(7)</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dv">10</span> <span class="op">.</span> <span class="st">&#39; reais&#39;</span>)<span class="ot">;</span>    <span class="co">// string(8) &quot;10 reais&quot;</span></span></code></pre></div>
+<p>O operador <code>+</code> só faz sentido com números, então o PHP converte <code>'10'</code> em <code>10</code>. Já o <code>.</code> só faz sentido com textos, então o número <code>10</code> vira <code>'10'</code>.</p>
+<p>Você também pode converter um valor de propósito, colocando o tipo desejado entre parênteses. Essa técnica se chama <strong>casting</strong>:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>((<span class="dt">int</span>) <span class="st">&#39;42&#39;</span>)<span class="ot">;</span>        <span class="co">// int(42)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>((<span class="dt">int</span>) <span class="fl">9.99</span>)<span class="ot">;</span>        <span class="co">// int(9): o decimal é cortado, não arredondado</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dt">(float)</span> <span class="st">&#39;1.5&#39;</span>)<span class="ot">;</span>     <span class="co">// float(1.5)</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dt">(string)</span> <span class="dv">100</span>)<span class="ot">;</span>      <span class="co">// string(3) &quot;100&quot;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dt">(bool)</span> <span class="dv">0</span>)<span class="ot">;</span>          <span class="co">// bool(false)</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dt">(bool)</span> <span class="st">&#39;0&#39;</span>)<span class="ot">;</span>        <span class="co">// bool(false)</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dt">(bool)</span> <span class="st">&#39;&#39;</span>)<span class="ot">;</span>         <span class="co">// bool(false)</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dt">(bool)</span> <span class="st">&#39;false&#39;</span>)<span class="ot">;</span>    <span class="co">// bool(true)</span></span></code></pre></div>
+<p>O último resultado surpreende muita gente: o texto <code>'false'</code> vira <code>true</code>. A regra é que só alguns valores viram <code>false</code> quando convertidos para lógico: <code>0</code>, <code>0.0</code>, <code>''</code> (texto vazio), <code>'0'</code>, <code>null</code> e o array vazio. Todo o resto vira <code>true</code>.</p>
+<p>Antes de converter, você pode verificar se o valor é do tipo esperado:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">is_numeric</span>(<span class="st">&#39;12.5&#39;</span>))<span class="ot">;</span>         <span class="co">// bool(true)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">is_numeric</span>(<span class="st">&#39;12,5&#39;</span>))<span class="ot">;</span>         <span class="co">// bool(false): o PHP usa ponto, não vírgula</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">is_int</span>(<span class="dv">5</span>)<span class="ot">,</span> <span class="fu">is_string</span>(<span class="st">&#39;5&#39;</span>))<span class="ot">;</span>  <span class="co">// bool(true) bool(true)</span></span></code></pre></div>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> o PHP usa o <strong>ponto</strong> como separador decimal, como o inglês. <code>'12,5'</code> não é considerado um número. Quando o usuário digitar valores no formato brasileiro, troque a vírgula pelo ponto antes de converter, como você vai fazer no projeto deste capítulo.</p>
+</aside>
+<h2 id="comparação-ou">3.5 Comparação: <code>==</code> ou <code>===</code>?</h2>
+<p>O PHP tem dois operadores de igualdade, e a diferença entre eles é uma das lições mais importantes deste capítulo:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="co">// == compara valores depois de converter os tipos</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dv">1</span> <span class="op">==</span> <span class="st">&#39;1&#39;</span>)<span class="ot">;</span>        <span class="co">// bool(true)</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="st">&#39;1&#39;</span> <span class="op">==</span> <span class="st">&#39;01&#39;</span>)<span class="ot">;</span>     <span class="co">// bool(true)</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dv">100</span> <span class="op">==</span> <span class="st">&#39;1e2&#39;</span>)<span class="ot">;</span>    <span class="co">// bool(true)</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="kw">null</span> <span class="op">==</span> <span class="kw">false</span>)<span class="ot">;</span>   <span class="co">// bool(true)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co">// === compara valor e tipo</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dv">1</span> <span class="op">===</span> <span class="st">&#39;1&#39;</span>)<span class="ot">;</span>       <span class="co">// bool(false)</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dv">1</span> <span class="op">===</span> <span class="dv">1</span>)<span class="ot">;</span>         <span class="co">// bool(true)</span></span></code></pre></div>
+<ul>
+<li><code>==</code> (<strong>igualdade</strong>) converte os dois lados antes de comparar. Por isso, <code>'1'</code> e <code>'01'</code> são considerados iguais: os dois viram o número 1.</li>
+<li><code>===</code> (<strong>identidade</strong>) só devolve <code>true</code> quando o valor <strong>e</strong> o tipo são iguais. Não há conversão nenhuma.</li>
+</ul>
+<p>O mesmo vale para a diferença: <code>!=</code> converte, e <code>!==</code> não converte.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> use sempre <code>===</code> e <code>!==</code>, a não ser que você tenha um motivo claro para usar a conversão. Comparações com <code>==</code> são uma fonte comum de erros difíceis de encontrar e, em alguns casos, de falhas de segurança.</p>
+</aside>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.0:</strong> até o PHP 7, a comparação <code>'abc' == 0</code> dava <code>true</code>, porque o texto era convertido em 0. A partir do PHP 8.0, um texto que não é número é comparado como texto, e o resultado é <code>false</code> (POPOV, 2019). Se você encontrar códigos antigos que dependem do comportamento anterior, saiba que eles mudaram de resultado.</p>
+</aside>
+<h3 id="os-outros-operadores-de-comparação">Os outros operadores de comparação</h3>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Operador</th>
+<th>Nome</th>
+<th>Exemplo</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>===</code></td>
+<td>Idêntico</td>
+<td><code>5 === 5</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="even">
+<td><code>!==</code></td>
+<td>Não idêntico</td>
+<td><code>5 !== '5'</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="odd">
+<td><code>&lt;</code></td>
+<td>Menor que</td>
+<td><code>3 &lt; 5</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="even">
+<td><code>&gt;</code></td>
+<td>Maior que</td>
+<td><code>3 &gt; 5</code></td>
+<td><code>false</code></td>
+</tr>
+<tr class="odd">
+<td><code>&lt;=</code></td>
+<td>Menor ou igual</td>
+<td><code>5 &lt;= 5</code></td>
+<td><code>true</code></td>
+</tr>
+<tr class="even">
+<td><code>&gt;=</code></td>
+<td>Maior ou igual</td>
+<td><code>4 &gt;= 5</code></td>
+<td><code>false</code></td>
+</tr>
+<tr class="odd">
+<td><code>&lt;=&gt;</code></td>
+<td>Nave espacial</td>
+<td><code>1 &lt;=&gt; 2</code></td>
+<td><code>-1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>O operador <code>&lt;=&gt;</code>, chamado de <strong>nave espacial</strong> por causa do formato, devolve <code>-1</code> se o lado esquerdo for menor, <code>0</code> se forem iguais e <code>1</code> se o esquerdo for maior. Ele será muito útil para ordenar listas no Capítulo 5.</p>
+<h2 id="operadores">3.6 Operadores</h2>
+<h3 id="aritméticos-e-de-atribuição">Aritméticos e de atribuição</h3>
+<div class="sourceCode" id="cb13"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="va">$a</span> <span class="op">=</span> <span class="dv">17</span><span class="ot">;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="va">$b</span> <span class="op">=</span> <span class="dv">5</span><span class="ot">;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$a</span> <span class="op">+</span> <span class="va">$b</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>        <span class="co">// 22   soma</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$a</span> <span class="op">-</span> <span class="va">$b</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>        <span class="co">// 12   subtração</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$a</span> <span class="op">*</span> <span class="va">$b</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>        <span class="co">// 85   multiplicação</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$a</span> <span class="op">/</span> <span class="va">$b</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>        <span class="co">// 3.4  divisão</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">intdiv</span>(<span class="va">$a</span><span class="ot">,</span> <span class="va">$b</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span> <span class="co">// 3    divisão inteira</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$a</span> <span class="op">%</span> <span class="va">$b</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>        <span class="co">// 2    resto da divisão</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$a</span> <span class="op">**</span> <span class="dv">2</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>        <span class="co">// 289  potência</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="va">$total</span> <span class="op">=</span> <span class="dv">100</span><span class="ot">;</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="va">$total</span> <span class="op">+=</span> <span class="dv">50</span><span class="ot">;</span>               <span class="co">// o mesmo que $total = $total + 50</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="va">$total</span> <span class="op">-=</span> <span class="dv">20</span><span class="ot">;</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="va">$total</span> <span class="op">*=</span> <span class="dv">2</span><span class="ot">;</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$total</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>         <span class="co">// 260</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="va">$texto</span> <span class="op">=</span> <span class="st">&#39;PHP&#39;</span><span class="ot">;</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="va">$texto</span> <span class="op">.=</span> <span class="st">&#39; 8.6&#39;</span><span class="ot">;</span>           <span class="co">// o mesmo que $texto = $texto . &#39; 8.6&#39;</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$texto</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>         <span class="co">// PHP 8.6</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a><span class="va">$contador</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a><span class="va">$contador</span><span class="op">++</span><span class="ot">;</span>                <span class="co">// soma 1</span></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a><span class="va">$contador</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a><span class="va">$contador</span><span class="op">--</span><span class="ot">;</span>                <span class="co">// subtrai 1</span></span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$contador</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>      <span class="co">// 1</span></span></code></pre></div>
+<p>O operador <code>%</code> (<strong>módulo</strong>) devolve o resto de uma divisão inteira: 17 dividido por 5 dá 3, com resto 2. Ele é muito usado para saber se um número é par (<code>$n % 2 === 0</code>) e para converter unidades, como segundos em minutos.</p>
+<h3 id="lógicos">Lógicos</h3>
+<p>Os operadores lógicos combinam valores <code>true</code> e <code>false</code>:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="va">$temIngresso</span> <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="va">$maiorDeIdade</span> <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$temIngresso</span> <span class="op">&amp;&amp;</span> <span class="va">$maiorDeIdade</span>)<span class="ot">;</span>  <span class="co">// bool(false): E, os dois precisam ser verdadeiros</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$temIngresso</span> <span class="op">||</span> <span class="va">$maiorDeIdade</span>)<span class="ot">;</span>  <span class="co">// bool(true):  OU, basta um ser verdadeiro</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="op">!</span><span class="va">$maiorDeIdade</span>)<span class="ot">;</span>                 <span class="co">// bool(true):  NÃO, inverte o valor</span></span></code></pre></div>
+<h3 id="ternário-e-coalescência-nula">Ternário e coalescência nula</h3>
+<p>O <strong>operador ternário</strong> escolhe entre dois valores conforme uma condição. Você já o viu no Capítulo 1:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="va">$idade</span> <span class="op">=</span> <span class="dv">20</span><span class="ot">;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> (<span class="va">$idade</span> <span class="op">&gt;=</span> <span class="dv">18</span> <span class="ot">?</span> <span class="st">&#39;Adulto&#39;</span> <span class="ot">:</span> <span class="st">&#39;Menor&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Adulto</span></span></code></pre></div>
+<p>Leia assim: “a condição é verdadeira? Se sim, use o primeiro valor; se não, o segundo”.</p>
+<p>O operador de <strong>coalescência nula</strong> (<code>??</code>) devolve o valor da esquerda se ele existir e não for <code>null</code>; caso contrário, devolve o da direita. Ele é perfeito para valores padrão:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="va">$apelido</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> (<span class="va">$apelido</span> <span class="op">??</span> <span class="st">&#39;Sem apelido&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Sem apelido</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="va">$config</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="va">$config</span> <span class="op">??=</span> <span class="st">&#39;padrão&#39;</span><span class="ot">;</span>                     <span class="co">// atribui só se $config for null</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$config</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>                      <span class="co">// padrão</span></span></code></pre></div>
+<p>Você vai usar muito o <code>??</code> a partir do Capítulo 7, para ler dados de formulários que podem não ter sido enviados.</p>
+<h3 id="limitando-um-valor-com-clamp">Limitando um valor com <code>clamp()</code></h3>
+<div class="sourceCode" id="cb17"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> clamp(<span class="dv">150</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">,</span> <span class="dv">100</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// 100</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> clamp(<span class="op">-</span><span class="dv">10</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">,</span> <span class="dv">100</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// 0</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> clamp(<span class="dv">42</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">,</span> <span class="dv">100</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>    <span class="co">// 42</span></span></code></pre></div>
+<p>A função <code>clamp()</code> mantém um valor dentro de um intervalo. Se ele passar do máximo, devolve o máximo; se ficar abaixo do mínimo, devolve o mínimo. É útil para notas, porcentagens e quantidades em estoque.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.6:</strong> <code>clamp()</code> é uma das funções novas do PHP 8.6 (PHP.WATCH, 2026). Em versões anteriores, o mesmo resultado exige <code>max($minimo, min($maximo, $valor))</code>. Repare que o tipo do resultado acompanha o limite usado: <code>clamp(-2.5, 0, 10)</code> devolve o inteiro <code>0</code>, e não o decimal <code>0.0</code>.</p>
+</aside>
+<h2 id="constantes">3.7 Constantes</h2>
+<p>Uma <strong>constante</strong> é um nome para um valor que nunca muda durante a execução. Ela não leva <code>$</code> e, por convenção, é escrita em letras maiúsculas:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">TAXA_ENTREGA</span> <span class="op">=</span> <span class="fl">12.5</span><span class="ot">;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">NOME_LOJA</span> <span class="op">=</span> <span class="st">&#39;Livraria PHP&#39;</span><span class="ot">;</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="cn">NOME_LOJA</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Entrega: R$ &#39;</span> <span class="op">.</span> <span class="cn">TAXA_ENTREGA</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Constantes que o PHP já oferece</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="cn">PHP_VERSION</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// 8.6.0</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="cn">PHP_INT_MAX</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// 9223372036854775807</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="cn">M_PI</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>          <span class="co">// 3.1415926535898</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="cn">PHP_EOL</span><span class="ot">;</span>              <span class="co">// quebra de linha do sistema</span></span></code></pre></div>
+<p>Se você tentar mudar o valor de uma constante, o PHP mostra um erro. Isso é bom: valores como taxas, limites e fatores de conversão ficam protegidos contra mudanças acidentais. <code>PHP_INT_MAX</code> mostra o maior inteiro possível em um sistema de 64 bits, e <code>PHP_EOL</code> é a quebra de linha correta para o sistema operacional.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> quando um número aparece no meio do código sem explicação, como <code>* 0.621371</code>, quem lê não sabe o que ele significa. Esse tipo de valor tem até nome: <strong>número mágico</strong>. Troque-o por uma constante com nome claro, como <code>KM_PARA_MILHAS</code>. O projeto deste capítulo faz isso.</p>
+</aside>
+<h2 id="tipos-estritos-com-declarestrict_types1">3.8 Tipos estritos com <code>declare(strict_types=1)</code></h2>
+<p>Você já viu que o PHP converte tipos automaticamente. Isso também acontece quando você chama uma função: se ela espera um inteiro e recebe o texto <code>'3'</code>, o PHP converte sem avisar. A primeira linha abaixo liga o <strong>modo estrito</strong>, que desliga essa conversão nas chamadas de função:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Com strict_types ligado, o PHP não converte tipos ao chamar funções</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">str_repeat</span>(<span class="st">&#39;=&#39;</span><span class="ot">,</span> <span class="dv">3</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">str_repeat</span>(<span class="st">&#39;=&#39;</span><span class="ot">,</span> <span class="st">&#39;3&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>===
+
+Fatal error: Uncaught TypeError: str_repeat(): Argument #2 ($times) must be of type int, string given</code></pre>
+<p>A primeira chamada funciona. A segunda passa o texto <code>'3'</code> onde a função espera um inteiro, e o PHP para com um erro que diz exatamente o que está errado (PHP GROUP, 2026e). Sem a linha <code>declare</code>, o PHP converteria <code>'3'</code> em <code>3</code> silenciosamente.</p>
+<p>Parece pior receber um erro, mas não é. O erro aparece <strong>na hora e no lugar exato</strong> do problema, em vez de um resultado estranho aparecer muito depois, longe da causa.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> comece todos os seus arquivos PHP com <code>declare(strict_types=1);</code>, logo depois do <code>&lt;?php</code>. Todos os códigos do livro seguem essa regra a partir daqui.</p>
+</aside>
+<h2 id="projeto-prático-conversor-de-unidades">3.9 Projeto prático: conversor de unidades</h2>
+<p>Agora você vai juntar tudo em um programa de terminal. Ele pede um número e mostra a conversão para seis unidades diferentes, com os resultados no formato brasileiro.</p>
+<p>Crie o arquivo <code>cap03/projeto/conversor.php</code>:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Fatores de conversão</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">KM_PARA_MILHAS</span> <span class="op">=</span> <span class="fl">0.621371</span><span class="ot">;</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">METROS_PARA_PES</span> <span class="op">=</span> <span class="fl">3.28084</span><span class="ot">;</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">KG_PARA_LIBRAS</span> <span class="op">=</span> <span class="fl">2.20462</span><span class="ot">;</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">LITROS_PARA_GALOES</span> <span class="op">=</span> <span class="fl">0.264172</span><span class="ot">;</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">ZERO_ABSOLUTO_CELSIUS</span> <span class="op">=</span> <span class="op">-</span><span class="fl">273.15</span><span class="ot">;</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;=== Conversor de unidades ===</span><span class="sc">\n\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a><span class="co">// 1. Lê o valor digitado. Aceita vírgula ou ponto como separador decimal.</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a><span class="va">$entrada</span> <span class="op">=</span> <span class="fu">readline</span>(<span class="st">&#39;Digite um valor: &#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a><span class="va">$entrada</span> <span class="op">=</span> <span class="fu">str_replace</span>(<span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span><span class="ot">,</span> <span class="fu">trim</span>(<span class="dt">(string)</span> <span class="va">$entrada</span>))<span class="ot">;</span></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="op">!</span><span class="fu">is_numeric</span>(<span class="va">$entrada</span>)) {</span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\&quot;</span><span class="va">$entrada</span><span class="sc">\&quot;</span><span class="st"> não é um número válido.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">exit</span>(<span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a><span class="va">$valor</span> <span class="op">=</span> <span class="dt">(float)</span> <span class="va">$entrada</span><span class="ot">;</span></span>
+<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a><span class="co">// 2. Faz as conversões</span></span>
+<span id="cb21-26"><a href="#cb21-26" aria-hidden="true" tabindex="-1"></a><span class="va">$milhas</span> <span class="op">=</span> <span class="va">$valor</span> <span class="op">*</span> <span class="cn">KM_PARA_MILHAS</span><span class="ot">;</span></span>
+<span id="cb21-27"><a href="#cb21-27" aria-hidden="true" tabindex="-1"></a><span class="va">$pes</span> <span class="op">=</span> <span class="va">$valor</span> <span class="op">*</span> <span class="cn">METROS_PARA_PES</span><span class="ot">;</span></span>
+<span id="cb21-28"><a href="#cb21-28" aria-hidden="true" tabindex="-1"></a><span class="va">$libras</span> <span class="op">=</span> <span class="va">$valor</span> <span class="op">*</span> <span class="cn">KG_PARA_LIBRAS</span><span class="ot">;</span></span>
+<span id="cb21-29"><a href="#cb21-29" aria-hidden="true" tabindex="-1"></a><span class="va">$galoes</span> <span class="op">=</span> <span class="va">$valor</span> <span class="op">*</span> <span class="cn">LITROS_PARA_GALOES</span><span class="ot">;</span></span>
+<span id="cb21-30"><a href="#cb21-30" aria-hidden="true" tabindex="-1"></a><span class="va">$fahrenheit</span> <span class="op">=</span> <span class="va">$valor</span> <span class="op">*</span> <span class="dv">9</span> <span class="op">/</span> <span class="dv">5</span> <span class="op">+</span> <span class="dv">32</span><span class="ot">;</span></span>
+<span id="cb21-31"><a href="#cb21-31" aria-hidden="true" tabindex="-1"></a><span class="va">$kelvin</span> <span class="op">=</span> <span class="va">$valor</span> <span class="op">-</span> <span class="cn">ZERO_ABSOLUTO_CELSIUS</span><span class="ot">;</span></span>
+<span id="cb21-32"><a href="#cb21-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-33"><a href="#cb21-33" aria-hidden="true" tabindex="-1"></a><span class="co">// 3. Formata os números no padrão brasileiro: 1.234,56</span></span>
+<span id="cb21-34"><a href="#cb21-34" aria-hidden="true" tabindex="-1"></a><span class="va">$valorBr</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$valor</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-35"><a href="#cb21-35" aria-hidden="true" tabindex="-1"></a><span class="va">$milhasBr</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$milhas</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-36"><a href="#cb21-36" aria-hidden="true" tabindex="-1"></a><span class="va">$pesBr</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$pes</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-37"><a href="#cb21-37" aria-hidden="true" tabindex="-1"></a><span class="va">$librasBr</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$libras</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-38"><a href="#cb21-38" aria-hidden="true" tabindex="-1"></a><span class="va">$galoesBr</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$galoes</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-39"><a href="#cb21-39" aria-hidden="true" tabindex="-1"></a><span class="va">$fahrenheitBr</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$fahrenheit</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-40"><a href="#cb21-40" aria-hidden="true" tabindex="-1"></a><span class="va">$kelvinBr</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$kelvin</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-41"><a href="#cb21-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-42"><a href="#cb21-42" aria-hidden="true" tabindex="-1"></a><span class="co">// 4. Mostra o resultado</span></span>
+<span id="cb21-43"><a href="#cb21-43" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="ss">&lt;&lt;&lt;RESULTADO</span></span>
+<span id="cb21-44"><a href="#cb21-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-45"><a href="#cb21-45" aria-hidden="true" tabindex="-1"></a><span class="st">    Distância:    </span><span class="va">$valorBr</span><span class="st"> km  =  </span><span class="va">$milhasBr</span><span class="st"> milhas</span></span>
+<span id="cb21-46"><a href="#cb21-46" aria-hidden="true" tabindex="-1"></a><span class="st">    Comprimento:  </span><span class="va">$valorBr</span><span class="st"> m   =  </span><span class="va">$pesBr</span><span class="st"> pés</span></span>
+<span id="cb21-47"><a href="#cb21-47" aria-hidden="true" tabindex="-1"></a><span class="st">    Massa:        </span><span class="va">$valorBr</span><span class="st"> kg  =  </span><span class="va">$librasBr</span><span class="st"> libras</span></span>
+<span id="cb21-48"><a href="#cb21-48" aria-hidden="true" tabindex="-1"></a><span class="st">    Volume:       </span><span class="va">$valorBr</span><span class="st"> L   =  </span><span class="va">$galoesBr</span><span class="st"> galões (EUA)</span></span>
+<span id="cb21-49"><a href="#cb21-49" aria-hidden="true" tabindex="-1"></a><span class="st">    Temperatura:  </span><span class="va">$valorBr</span><span class="st"> °C  =  </span><span class="va">$fahrenheitBr</span><span class="st"> °F  =  </span><span class="va">$kelvinBr</span><span class="st"> K</span></span>
+<span id="cb21-50"><a href="#cb21-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-51"><a href="#cb21-51" aria-hidden="true" tabindex="-1"></a><span class="ss">    RESULTADO</span>;</span>
+<span id="cb21-52"><a href="#cb21-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-53"><a href="#cb21-53" aria-hidden="true" tabindex="-1"></a><span class="co">// 5. Um aviso, usando o operador ternário</span></span>
+<span id="cb21-54"><a href="#cb21-54" aria-hidden="true" tabindex="-1"></a><span class="va">$aviso</span> <span class="op">=</span> <span class="va">$valor</span> <span class="op">&lt;</span> <span class="cn">ZERO_ABSOLUTO_CELSIUS</span></span>
+<span id="cb21-55"><a href="#cb21-55" aria-hidden="true" tabindex="-1"></a>    <span class="ot">?</span> <span class="st">&quot;Atenção: </span><span class="va">$valorBr</span><span class="st"> °C está abaixo do zero absoluto, o que é fisicamente impossível.&quot;</span></span>
+<span id="cb21-56"><a href="#cb21-56" aria-hidden="true" tabindex="-1"></a>    <span class="ot">:</span> <span class="st">&#39;A temperatura está acima do zero absoluto.&#39;</span><span class="ot">;</span></span>
+<span id="cb21-57"><a href="#cb21-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-58"><a href="#cb21-58" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="cn">PHP_EOL</span> <span class="op">.</span> <span class="va">$aviso</span> <span class="op">.</span> <span class="cn">PHP_EOL</span><span class="ot">;</span></span></code></pre></div>
+<p>Veja como cada parte usa o que você aprendeu:</p>
+<ol type="1">
+<li><strong>Constantes</strong> guardam os fatores de conversão, então nenhum número mágico aparece no meio das contas.</li>
+<li>A função <code>readline()</code> mostra uma pergunta e espera o usuário digitar algo e apertar Enter. O <code>trim()</code> remove espaços, e o <code>str_replace()</code> troca a vírgula pelo ponto, para aceitar o formato brasileiro.</li>
+<li>O <code>is_numeric()</code> verifica se o texto digitado é um número. Se não for, o programa avisa e termina com <code>exit(1)</code>. O número 1 indica ao terminal que o programa acabou com erro. O <code>if</code> será explicado em detalhes no próximo capítulo.</li>
+<li>O <strong>casting</strong> <code>(float)</code> converte o texto em número, e os <strong>operadores aritméticos</strong> fazem as contas.</li>
+<li>A função <code>number_format()</code> formata cada número com duas casas decimais, vírgula como separador decimal e ponto como separador de milhar (PHP GROUP, 2026f).</li>
+<li>Um <strong>heredoc</strong> monta a tabela de resultados, e um <strong>ternário</strong> escolhe a mensagem final.</li>
+</ol>
+<p>Rode o programa:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap03/projeto/conversor.php</span></code></pre></div>
+<p>A Figura 3.2 mostra o programa em uso. O que o usuário digitou aparece destacado.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap03/terminal-conversor.png" alt="Figura 3.2 – O conversor de unidades em uso" />
+<figcaption aria-hidden="true">Figura 3.2 – O conversor de unidades em uso</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Teste também com um valor decimal com vírgula, como <code>2,5</code>, com um número negativo, como <code>-300</code>, e com um texto, como <code>abc</code>, para ver a validação funcionando.</p>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>Variáveis começam com <code>$</code> e diferenciam maiúsculas de minúsculas. Use nomes claros, em <em>camelCase</em>.</li>
+<li>Os tipos básicos são <code>int</code>, <code>float</code>, <code>string</code>, <code>bool</code> e <code>null</code>. Use <code>var_dump()</code> para ver o tipo e o valor.</li>
+<li>Decimais não são exatos. Arredonde antes de comparar e guarde dinheiro em centavos.</li>
+<li>Strings podem usar aspas simples, aspas duplas, heredoc ou nowdoc. Para textos com acento, use as funções <code>mb_</code>.</li>
+<li>O PHP converte tipos automaticamente. Use <code>===</code> e <code>!==</code> para comparar sem conversão.</li>
+<li>O <code>??</code> fornece valores padrão, e o <code>clamp()</code>, novo no PHP 8.6, limita um valor a um intervalo.</li>
+<li>Constantes guardam valores fixos e evitam números mágicos.</li>
+<li><code>declare(strict_types=1);</code> desliga a conversão automática nas chamadas de função e deve abrir todos os seus arquivos.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li><p>Crie variáveis para o nome de um produto, o preço unitário e a quantidade comprada. Calcule o total e mostre um resumo do pedido usando heredoc, com o total no formato <code>R$ 74,70</code>.</p></li>
+<li><p>Antes de rodar, anote se cada linha abaixo vai mostrar <code>true</code> ou <code>false</code>. Depois rode e confira.</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="st">&#39;5&#39;</span> <span class="op">==</span> <span class="dv">5</span>)<span class="ot">;</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="st">&#39;5&#39;</span> <span class="op">===</span> <span class="dv">5</span>)<span class="ot">;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="dv">0</span> <span class="op">==</span> <span class="kw">false</span>)<span class="ot">;</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="st">&#39;abc&#39;</span> <span class="op">==</span> <span class="dv">0</span>)<span class="ot">;</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="st">&#39;10&#39;</span> <span class="op">==</span> <span class="st">&#39;1e1&#39;</span>)<span class="ot">;</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fl">1.0</span> <span class="op">===</span> <span class="dv">1</span>)<span class="ot">;</span></span></code></pre></div></li>
+<li><p>Calcule o índice de massa corporal (IMC) de uma pessoa com 72,5 kg e 1,75 m. A fórmula é o peso dividido pela altura ao quadrado. Mostre o resultado com uma casa decimal e vírgula.</p></li>
+<li><p>O conversor não aceita valores com separador de milhar, como <code>1.234,5</code>. Altere a leitura para aceitar esse formato. Dica: remova os pontos antes de trocar a vírgula.</p></li>
+<li><p>Desafio: use <code>clamp()</code> para garantir que uma nota digitada fique entre 0 e 10. Depois, use <code>intdiv()</code> e <code>%</code> para converter 7.384 segundos em horas, minutos e segundos, mostrando <code>2h 3min 4s</code>.</p></li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap03/respostas</code> do repositório.</p>
+<h2 id="referências">Referências</h2>
+<p>PHP GROUP. <strong>Variáveis</strong>: básico. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/language.variables.basics.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Números de ponto flutuante</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/language.types.float.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Multibyte String</strong>. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/book.mbstring.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Conversão automática de tipos</strong>. Manual do PHP. [<em>S. l.</em>], 2026d. Disponível em: https://www.php.net/manual/pt_BR/language.types.type-juggling.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Declarações de tipo</strong>. Manual do PHP. [<em>S. l.</em>], 2026e. Disponível em: https://www.php.net/manual/pt_BR/language.types.declarations.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>number_format</strong>. Manual do PHP. [<em>S. l.</em>], 2026f. Disponível em: https://www.php.net/manual/pt_BR/function.number-format.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP.WATCH. <strong>PHP 8.6</strong>. [<em>S. l.</em>], 2026. Disponível em: https://php.watch/versions/8.6. Acesso em: 5 dez. 2026.</p>
+<p>POPOV, Nikita. <strong>Saner string to number comparisons</strong>. PHP RFC. [<em>S. l.</em>], 2019. Disponível em: https://wiki.php.net/rfc/string_to_number_comparison. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="02-ambiente-docker.html"><small>← Anterior</small>Cap. 2: Ambiente de desenvolvimento com Docker</a><a class="proximo" href="04-controle-de-fluxo.html"><small>Próximo →</small>Cap. 4: Controle de fluxo</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 9: SQL e PostgreSQL · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#como-rodar-os-exemplos-deste-capítulo" id="toc-como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</a></li>
+<li><a href="#o-que-é-um-banco-de-dados-relacional" id="toc-o-que-é-um-banco-de-dados-relacional">9.1 O que é um banco de dados relacional</a></li>
+<li><a href="#conversando-com-o-postgresql-o-psql" id="toc-conversando-com-o-postgresql-o-psql">9.2 Conversando com o PostgreSQL: o <code>psql</code></a></li>
+<li><a href="#criando-tabelas" id="toc-criando-tabelas">9.3 Criando tabelas</a></li>
+<li><a href="#inserindo-e-consultando-dados" id="toc-inserindo-e-consultando-dados">9.4 Inserindo e consultando dados</a></li>
+<li><a href="#alterando-e-excluindo-dados" id="toc-alterando-e-excluindo-dados">9.5 Alterando e excluindo dados</a></li>
+<li><a href="#resumindo-dados-agregação" id="toc-resumindo-dados-agregação">9.6 Resumindo dados: agregação</a></li>
+<li><a href="#relacionamentos-e-chaves-estrangeiras" id="toc-relacionamentos-e-chaves-estrangeiras">9.7 Relacionamentos e chaves estrangeiras</a></li>
+<li><a href="#juntando-tabelas-join" id="toc-juntando-tabelas-join">9.8 Juntando tabelas: JOIN</a></li>
+<li><a href="#índices-encontrando-dados-rapidamente" id="toc-índices-encontrando-dados-rapidamente">9.9 Índices: encontrando dados rapidamente</a></li>
+<li><a href="#uma-interface-gráfica-o-pgadmin" id="toc-uma-interface-gráfica-o-pgadmin">9.10 Uma interface gráfica: o pgAdmin</a></li>
+<li><a href="#projeto-prático-o-banco-de-dados-do-blog" id="toc-projeto-prático-o-banco-de-dados-do-blog">9.11 Projeto prático: o banco de dados do blog</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 9</p><h1>SQL e PostgreSQL</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap09" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>entender como um banco de dados relacional organiza as informações em tabelas;</li>
+<li>usar o <code>psql</code>, o terminal do PostgreSQL, e o pgAdmin, a sua interface gráfica;</li>
+<li>criar tabelas com tipos e regras que protegem os dados;</li>
+<li>inserir, consultar, alterar e excluir dados com SQL;</li>
+<li>agrupar e resumir dados com funções de agregação;</li>
+<li>ligar tabelas com chaves estrangeiras e juntá-las em consultas com <code>JOIN</code>;</li>
+<li>acelerar consultas com índices;</li>
+<li>modelar o banco de dados do blog: usuários, posts, categorias, tags e comentários.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 1 a 8. O ambiente do Capítulo 2 precisa estar no ar.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap09</code> do repositório do livro.</p>
+<h2 id="como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</h2>
+<p>Este capítulo quase não tem PHP: é a vez do SQL, a linguagem dos bancos de dados. No próximo capítulo, você vai juntar os dois.</p>
+<p>O contêiner <code>db</code> do ambiente já tem o PostgreSQL 19 rodando, com o banco <code>livro</code> criado a partir do <code>.env</code>. Para abrir o terminal do PostgreSQL, rode, na pasta <code>ambiente-nginx</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec db psql <span class="at">-U</span> livro <span class="at">-d</span> livro</span></code></pre></div>
+<p>Copie a pasta <code>cap09</code> para dentro de <code>ambiente-nginx</code>, como nos capítulos anteriores. Para executar um arquivo <code>.sql</code> inteiro, envie o arquivo para o <code>psql</code> pela entrada padrão:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec <span class="at">-T</span> db psql <span class="at">-U</span> livro <span class="at">-d</span> livro <span class="op">&lt;</span> cap09/exemplos/01-criar-tabela.sql</span></code></pre></div>
+<p>O <code>-T</code> desliga o modo interativo do terminal, necessário quando a entrada vem de um arquivo. No PowerShell do Windows, que não aceita o <code>&lt;</code>, use <code>Get-Content cap09/exemplos/01-criar-tabela.sql | docker compose exec -T db psql -U livro -d livro</code>.</p>
+<p>Os exemplos das seções 9.3 a 9.9 formam uma sequência: cada arquivo usa as tabelas criadas pelos anteriores. Rode-os na ordem.</p>
+<h2 id="o-que-é-um-banco-de-dados-relacional">9.1 O que é um banco de dados relacional</h2>
+<p>No Capítulo 8, você guardou as mensagens de contato em um arquivo JSON. Funciona, mas tem limites: para encontrar uma mensagem, o PHP precisa ler o arquivo inteiro; dois envios ao mesmo tempo exigem travas; e nada impede que um erro no código grave uma mensagem sem e-mail ou com uma data inválida.</p>
+<p>Um <strong>sistema gerenciador de banco de dados</strong> (SGBD) resolve esses problemas. Ele guarda os dados de forma organizada, encontra o que você pede rapidamente, atende muitos acessos ao mesmo tempo e recusa dados que não seguem as regras que você definiu.</p>
+<p>O PostgreSQL é um SGBD <strong>relacional</strong>, de código aberto, com mais de 35 anos de desenvolvimento (POSTGRESQL GLOBAL DEVELOPMENT GROUP, 2026a). Em um banco relacional, os dados ficam em <strong>tabelas</strong>, parecidas com planilhas, como mostra a Figura 9.1.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap09/anatomia-tabela.png" alt="Figura 9.1 – As partes de uma tabela" />
+<figcaption aria-hidden="true">Figura 9.1 – As partes de uma tabela</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<ul>
+<li>Cada <strong>coluna</strong> tem um nome e um <strong>tipo</strong>, que define que espécie de valor ela aceita: texto, número, data.</li>
+<li>Cada <strong>linha</strong>, ou <strong>registro</strong>, é um item: um livro, um usuário, um post.</li>
+<li>A <strong>chave primária</strong> é a coluna que identifica cada linha. Ela nunca se repete e nunca fica vazia. Na maioria das tabelas, é um número sequencial chamado <code>id</code>.</li>
+</ul>
+<p>A palavra “relacional” vem da forma como as tabelas se ligam entre si, que você vai ver na seção 9.7. A linguagem usada para conversar com o banco é o <strong>SQL</strong> (<em>Structured Query Language</em>), padronizada pela ISO e usada, com pequenas variações, por todos os bancos relacionais.</p>
+<h2 id="conversando-com-o-postgresql-o-psql">9.2 Conversando com o PostgreSQL: o <code>psql</code></h2>
+<p>Abra o <code>psql</code> com o comando da seção anterior. O cursor muda para <code>livro=#</code>, indicando que você está conectado ao banco <code>livro</code>. A partir daí, você pode digitar comandos SQL, sempre terminados com ponto e vírgula, ou <strong>metacomandos</strong> do <code>psql</code>, que começam com uma barra invertida e não precisam de ponto e vírgula. A Figura 9.2 mostra uma sessão no fim deste capítulo, já com as tabelas criadas.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap09/terminal-psql.png" alt="Figura 9.2 – Uma sessão no psql" />
+<figcaption aria-hidden="true">Figura 9.2 – Uma sessão no psql</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Os metacomandos mais úteis são:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Comando</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\dt</code></td>
+<td>Lista as tabelas</td>
+</tr>
+<tr class="even">
+<td><code>\d nome</code></td>
+<td>Mostra a estrutura de uma tabela</td>
+</tr>
+<tr class="odd">
+<td><code>\x</code></td>
+<td>Liga ou desliga a exibição vertical, útil para linhas largas</td>
+</tr>
+<tr class="even">
+<td><code>\i arquivo.sql</code></td>
+<td>Executa um arquivo (o caminho é dentro do contêiner)</td>
+</tr>
+<tr class="odd">
+<td><code>\timing</code></td>
+<td>Mostra quanto tempo cada comando levou</td>
+</tr>
+<tr class="even">
+<td><code>\?</code></td>
+<td>Ajuda dos metacomandos</td>
+</tr>
+<tr class="odd">
+<td><code>\h CREATE TABLE</code></td>
+<td>Ajuda de um comando SQL</td>
+</tr>
+<tr class="even">
+<td><code>\q</code></td>
+<td>Sai do <code>psql</code></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> escreva as palavras-chave do SQL em maiúsculas (<code>SELECT</code>, <code>FROM</code>, <code>WHERE</code>) e os nomes de tabelas e colunas em minúsculas, com sublinhados (<code>preco_centavos</code>). O banco não diferencia maiúsculas nessas palavras, mas a convenção deixa claro o que é comando e o que é dado. Nomes sem acentos evitam problemas com outras ferramentas.</p>
+</aside>
+<h2 id="criando-tabelas">9.3 Criando tabelas</h2>
+<p>O comando <code>CREATE TABLE</code> cria uma tabela. Comandos que definem a estrutura do banco formam a parte do SQL chamada <strong>DDL</strong> (<em>Data Definition Language</em>). Vamos criar uma tabela de livros, que será usada nos exemplos das próximas seções:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> livros <span class="kw">CASCADE</span>;</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> livros (</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>             bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    titulo         text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    autor          text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    isbn           <span class="dt">varchar</span>(<span class="dv">17</span>) <span class="kw">UNIQUE</span>,</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    paginas        <span class="dt">integer</span>     <span class="kw">CHECK</span> (paginas <span class="op">&gt;</span> <span class="dv">0</span>),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    preco_centavos <span class="dt">integer</span>     <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">CHECK</span> (preco_centavos <span class="op">&gt;=</span> <span class="dv">0</span>),</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    disponivel     <span class="dt">boolean</span>     <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">true</span>,</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    publicado_em   <span class="dt">date</span>,</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    criado_em      timestamptz <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> now()</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>\d livros</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>DROP TABLE
+CREATE TABLE
+                                      Table &quot;public.livros&quot;
+     Column     |           Type           | Collation | Nullable |           Default            
+----------------+--------------------------+-----------+----------+------------------------------
+ id             | bigint                   |           | not null | generated always as identity
+ titulo         | text                     |           | not null | 
+ autor          | text                     |           | not null | 
+ isbn           | character varying(17)    |           |          | 
+ paginas        | integer                  |           |          | 
+ preco_centavos | integer                  |           | not null | 
+ disponivel     | boolean                  |           | not null | true
+ publicado_em   | date                     |           |          | 
+ criado_em      | timestamp with time zone |           | not null | now()
+Indexes:
+    &quot;livros_pkey&quot; PRIMARY KEY, btree (id)
+    &quot;livros_isbn_key&quot; UNIQUE CONSTRAINT, btree (isbn)
+Check constraints:
+    &quot;livros_paginas_check&quot; CHECK (paginas &gt; 0)
+    &quot;livros_preco_centavos_check&quot; CHECK (preco_centavos &gt;= 0)</code></pre>
+<p>Cada coluna tem um nome, um tipo e, opcionalmente, regras. Os tipos que você vai usar com mais frequência são estes:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tipo</th>
+<th>Guarda</th>
+<th>Exemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>integer</code></td>
+<td>Inteiros de até cerca de 2 bilhões</td>
+<td><code>256</code></td>
+</tr>
+<tr class="even">
+<td><code>bigint</code></td>
+<td>Inteiros muito grandes</td>
+<td><code>9007199254740993</code></td>
+</tr>
+<tr class="odd">
+<td><code>numeric(10, 2)</code></td>
+<td>Decimais exatos, com casas fixas</td>
+<td><code>1234.56</code></td>
+</tr>
+<tr class="even">
+<td><code>text</code></td>
+<td>Texto de qualquer tamanho</td>
+<td><code>'Dom Casmurro'</code></td>
+</tr>
+<tr class="odd">
+<td><code>varchar(n)</code></td>
+<td>Texto de até <code>n</code> caracteres</td>
+<td><code>'978-85-0000-001-1'</code></td>
+</tr>
+<tr class="even">
+<td><code>boolean</code></td>
+<td>Verdadeiro ou falso</td>
+<td><code>true</code></td>
+</tr>
+<tr class="odd">
+<td><code>date</code></td>
+<td>Uma data</td>
+<td><code>'2026-12-05'</code></td>
+</tr>
+<tr class="even">
+<td><code>timestamptz</code></td>
+<td>Data e hora, com fuso horário</td>
+<td><code>'2026-12-05 14:30-03'</code></td>
+</tr>
+<tr class="odd">
+<td><code>uuid</code></td>
+<td>Identificador único universal</td>
+<td><code>uuidv7()</code></td>
+</tr>
+<tr class="even">
+<td><code>jsonb</code></td>
+<td>Um documento JSON</td>
+<td><code>'{"tema": "escuro"}'</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>E as regras, chamadas de <strong>restrições</strong> (<em>constraints</em>):</p>
+<ul>
+<li><code>PRIMARY KEY</code> define a chave primária.</li>
+<li><code>GENERATED ALWAYS AS IDENTITY</code> faz o banco gerar o <code>id</code> sozinho, em sequência: 1, 2, 3… É a forma moderna, do padrão SQL, de criar números automáticos.</li>
+<li><code>NOT NULL</code> proíbe valores vazios.</li>
+<li><code>UNIQUE</code> proíbe valores repetidos na coluna.</li>
+<li><code>CHECK (...)</code> exige que uma condição seja verdadeira.</li>
+<li><code>DEFAULT</code> define o valor usado quando nenhum é informado. <code>now()</code> é o momento atual.</li>
+</ul>
+<p>Repare na coluna <code>preco_centavos</code>. No Capítulo 3, você viu que <code>0.1 + 0.2</code> não dá exatamente <code>0.3</code> com números decimais do tipo <code>float</code>. Guardar dinheiro em <strong>centavos</strong>, como inteiro, elimina esse problema: R$ 29,90 vira <code>2990</code>. A conversão para reais acontece só na hora de exibir. O tipo <code>numeric</code> também é exato e seria outra boa escolha; o que nunca se deve usar para dinheiro é <code>real</code> ou <code>double precision</code>.</p>
+<p>E na coluna <code>criado_em</code>: o tipo <code>timestamptz</code> guarda o instante em UTC e converte para o fuso da sessão na hora de mostrar, exatamente a regra “guarde em UTC, exiba no fuso de quem lê” do Capítulo 8.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PostgreSQL 18:</strong> a função <code>uuidv7()</code> gera identificadores únicos que começam pelo horário de criação, e por isso ficam em ordem. Eles são úteis quando o <code>id</code> não pode ser um número previsível, como em URLs públicas, ou quando vários sistemas criam registros ao mesmo tempo. Neste livro, ficamos com os números sequenciais, mais fáceis de ler.</p>
+</aside>
+<p>Para mudar uma tabela que já existe, use <code>ALTER TABLE</code>, como em <code>ALTER TABLE livros ADD COLUMN editora text;</code>. Para apagá-la, com todos os dados, <code>DROP TABLE livros;</code>.</p>
+<h2 id="inserindo-e-consultando-dados">9.4 Inserindo e consultando dados</h2>
+<p>Os comandos que manipulam os dados formam a <strong>DML</strong> (<em>Data Manipulation Language</em>). O primeiro é o <code>INSERT</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> livros (titulo, autor, isbn, paginas, preco_centavos, publicado_em)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">VALUES</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;Dom Casmurro&#39;</span>, <span class="st">&#39;Machado de Assis&#39;</span>, <span class="st">&#39;978-85-0000-001-1&#39;</span>, <span class="dv">256</span>, <span class="dv">2990</span>, <span class="st">&#39;1899-01-01&#39;</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;O Cortiço&#39;</span>, <span class="st">&#39;Aluísio Azevedo&#39;</span>, <span class="st">&#39;978-85-0000-002-8&#39;</span>, <span class="dv">304</span>, <span class="dv">3490</span>, <span class="st">&#39;1890-01-01&#39;</span>),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;Memórias Póstumas de Brás Cubas&#39;</span>, <span class="st">&#39;Machado de Assis&#39;</span>, <span class="st">&#39;978-85-0000-003-5&#39;</span>, <span class="dv">208</span>, <span class="dv">2790</span>, <span class="st">&#39;1881-01-01&#39;</span>),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;Vidas Secas&#39;</span>, <span class="st">&#39;Graciliano Ramos&#39;</span>, <span class="st">&#39;978-85-0000-004-2&#39;</span>, <span class="dv">176</span>, <span class="dv">3990</span>, <span class="st">&#39;1938-01-01&#39;</span>),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;A Hora da Estrela&#39;</span>, <span class="st">&#39;Clarice Lispector&#39;</span>, <span class="st">&#39;978-85-0000-005-9&#39;</span>, <span class="dv">96</span>, <span class="dv">3290</span>, <span class="st">&#39;1977-01-01&#39;</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">RETURNING</span> <span class="kw">id</span>, titulo;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code> id |             titulo              
+----+---------------------------------
+  1 | Dom Casmurro
+  2 | O Cortiço
+  3 | Memórias Póstumas de Brás Cubas
+  4 | Vidas Secas
+  5 | A Hora da Estrela
+(5 rows)
+
+INSERT 0 5</code></pre>
+<p>Informamos as colunas e, para cada linha, os valores na mesma ordem. As colunas que ficaram de fora recebem o valor padrão: <code>id</code> é gerado, <code>disponivel</code> vira <code>true</code> e <code>criado_em</code> recebe o momento atual. Textos e datas vão entre <strong>aspas simples</strong>.</p>
+<p>A cláusula <code>RETURNING</code>, do PostgreSQL, devolve dados das linhas inseridas. Ela é muito útil para descobrir o <code>id</code> gerado sem fazer outra consulta, e você vai usá-la no Capítulo 10.</p>
+<p>Para consultar, use o <code>SELECT</code>. Ele tem a forma <code>SELECT colunas FROM tabela WHERE condição ORDER BY ordem LIMIT quantidade</code>, e só o <code>SELECT</code> e o <code>FROM</code> são obrigatórios:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> titulo, paginas</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> livros</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> autor <span class="op">=</span> <span class="st">&#39;Machado de Assis&#39;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> paginas <span class="kw">DESC</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>             titulo              | paginas 
+---------------------------------+---------
+ Dom Casmurro                    |     256
+ Memórias Póstumas de Brás Cubas |     208
+(2 rows)</code></pre>
+<p><code>ORDER BY</code> ordena do menor para o maior (<code>ASC</code>, o padrão) ou do maior para o menor (<code>DESC</code>). As condições do <code>WHERE</code> usam os operadores de comparação de sempre, com uma diferença: a igualdade é um único <code>=</code>, e a diferença pode ser <code>&lt;&gt;</code> ou <code>!=</code>. Para combinar condições, use <code>AND</code>, <code>OR</code> e <code>NOT</code>:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> titulo, (preco_centavos <span class="op">/</span> <span class="fl">100.0</span>):<span class="ch">:numeric</span>(<span class="dv">10</span>, <span class="dv">2</span>) <span class="kw">AS</span> preco</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> livros</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> paginas <span class="op">&lt;</span> <span class="dv">250</span> <span class="kw">AND</span> preco_centavos <span class="op">&lt;=</span> <span class="dv">3500</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> preco;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>             titulo              | preco 
+---------------------------------+-------
+ Memórias Póstumas de Brás Cubas | 27.90
+ A Hora da Estrela               | 32.90
+(2 rows)</code></pre>
+<p>Este exemplo mostra mais três recursos. Colunas podem ser <strong>calculadas</strong>: <code>preco_centavos / 100.0</code> converte centavos em reais (o <code>.0</code> força a divisão decimal; <code>2990 / 100</code> daria <code>29</code>, uma divisão inteira). O <code>::numeric(10, 2)</code> é uma <strong>conversão de tipo</strong> (<em>cast</em>), que arredonda para duas casas. E o <code>AS</code> dá um nome, ou <strong>apelido</strong>, à coluna calculada.</p>
+<p>Outros filtros úteis:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Busca por parte do texto, sem diferenciar maiúsculas (ILIKE é do PostgreSQL)</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> titulo <span class="kw">FROM</span> livros <span class="kw">WHERE</span> titulo ILIKE <span class="st">&#39;%da%&#39;</span>;</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- Os 2 mais baratos</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> titulo, preco_centavos <span class="kw">FROM</span> livros <span class="kw">ORDER</span> <span class="kw">BY</span> preco_centavos <span class="kw">LIMIT</span> <span class="dv">2</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>      titulo       
+-------------------
+ Vidas Secas
+ A Hora da Estrela
+(2 rows)
+
+             titulo              | preco_centavos 
+---------------------------------+----------------
+ Memórias Póstumas de Brás Cubas |           2790
+ Dom Casmurro                    |           2990
+(2 rows)</code></pre>
+<p>No <code>LIKE</code> e no <code>ILIKE</code>, o <code>%</code> significa “qualquer sequência de caracteres”. <code>LIKE</code> diferencia maiúsculas e minúsculas; <code>ILIKE</code> não. O <code>LIMIT</code> limita a quantidade de linhas, e o <code>OFFSET</code> pula linhas: <code>LIMIT 10 OFFSET 20</code> traz a terceira página de dez resultados, como a paginação do Exercício 5 do Capítulo 8.</p>
+<p>Por fim, o valor especial <code>NULL</code> representa a <strong>ausência</strong> de valor. Ele não é zero nem texto vazio, e não pode ser comparado com <code>=</code>:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> livros (titulo, autor, preco_centavos) <span class="kw">VALUES</span> (<span class="st">&#39;Livro sem ISBN&#39;</span>, <span class="st">&#39;Autor Desconhecido&#39;</span>, <span class="dv">1000</span>);</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> titulo, isbn <span class="kw">FROM</span> livros <span class="kw">WHERE</span> isbn <span class="kw">IS</span> <span class="kw">NULL</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>INSERT 0 1
+     titulo     | isbn 
+----------------+------
+ Livro sem ISBN | 
+(1 row)</code></pre>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> <code>WHERE isbn = NULL</code> não encontra nada, nem dá erro. Qualquer comparação com <code>NULL</code> resulta em “desconhecido”, que o <code>WHERE</code> trata como falso. Use sempre <code>IS NULL</code> e <code>IS NOT NULL</code>.</p>
+</aside>
+<h2 id="alterando-e-excluindo-dados">9.5 Alterando e excluindo dados</h2>
+<p>O <code>UPDATE</code> altera linhas que já existem, e o <code>DELETE</code> as remove. Os dois usam o mesmo <code>WHERE</code> do <code>SELECT</code> para escolher as linhas:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">UPDATE</span> livros</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> preco_centavos <span class="op">=</span> <span class="fu">round</span>(preco_centavos <span class="op">*</span> <span class="fl">1.10</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> autor <span class="op">=</span> <span class="st">&#39;Machado de Assis&#39;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">RETURNING</span> titulo, <span class="kw">old</span>.preco_centavos <span class="kw">AS</span> antes, <span class="kw">new</span>.preco_centavos <span class="kw">AS</span> depois;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>             titulo              | antes | depois 
+---------------------------------+-------+--------
+ Dom Casmurro                    |  2990 |   3289
+ Memórias Póstumas de Brás Cubas |  2790 |   3069
+(2 rows)
+
+UPDATE 2</code></pre>
+<div class="sourceCode" id="cb17"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DELETE</span> <span class="kw">FROM</span> livros <span class="kw">WHERE</span> titulo <span class="op">=</span> <span class="st">&#39;Livro sem ISBN&#39;</span> <span class="kw">RETURNING</span> <span class="kw">id</span>, titulo;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code> id |     titulo     
+----+----------------
+  6 | Livro sem ISBN
+(1 row)
+
+DELETE 1</code></pre>
+<aside class="caixa novidade">
+<p><strong>Novidade do PostgreSQL 18:</strong> o <code>RETURNING</code> de um <code>UPDATE</code> pode mostrar os valores de antes e de depois da alteração, com os prefixos <code>old.</code> e <code>new.</code>. Antes, ele só mostrava os novos valores.</p>
+</aside>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> um <code>UPDATE</code> ou <code>DELETE</code> <strong>sem <code>WHERE</code></strong> altera ou apaga <strong>todas</strong> as linhas da tabela, sem pedir confirmação. Antes de rodar um desses comandos, rode um <code>SELECT</code> com o mesmo <code>WHERE</code> e confira quais linhas serão afetadas.</p>
+</aside>
+<p>As restrições criadas com a tabela agora mostram o seu valor. O banco recusa dados que quebram as regras, não importa de onde eles venham:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> livros (titulo, autor, preco_centavos) <span class="kw">VALUES</span> (<span class="st">&#39;Preço negativo&#39;</span>, <span class="st">&#39;Teste&#39;</span>, <span class="op">-</span><span class="dv">100</span>);</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> livros (titulo, autor, isbn, preco_centavos) <span class="kw">VALUES</span> (<span class="st">&#39;Cópia&#39;</span>, <span class="st">&#39;Teste&#39;</span>, <span class="st">&#39;978-85-0000-001-1&#39;</span>, <span class="dv">100</span>);</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>ERROR:  new row for relation &quot;livros&quot; violates check constraint &quot;livros_preco_centavos_check&quot;
+DETAIL:  Failing row contains (7, Preço negativo, Teste, null, null, -100, t, null, 2026-12-06 02:24:25.060449+00).
+ERROR:  duplicate key value violates unique constraint &quot;livros_isbn_key&quot;
+DETAIL:  Key (isbn)=(978-85-0000-001-1) already exists.</code></pre>
+<p>Validar no PHP, como você fez no Capítulo 7, continua necessário para mostrar mensagens amigáveis. Mas as restrições do banco são a última linha de defesa: valem para qualquer programa que gravar nele, inclusive para aquele seu script feito às pressas.</p>
+<h3 id="transações">Transações</h3>
+<p>Uma <strong>transação</strong> agrupa vários comandos em uma unidade: ou todos são aplicados, ou nenhum é. O exemplo clássico é uma transferência bancária, em que tirar o dinheiro de uma conta e colocar na outra precisam acontecer juntos. Também é uma ótima rede de segurança:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="cf">BEGIN</span>;</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="kw">DELETE</span> <span class="kw">FROM</span> livros;                          <span class="co">-- ops! esquecemos o WHERE</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> livros_restantes <span class="kw">FROM</span> livros;</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ROLLBACK</span>;                                    <span class="co">-- desfaz tudo desde o </span><span class="re">BEGIN</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> livros_depois_do_rollback <span class="kw">FROM</span> livros;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>BEGIN
+DELETE 5
+ livros_restantes 
+------------------
+                0
+(1 row)
+
+ROLLBACK
+ livros_depois_do_rollback 
+---------------------------
+                         5
+(1 row)</code></pre>
+<p><code>BEGIN</code> inicia a transação. <code>COMMIT</code> confirma as alterações, e <code>ROLLBACK</code> desfaz todas elas. Enquanto a transação não termina, as outras conexões ao banco não veem as alterações. No Capítulo 10, você vai usar transações a partir do PHP.</p>
+<h2 id="resumindo-dados-agregação">9.6 Resumindo dados: agregação</h2>
+<p>As <strong>funções de agregação</strong> transformam várias linhas em um único valor, como o <code>array_reduce()</code> do Capítulo 5:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">count</span>(<span class="op">*</span>)                                      <span class="kw">AS</span> total_de_livros,</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">sum</span>(paginas)                                  <span class="kw">AS</span> total_de_paginas,</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">round</span>(<span class="fu">avg</span>(preco_centavos) <span class="op">/</span> <span class="fl">100.0</span>, <span class="dv">2</span>)         <span class="kw">AS</span> preco_medio,</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    (<span class="fu">min</span>(preco_centavos) <span class="op">/</span> <span class="fl">100.0</span>):<span class="ch">:numeric</span>(<span class="dv">10</span>, <span class="dv">2</span>) <span class="kw">AS</span> mais_barato,</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>    (<span class="fu">max</span>(preco_centavos) <span class="op">/</span> <span class="fl">100.0</span>):<span class="ch">:numeric</span>(<span class="dv">10</span>, <span class="dv">2</span>) <span class="kw">AS</span> mais_caro</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> livros;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code> total_de_livros | total_de_paginas | preco_medio | mais_barato | mais_caro 
+-----------------+------------------+-------------+-------------+-----------
+               5 |             1040 |       34.26 |       30.69 |     39.90
+(1 row)</code></pre>
+<p>Com <code>GROUP BY</code>, o resumo é feito por grupo. O <code>HAVING</code> filtra os grupos, depois de agrupados; o <code>WHERE</code> filtra as linhas, antes:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> autor, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> livros, <span class="fu">sum</span>(paginas) <span class="kw">AS</span> paginas</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> livros</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> autor</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> livros <span class="kw">DESC</span>, autor;</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> autor, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> livros</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> livros</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> autor</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="kw">HAVING</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="op">&gt;</span> <span class="dv">1</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>       autor       | livros | paginas 
+-------------------+--------+---------
+ Machado de Assis  |      2 |     464
+ Aluísio Azevedo   |      1 |     304
+ Clarice Lispector |      1 |      96
+ Graciliano Ramos  |      1 |     176
+(4 rows)
+
+      autor       | livros 
+------------------+--------
+ Machado de Assis |      2
+(1 row)</code></pre>
+<p>O PostgreSQL também tem centenas de funções para textos, números e datas. Algumas delas têm o mesmo nome que as do PHP:</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">upper</span>(titulo)                      <span class="kw">AS</span> titulo,</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">length</span>(titulo)                     <span class="kw">AS</span> letras,</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">extract</span>(<span class="dt">YEAR</span> <span class="kw">FROM</span> publicado_em)    <span class="kw">AS</span> ano,</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">to_char</span>(criado_em, <span class="st">&#39;DD/MM/YYYY&#39;</span>)   <span class="kw">AS</span> cadastrado_em</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> livros</span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> ano</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="kw">LIMIT</span> <span class="dv">3</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>             titulo              | letras | ano  | cadastrado_em 
+---------------------------------+--------+------+---------------
+ MEMÓRIAS PÓSTUMAS DE BRÁS CUBAS |     31 | 1881 | 06/12/2026
+ O CORTIÇO                       |      9 | 1890 | 06/12/2026
+ DOM CASMURRO                    |     12 | 1899 | 06/12/2026
+(3 rows)</code></pre>
+<h2 id="relacionamentos-e-chaves-estrangeiras">9.7 Relacionamentos e chaves estrangeiras</h2>
+<p>Imagine que a nossa livraria também empresta livros. Poderíamos acrescentar à tabela <code>livros</code> colunas com o nome e o e-mail de quem pegou cada livro, mas logo surgiriam problemas: e se a mesma pessoa pegar dez livros? O e-mail dela seria repetido dez vezes, e uma mudança de e-mail exigiria alterar dez linhas.</p>
+<p>A solução relacional é separar cada assunto em sua tabela e <strong>ligar</strong> as tabelas. A Figura 9.3 mostra o modelo: leitores em uma tabela, livros em outra e, entre elas, uma tabela de empréstimos que aponta para as duas.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap09/der-biblioteca.png" alt="Figura 9.3 – Diagrama do modelo de empréstimos" />
+<figcaption aria-hidden="true">Figura 9.3 – Diagrama do modelo de empréstimos</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Esse desenho se chama <strong>diagrama entidade-relacionamento</strong> (DER). As linhas entre as tabelas mostram as ligações: um leitor pode ter <strong>vários</strong> empréstimos (o “pé de galinha” do lado de <code>emprestimos</code>), mas cada empréstimo é de <strong>um</strong> leitor. Essa é uma relação <strong>um para muitos</strong>, ou <strong>1:N</strong>.</p>
+<p>A ligação é feita por uma <strong>chave estrangeira</strong> (<em>foreign key</em>): uma coluna que guarda a chave primária de outra tabela. Em <code>emprestimos</code>, <code>leitor_id</code> guarda o <code>id</code> de um leitor, e <code>livro_id</code>, o <code>id</code> de um livro:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> emprestimos;</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> leitores;</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> leitores (</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>    bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>    nome  text <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    email text <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> emprestimos (</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>            bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>    leitor_id     bigint <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> leitores (<span class="kw">id</span>) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">CASCADE</span>,</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a>    livro_id      bigint <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> livros (<span class="kw">id</span>) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">RESTRICT</span>,</span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a>    emprestado_em <span class="dt">date</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="fu">current_date</span>,</span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a>    devolvido_em  <span class="dt">date</span></span>
+<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a>);</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>DROP TABLE
+DROP TABLE
+CREATE TABLE
+CREATE TABLE</code></pre>
+<p><code>REFERENCES leitores (id)</code> cria a chave estrangeira. A partir daí, o banco garante que todo empréstimo aponta para um leitor que existe. A cláusula <code>ON DELETE</code> diz o que fazer quando alguém tenta excluir a linha apontada:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Opção</th>
+<th>Ao excluir o leitor…</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>RESTRICT</code> (ou <code>NO ACTION</code>, o padrão)</td>
+<td>A exclusão é recusada enquanto houver empréstimos dele.</td>
+</tr>
+<tr class="even">
+<td><code>CASCADE</code></td>
+<td>Os empréstimos dele são excluídos junto.</td>
+</tr>
+<tr class="odd">
+<td><code>SET NULL</code></td>
+<td>Os empréstimos ficam com <code>leitor_id</code> vazio (a coluna precisa aceitar <code>NULL</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Escolhemos <code>CASCADE</code> para os leitores e <code>RESTRICT</code> para os livros: excluir um leitor apaga o histórico dele, mas um livro emprestado não pode sumir do acervo. O arquivo <code>05-relacionamentos.sql</code> cadastra três leitores e três empréstimos e mostra as duas regras em ação.</p>
+<h3 id="muitos-para-muitos">Muitos para muitos</h3>
+<p>E se a relação for de muitos para muitos? No blog, um post tem várias tags, e uma tag aparece em vários posts. Nenhuma das duas tabelas pode guardar a chave da outra em uma coluna só. A solução é uma <strong>tabela de ligação</strong>, em que cada linha diz “este post tem esta tag”, como mostra a Figura 9.4. Você vai criá-la no projeto deste capítulo.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap09/n-para-n.png" alt="Figura 9.4 – Uma relação muitos para muitos com a tabela de ligação post_tag" />
+<figcaption aria-hidden="true">Figura 9.4 – Uma relação muitos para muitos com a tabela de ligação post_tag</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> separar os dados em tabelas, sem repetir a mesma informação em vários lugares, é o que se chama <strong>normalização</strong> (DATE, 2004). A regra prática é: cada informação fica guardada em um só lugar, e as outras tabelas apontam para ela.</p>
+</aside>
+<h2 id="juntando-tabelas-join">9.8 Juntando tabelas: JOIN</h2>
+<p>Com os dados separados, como mostrar o nome do leitor ao lado do título do livro? Com um <code>JOIN</code>, que junta as linhas de duas tabelas a partir de uma condição. A Figura 9.5 mostra os dois tipos mais usados.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap09/joins.png" alt="Figura 9.5 – INNER JOIN e LEFT JOIN" />
+<figcaption aria-hidden="true">Figura 9.5 – INNER JOIN e LEFT JOIN</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O <code>JOIN</code> (ou <code>INNER JOIN</code>) traz só as combinações que têm par nas duas tabelas:</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> l.nome <span class="kw">AS</span> leitor, b.titulo <span class="kw">AS</span> livro, e.emprestado_em, e.devolvido_em</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> emprestimos e</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> leitores l <span class="kw">ON</span> l.<span class="kw">id</span> <span class="op">=</span> e.leitor_id</span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> livros b <span class="kw">ON</span> b.<span class="kw">id</span> <span class="op">=</span> e.livro_id</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> e.emprestado_em;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>   leitor   |       livro       | emprestado_em | devolvido_em 
+------------+-------------------+---------------+--------------
+ Ana Souza  | Vidas Secas       | 2026-11-02    | 2026-11-16
+ Ana Souza  | Dom Casmurro      | 2026-11-20    | 
+ Bruno Lima | A Hora da Estrela | 2026-12-01    | 
+(3 rows)</code></pre>
+<p>As letras depois dos nomes das tabelas (<code>e</code>, <code>l</code>, <code>b</code>) são apelidos, que deixam a consulta mais curta. O <code>ON</code> diz como as linhas se combinam: o <code>leitor_id</code> do empréstimo deve ser igual ao <code>id</code> do leitor.</p>
+<p>O <code>LEFT JOIN</code> traz <strong>todas</strong> as linhas da tabela da esquerda, mesmo as que não têm par. Nesse caso, as colunas da direita vêm com <code>NULL</code>. É o que precisamos para contar os empréstimos de cada leitor, inclusive de quem nunca pegou um livro:</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> l.nome, <span class="fu">count</span>(e.<span class="kw">id</span>) <span class="kw">AS</span> emprestimos</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> leitores l</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="kw">LEFT</span> <span class="kw">JOIN</span> emprestimos e <span class="kw">ON</span> e.leitor_id <span class="op">=</span> l.<span class="kw">id</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> l.nome</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> emprestimos <span class="kw">DESC</span>, l.nome;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>     nome     | emprestimos 
+--------------+-------------
+ Ana Souza    |           2
+ Bruno Lima   |           1
+ Carla Mendes |           0
+(3 rows)</code></pre>
+<p>Com um <code>JOIN</code> comum, Carla não apareceria no resultado. Repare também no <code>count(e.id)</code>: ele conta só os valores que não são <code>NULL</code>, por isso dá zero para Carla. Um <code>count(*)</code> daria 1, porque conta a linha.</p>
+<p>Agora as regras das chaves estrangeiras:</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Não existe leitor com id 999</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> emprestimos (leitor_id, livro_id) <span class="kw">VALUES</span> (<span class="dv">999</span>, <span class="dv">1</span>);</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="co">-- ON DELETE RESTRICT: não dá para excluir um livro emprestado</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="kw">DELETE</span> <span class="kw">FROM</span> livros <span class="kw">WHERE</span> titulo <span class="op">=</span> <span class="st">&#39;Dom Casmurro&#39;</span>;</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a><span class="co">-- ON DELETE CASCADE: excluir o leitor exclui os empréstimos dele</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a><span class="kw">DELETE</span> <span class="kw">FROM</span> leitores <span class="kw">WHERE</span> nome <span class="op">=</span> <span class="st">&#39;Bruno Lima&#39;</span>;</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> emprestimos_restantes <span class="kw">FROM</span> emprestimos;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>DELETE 1
+ emprestimos_restantes 
+-----------------------
+                     2
+(1 row)
+
+ERROR:  insert or update on table &quot;emprestimos&quot; violates foreign key constraint &quot;emprestimos_leitor_id_fkey&quot;
+DETAIL:  Key (leitor_id)=(999) is not present in table &quot;leitores&quot;.
+ERROR:  update or delete on table &quot;livros&quot; violates RESTRICT setting of foreign key constraint &quot;emprestimos_livro_id_fkey&quot; on table &quot;emprestimos&quot;
+DETAIL:  Key (id)=(1) is referenced from table &quot;emprestimos&quot;.</code></pre>
+<h2 id="índices-encontrando-dados-rapidamente">9.9 Índices: encontrando dados rapidamente</h2>
+<p>Para encontrar as linhas de um <code>WHERE</code>, o banco pode ler a tabela inteira, linha por linha. Com mil linhas, isso é instantâneo. Com milhões, fica lento. Um <strong>índice</strong> é uma estrutura auxiliar, mantida em ordem, que leva o banco direto às linhas procuradas, como o índice remissivo no fim de um livro.</p>
+<p>O tipo de índice padrão do PostgreSQL, o <strong>B-tree</strong>, usa a mesma ideia da busca binária do jogo de adivinhação do Capítulo 4: como os valores estão em ordem, cada passo descarta metade das possibilidades. Por isso, encontrar um valor entre milhões leva poucos passos.</p>
+<p>O exemplo a seguir cria uma tabela com 500 mil acessos e compara a mesma consulta antes e depois do índice. O comando <code>EXPLAIN ANALYZE</code> executa a consulta e mostra o <strong>plano de execução</strong>: o caminho que o banco escolheu e quanto tempo levou.</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> acessos;</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> acessos (</span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>         bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a>    pagina     text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a>    acessou_em timestamptz <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a><span class="co">-- generate_series() cria 500 mil linhas de teste</span></span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> acessos (pagina, acessou_em)</span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;/posts/post-&#39;</span> <span class="op">||</span> (n % <span class="dv">1000</span>),</span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">random</span>(<span class="st">&#39;2026-01-01&#39;</span>:<span class="ch">:timestamptz</span>, <span class="st">&#39;2026-12-31&#39;</span>:<span class="ch">:timestamptz</span>)</span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> generate_series(<span class="dv">1</span>, <span class="dv">500000</span>) <span class="kw">AS</span> n;</span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a><span class="kw">ANALYZE</span> acessos;</span></code></pre></div>
+<div class="sourceCode" id="cb38"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="kw">EXPLAIN</span> (<span class="kw">ANALYZE</span>, COSTS <span class="kw">OFF</span>, BUFFERS <span class="kw">OFF</span>) <span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">FROM</span> acessos <span class="kw">WHERE</span> pagina <span class="op">=</span> <span class="st">&#39;/posts/post-42&#39;</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>                                           QUERY PLAN                                           
+------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=22.193..26.019 rows=1.00 loops=1)
+   -&gt;  Gather (actual time=22.063..26.009 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         -&gt;  Partial Aggregate (actual time=18.573..18.574 rows=1.00 loops=3)
+               -&gt;  Parallel Seq Scan on acessos (actual time=0.175..18.542 rows=166.67 loops=3)
+                     Filter: (pagina = &#39;/posts/post-42&#39;::text)
+                     Rows Removed by Filter: 166500
+ Planning Time: 0.700 ms
+ Execution Time: 26.142 ms
+(10 rows)</code></pre>
+<p><code>Seq Scan</code> (<em>sequential scan</em>) significa que o banco leu a tabela inteira. Ele até dividiu o trabalho entre processos (<code>Parallel</code>, <code>Workers</code>), mas precisou descartar quase 500 mil linhas (<code>Rows Removed by Filter</code>). Agora com o índice:</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> acessos_pagina_idx <span class="kw">ON</span> acessos (pagina);</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="kw">EXPLAIN</span> (<span class="kw">ANALYZE</span>, COSTS <span class="kw">OFF</span>, BUFFERS <span class="kw">OFF</span>) <span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">FROM</span> acessos <span class="kw">WHERE</span> pagina <span class="op">=</span> <span class="st">&#39;/posts/post-42&#39;</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>CREATE INDEX
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=0.080..0.081 rows=1.00 loops=1)
+   -&gt;  Index Only Scan using acessos_pagina_idx on acessos (actual time=0.033..0.061 rows=500.00 loops=1)
+         Index Cond: (pagina = &#39;/posts/post-42&#39;::text)
+         Heap Fetches: 0
+         Index Searches: 1
+ Planning Time: 0.420 ms
+ Execution Time: 0.140 ms
+(7 rows)</code></pre>
+<p>O banco passou a usar o índice (<code>Index Only Scan</code>), e o tempo de execução caiu de alguns milissegundos para uma fração de milissegundo. Os números exatos variam de computador para computador, mas a diferença costuma ser de dezenas ou centenas de vezes, e cresce junto com a tabela.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PostgreSQL 19:</strong> a função <code>random()</code> ganhou versões que sorteiam datas e horários dentro de um intervalo, como em <code>random('2026-01-01'::timestamptz, '2026-12-31'::timestamptz)</code>. Ela é ótima para gerar dados de teste realistas, como fizemos aqui.</p>
+</aside>
+<p>Quando criar índices?</p>
+<ul>
+<li>A chave primária e as colunas <code>UNIQUE</code> ganham um índice automaticamente.</li>
+<li>Crie índices para colunas usadas com frequência em <code>WHERE</code>, em <code>JOIN</code> e em <code>ORDER BY</code>, como as chaves estrangeiras.</li>
+<li>Não crie índices “por garantia”. Cada índice ocupa espaço e precisa ser atualizado a cada <code>INSERT</code>, <code>UPDATE</code> e <code>DELETE</code>, o que deixa as gravações mais lentas.</li>
+</ul>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> antes de criar um índice, meça. Rode a consulta com <code>EXPLAIN ANALYZE</code>, crie o índice e rode de novo. Se o plano não mudou, o índice não está ajudando.</p>
+</aside>
+<h2 id="uma-interface-gráfica-o-pgadmin">9.10 Uma interface gráfica: o pgAdmin</h2>
+<p>O <code>psql</code> resolve tudo, mas uma interface gráfica ajuda a explorar o banco, ver a estrutura das tabelas e editar dados. O <strong>pgAdmin</strong> é a ferramenta oficial da comunidade PostgreSQL e roda no navegador (PGADMIN DEVELOPMENT TEAM, 2026).</p>
+<p>Para acrescentá-lo ao ambiente sem mexer no <code>compose.yaml</code> do Capítulo 2, use um recurso do Docker Compose: se a pasta tiver um arquivo <code>compose.override.yaml</code>, ele é <strong>juntado</strong> ao <code>compose.yaml</code> automaticamente. Copie os dois arquivos da pasta <code>cap09/pgadmin</code> para a pasta <code>ambiente-nginx</code>:</p>
+<div class="sourceCode" id="cb42"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Acrescenta o pgAdmin ao ambiente do Capítulo 2.</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Copie este arquivo e o servers.json para a pasta ambiente-nginx.</span></span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="co"># O Docker Compose junta este arquivo ao compose.yaml automaticamente.</span></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a><span class="fu">services</span><span class="kw">:</span></span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pgadmin</span><span class="kw">:</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">image</span><span class="kw">:</span><span class="at"> dpage/pgadmin4:9</span></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">ports</span><span class="kw">:</span></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="st">&quot;5050:80&quot;</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">environment</span><span class="kw">:</span></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">PGADMIN_DEFAULT_EMAIL</span><span class="kw">:</span><span class="at"> admin@exemplo.com</span></span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">PGADMIN_DEFAULT_PASSWORD</span><span class="kw">:</span><span class="at"> admin123</span></span>
+<span id="cb42-12"><a href="#cb42-12" aria-hidden="true" tabindex="-1"></a><span class="co">      # Entra direto, sem pedir a senha mestra a cada login (só em desenvolvimento)</span></span>
+<span id="cb42-13"><a href="#cb42-13" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;False&quot;</span></span>
+<span id="cb42-14"><a href="#cb42-14" aria-hidden="true" tabindex="-1"></a><span class="co">      # Escuta só em IPv4: evita erro em máquinas sem IPv6</span></span>
+<span id="cb42-15"><a href="#cb42-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">PGADMIN_LISTEN_ADDRESS</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.0.0.0</span></span>
+<span id="cb42-16"><a href="#cb42-16" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb42-17"><a href="#cb42-17" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ./servers.json:/pgadmin4/servers.json:ro</span></span>
+<span id="cb42-18"><a href="#cb42-18" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> dados-pgadmin:/var/lib/pgadmin</span></span>
+<span id="cb42-19"><a href="#cb42-19" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">depends_on</span><span class="kw">:</span></span>
+<span id="cb42-20"><a href="#cb42-20" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> db</span></span>
+<span id="cb42-21"><a href="#cb42-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-22"><a href="#cb42-22" aria-hidden="true" tabindex="-1"></a><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb42-23"><a href="#cb42-23" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">dados-pgadmin</span><span class="kw">:</span></span></code></pre></div>
+<p>O arquivo <code>servers.json</code> cadastra a conexão com o banco, para que você não precise configurá-la à mão:</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;Servers&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;1&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Name&quot;</span><span class="fu">:</span> <span class="st">&quot;Livro PHP&quot;</span><span class="fu">,</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Group&quot;</span><span class="fu">:</span> <span class="st">&quot;Servers&quot;</span><span class="fu">,</span></span>
+<span id="cb43-6"><a href="#cb43-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Host&quot;</span><span class="fu">:</span> <span class="st">&quot;db&quot;</span><span class="fu">,</span></span>
+<span id="cb43-7"><a href="#cb43-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Port&quot;</span><span class="fu">:</span> <span class="dv">5432</span><span class="fu">,</span></span>
+<span id="cb43-8"><a href="#cb43-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;MaintenanceDB&quot;</span><span class="fu">:</span> <span class="st">&quot;livro&quot;</span><span class="fu">,</span></span>
+<span id="cb43-9"><a href="#cb43-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;Username&quot;</span><span class="fu">:</span> <span class="st">&quot;livro&quot;</span><span class="fu">,</span></span>
+<span id="cb43-10"><a href="#cb43-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;SSLMode&quot;</span><span class="fu">:</span> <span class="st">&quot;prefer&quot;</span></span>
+<span id="cb43-11"><a href="#cb43-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb43-12"><a href="#cb43-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb43-13"><a href="#cb43-13" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Suba o ambiente de novo com <code>docker compose up -d</code> e abra <code>http://localhost:5050</code>. Entre com o e-mail e a senha do <code>compose.override.yaml</code>. Na árvore à esquerda, abra <strong>Servers</strong> e <strong>Livro PHP</strong>. O pgAdmin vai pedir a senha do banco, que é a do <code>.env</code> (<code>livro123</code>). Para escrever consultas, selecione o banco <code>livro</code> e abra o menu <strong>Tools &gt; Query Tool</strong>. A Figura 9.6 mostra uma consulta no banco do blog que você vai criar na próxima seção.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap09/tela-pgadmin.png" alt="Figura 9.6 – O pgAdmin com uma consulta no banco do blog" />
+<figcaption aria-hidden="true">Figura 9.6 – O pgAdmin com uma consulta no banco do blog</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> o pgAdmin dá acesso total ao banco. As senhas <code>admin123</code> e <code>livro123</code> servem só para o seu computador. Em um servidor publicado, nunca exponha o pgAdmin nem a porta do PostgreSQL para a internet.</p>
+</aside>
+<h2 id="projeto-prático-o-banco-de-dados-do-blog">9.11 Projeto prático: o banco de dados do blog</h2>
+<p>Chegou a hora de modelar o banco do blog que você vai construir na Parte 6. O blog precisa de:</p>
+<ul>
+<li><strong>usuários</strong>, que escrevem os posts e acessam o painel;</li>
+<li><strong>categorias</strong>, cada post em uma;</li>
+<li><strong>posts</strong>, com título, texto, situação (rascunho ou publicado) e data de publicação;</li>
+<li><strong>tags</strong>, várias por post;</li>
+<li><strong>comentários</strong> dos leitores, que só aparecem depois de aprovados.</li>
+</ul>
+<p>A Figura 9.7 mostra o modelo completo.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap09/der-blog.png" alt="Figura 9.7 – Diagrama entidade-relacionamento do banco do blog" />
+<figcaption aria-hidden="true">Figura 9.7 – Diagrama entidade-relacionamento do banco do blog</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O projeto tem três arquivos, que devem ser executados em ordem:</p>
+<pre><code>cap09/projeto/
+├── 01-esquema.sql     cria as tabelas e os índices
+├── 02-dados.sql       insere dados de exemplo
+└── 03-consultas.sql   as consultas que o blog vai usar</code></pre>
+<h3 id="o-esquema">O esquema</h3>
+<div class="sourceCode" id="cb45"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co">-- Capítulo 9, projeto: o banco de dados do blog</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="co">-- Rode com: docker compose exec -T db psql -U livro -d livro &lt; cap09/projeto/01-esquema.sql</span></span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="kw">DROP</span> <span class="kw">TABLE</span> <span class="cf">IF</span> <span class="kw">EXISTS</span> comentarios, post_tag, tags, posts, categorias, usuarios;</span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a><span class="co">-- Quem escreve no blog</span></span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> usuarios (</span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>         bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a>    nome       text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a>    email      text        <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span>,</span>
+<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a>    senha_hash text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-12"><a href="#cb45-12" aria-hidden="true" tabindex="-1"></a>    papel      text        <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="st">&#39;autor&#39;</span> <span class="kw">CHECK</span> (papel <span class="kw">IN</span> (<span class="st">&#39;admin&#39;</span>, <span class="st">&#39;autor&#39;</span>)),</span>
+<span id="cb45-13"><a href="#cb45-13" aria-hidden="true" tabindex="-1"></a>    criado_em  timestamptz <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> now()</span>
+<span id="cb45-14"><a href="#cb45-14" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb45-15"><a href="#cb45-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-16"><a href="#cb45-16" aria-hidden="true" tabindex="-1"></a><span class="co">-- Cada post pertence a uma categoria (ou a nenhuma)</span></span>
+<span id="cb45-17"><a href="#cb45-17" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> categorias (</span>
+<span id="cb45-18"><a href="#cb45-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>   bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb45-19"><a href="#cb45-19" aria-hidden="true" tabindex="-1"></a>    nome text <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-20"><a href="#cb45-20" aria-hidden="true" tabindex="-1"></a>    slug text <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span></span>
+<span id="cb45-21"><a href="#cb45-21" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb45-22"><a href="#cb45-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-23"><a href="#cb45-23" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> posts (</span>
+<span id="cb45-24"><a href="#cb45-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>            bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb45-25"><a href="#cb45-25" aria-hidden="true" tabindex="-1"></a>    autor_id      bigint      <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> usuarios (<span class="kw">id</span>) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">RESTRICT</span>,</span>
+<span id="cb45-26"><a href="#cb45-26" aria-hidden="true" tabindex="-1"></a>    categoria_id  bigint      <span class="kw">REFERENCES</span> categorias (<span class="kw">id</span>) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">SET</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-27"><a href="#cb45-27" aria-hidden="true" tabindex="-1"></a>    titulo        text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-28"><a href="#cb45-28" aria-hidden="true" tabindex="-1"></a>    slug          text        <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span>,</span>
+<span id="cb45-29"><a href="#cb45-29" aria-hidden="true" tabindex="-1"></a>    resumo        text,</span>
+<span id="cb45-30"><a href="#cb45-30" aria-hidden="true" tabindex="-1"></a>    conteudo      text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-31"><a href="#cb45-31" aria-hidden="true" tabindex="-1"></a>    status        text        <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="st">&#39;rascunho&#39;</span> <span class="kw">CHECK</span> (status <span class="kw">IN</span> (<span class="st">&#39;rascunho&#39;</span>, <span class="st">&#39;publicado&#39;</span>)),</span>
+<span id="cb45-32"><a href="#cb45-32" aria-hidden="true" tabindex="-1"></a>    publicado_em  timestamptz,</span>
+<span id="cb45-33"><a href="#cb45-33" aria-hidden="true" tabindex="-1"></a>    criado_em     timestamptz <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> now(),</span>
+<span id="cb45-34"><a href="#cb45-34" aria-hidden="true" tabindex="-1"></a>    atualizado_em timestamptz <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> now(),</span>
+<span id="cb45-35"><a href="#cb45-35" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- Um post publicado precisa ter data de publicação</span></span>
+<span id="cb45-36"><a href="#cb45-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">CHECK</span> (status <span class="op">=</span> <span class="st">&#39;rascunho&#39;</span> <span class="kw">OR</span> publicado_em <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span>)</span>
+<span id="cb45-37"><a href="#cb45-37" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb45-38"><a href="#cb45-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-39"><a href="#cb45-39" aria-hidden="true" tabindex="-1"></a><span class="co">-- Um post tem várias tags, e uma tag aparece em vários posts (N:N)</span></span>
+<span id="cb45-40"><a href="#cb45-40" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> tags (</span>
+<span id="cb45-41"><a href="#cb45-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>   bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb45-42"><a href="#cb45-42" aria-hidden="true" tabindex="-1"></a>    nome text <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span>,</span>
+<span id="cb45-43"><a href="#cb45-43" aria-hidden="true" tabindex="-1"></a>    slug text <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">UNIQUE</span></span>
+<span id="cb45-44"><a href="#cb45-44" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb45-45"><a href="#cb45-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-46"><a href="#cb45-46" aria-hidden="true" tabindex="-1"></a><span class="co">-- Tabela de ligação: cada linha diz &quot;este post tem esta tag&quot;</span></span>
+<span id="cb45-47"><a href="#cb45-47" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> post_tag (</span>
+<span id="cb45-48"><a href="#cb45-48" aria-hidden="true" tabindex="-1"></a>    post_id bigint <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> posts (<span class="kw">id</span>) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">CASCADE</span>,</span>
+<span id="cb45-49"><a href="#cb45-49" aria-hidden="true" tabindex="-1"></a>    tag_id  bigint <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> tags (<span class="kw">id</span>) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">CASCADE</span>,</span>
+<span id="cb45-50"><a href="#cb45-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">PRIMARY</span> <span class="kw">KEY</span> (post_id, tag_id)</span>
+<span id="cb45-51"><a href="#cb45-51" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb45-52"><a href="#cb45-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-53"><a href="#cb45-53" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">TABLE</span> comentarios (</span>
+<span id="cb45-54"><a href="#cb45-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">id</span>        bigint <span class="kw">GENERATED</span> ALWAYS <span class="kw">AS</span> IDENTITY <span class="kw">PRIMARY</span> <span class="kw">KEY</span>,</span>
+<span id="cb45-55"><a href="#cb45-55" aria-hidden="true" tabindex="-1"></a>    post_id   bigint      <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">REFERENCES</span> posts (<span class="kw">id</span>) <span class="kw">ON</span> <span class="kw">DELETE</span> <span class="kw">CASCADE</span>,</span>
+<span id="cb45-56"><a href="#cb45-56" aria-hidden="true" tabindex="-1"></a>    nome      text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-57"><a href="#cb45-57" aria-hidden="true" tabindex="-1"></a>    email     text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-58"><a href="#cb45-58" aria-hidden="true" tabindex="-1"></a>    conteudo  text        <span class="kw">NOT</span> <span class="kw">NULL</span>,</span>
+<span id="cb45-59"><a href="#cb45-59" aria-hidden="true" tabindex="-1"></a>    aprovado  <span class="dt">boolean</span>     <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">false</span>,</span>
+<span id="cb45-60"><a href="#cb45-60" aria-hidden="true" tabindex="-1"></a>    criado_em timestamptz <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> now()</span>
+<span id="cb45-61"><a href="#cb45-61" aria-hidden="true" tabindex="-1"></a>);</span>
+<span id="cb45-62"><a href="#cb45-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-63"><a href="#cb45-63" aria-hidden="true" tabindex="-1"></a><span class="co">-- Índices para as consultas mais frequentes do blog</span></span>
+<span id="cb45-64"><a href="#cb45-64" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> posts_publicados_idx <span class="kw">ON</span> posts (status, publicado_em <span class="kw">DESC</span>);</span>
+<span id="cb45-65"><a href="#cb45-65" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> posts_categoria_idx <span class="kw">ON</span> posts (categoria_id);</span>
+<span id="cb45-66"><a href="#cb45-66" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> post_tag_tag_idx <span class="kw">ON</span> post_tag (tag_id);</span>
+<span id="cb45-67"><a href="#cb45-67" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">INDEX</span> comentarios_post_idx <span class="kw">ON</span> comentarios (post_id);</span></code></pre></div>
+<p>As principais decisões do modelo:</p>
+<ul>
+<li><strong><code>slug</code> único em posts, categorias e tags.</strong> O slug é o pedaço da URL que identifica o post, como <code>/posts/novidades-do-php-86</code>. A função <code>gerarSlug()</code> do Capítulo 6 vai criá-lo a partir do título. O <code>UNIQUE</code> garante que dois posts não terão o mesmo endereço.</li>
+<li><strong>Situação do post com <code>CHECK</code>.</strong> A coluna <code>status</code> só aceita <code>'rascunho'</code> ou <code>'publicado'</code>. No Capítulo 13, esses valores vão virar um <em>enum</em> do PHP.</li>
+<li><strong>Uma regra entre colunas.</strong> O <code>CHECK</code> no fim da tabela <code>posts</code> envolve duas colunas: um post publicado precisa ter data de publicação. Regras assim só são possíveis no nível da tabela.</li>
+<li><strong><code>ON DELETE</code> diferente em cada ligação.</strong> Excluir um usuário que tem posts é recusado (<code>RESTRICT</code>): primeiro é preciso decidir o que fazer com os posts. Excluir uma categoria deixa os posts sem categoria (<code>SET NULL</code>). Excluir um post exclui os comentários e as ligações com tags (<code>CASCADE</code>).</li>
+<li><strong>Chave primária composta em <code>post_tag</code>.</strong> A chave é o par <code>(post_id, tag_id)</code>, o que impede que a mesma tag seja ligada duas vezes ao mesmo post.</li>
+<li><strong><code>senha_hash</code>, e não <code>senha</code>.</strong> O banco nunca guarda a senha, só um <em>hash</em> dela, gerado com <code>password_hash()</code>, como no Exercício 2 do Capítulo 7. O Capítulo 19 explica por quê.</li>
+<li><strong>Índices pensados nas consultas.</strong> A página inicial busca posts publicados em ordem de data; o índice <code>posts_publicados_idx</code>, com as duas colunas, atende exatamente essa consulta. As chaves estrangeiras usadas nos <code>JOIN</code>s também ganharam índices.</li>
+</ul>
+<h3 id="os-dados-de-exemplo">Os dados de exemplo</h3>
+<p>O arquivo <code>02-dados.sql</code> cadastra dois usuários, três categorias, cinco posts (um deles ainda em rascunho), seis tags e cinco comentários. Um trecho merece atenção: a ligação entre posts e tags.</p>
+<div class="sourceCode" id="cb46"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> post_tag (post_id, tag_id)</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> p.<span class="kw">id</span>, t.<span class="kw">id</span></span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> (<span class="kw">VALUES</span></span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;novidades-do-php-86&#39;</span>, <span class="st">&#39;php&#39;</span>),</span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;novidades-do-php-86&#39;</span>, <span class="st">&#39;php-86&#39;</span>),</span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">&#39;docker-para-quem-esta-comecando&#39;</span>, <span class="st">&#39;docker&#39;</span>),</span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">-- ...</span></span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a>) <span class="kw">AS</span> ligacao (post_slug, tag_slug)</span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> posts p <span class="kw">ON</span> p.slug <span class="op">=</span> ligacao.post_slug</span>
+<span id="cb46-10"><a href="#cb46-10" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> tags t <span class="kw">ON</span> t.slug <span class="op">=</span> ligacao.tag_slug;</span></code></pre></div>
+<p>Em vez de escrever os números dos posts e das tags, que poderiam mudar, a consulta usa os slugs. O <code>VALUES</code> cria uma pequena tabela temporária com os pares, e os <code>JOIN</code>s trocam cada slug pelo <code>id</code> correspondente. Um <code>INSERT</code> aceita um <code>SELECT</code> no lugar do <code>VALUES</code>, e todas as linhas do resultado são inseridas.</p>
+<h3 id="as-consultas-do-blog">As consultas do blog</h3>
+<p>O arquivo <code>03-consultas.sql</code> reúne as consultas que as páginas do blog vão precisar. A mais completa é a da página inicial:</p>
+<div class="sourceCode" id="cb47"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SET</span> timezone <span class="op">=</span> <span class="st">&#39;America/Sao_Paulo&#39;</span>;</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a>    p.titulo,</span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a>    u.nome                                   <span class="kw">AS</span> autor,</span>
+<span id="cb47-6"><a href="#cb47-6" aria-hidden="true" tabindex="-1"></a>    c.nome                                   <span class="kw">AS</span> categoria,</span>
+<span id="cb47-7"><a href="#cb47-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">to_char</span>(p.publicado_em, <span class="st">&#39;DD/MM/YYYY&#39;</span>)    <span class="kw">AS</span> publicado,</span>
+<span id="cb47-8"><a href="#cb47-8" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">SELECT</span> string_agg(t.nome, <span class="st">&#39;, &#39;</span> <span class="kw">ORDER</span> <span class="kw">BY</span> t.nome)</span>
+<span id="cb47-9"><a href="#cb47-9" aria-hidden="true" tabindex="-1"></a>       <span class="kw">FROM</span> post_tag pt <span class="kw">JOIN</span> tags t <span class="kw">ON</span> t.<span class="kw">id</span> <span class="op">=</span> pt.tag_id</span>
+<span id="cb47-10"><a href="#cb47-10" aria-hidden="true" tabindex="-1"></a>      <span class="kw">WHERE</span> pt.post_id <span class="op">=</span> p.<span class="kw">id</span>)               <span class="kw">AS</span> tags,</span>
+<span id="cb47-11"><a href="#cb47-11" aria-hidden="true" tabindex="-1"></a>    (<span class="kw">SELECT</span> <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">FROM</span> comentarios co</span>
+<span id="cb47-12"><a href="#cb47-12" aria-hidden="true" tabindex="-1"></a>      <span class="kw">WHERE</span> co.post_id <span class="op">=</span> p.<span class="kw">id</span> <span class="kw">AND</span> co.aprovado) <span class="kw">AS</span> comentarios</span>
+<span id="cb47-13"><a href="#cb47-13" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> posts p</span>
+<span id="cb47-14"><a href="#cb47-14" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> usuarios u <span class="kw">ON</span> u.<span class="kw">id</span> <span class="op">=</span> p.autor_id</span>
+<span id="cb47-15"><a href="#cb47-15" aria-hidden="true" tabindex="-1"></a><span class="kw">LEFT</span> <span class="kw">JOIN</span> categorias c <span class="kw">ON</span> c.<span class="kw">id</span> <span class="op">=</span> p.categoria_id</span>
+<span id="cb47-16"><a href="#cb47-16" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> p.status <span class="op">=</span> <span class="st">&#39;publicado&#39;</span></span>
+<span id="cb47-17"><a href="#cb47-17" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> p.publicado_em <span class="kw">DESC</span></span>
+<span id="cb47-18"><a href="#cb47-18" aria-hidden="true" tabindex="-1"></a><span class="kw">LIMIT</span> <span class="dv">10</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>SET
+             titulo              |    autor     |   categoria    | publicado  |        tags        | comentarios 
+---------------------------------+--------------+----------------+------------+--------------------+-------------
+ Arrays em PHP: guia prático     | João Pereira | PHP            | 03/12/2026 | iniciantes, php    |           1
+ Por que escolhi o PostgreSQL    | João Pereira | Banco de dados | 01/12/2026 | postgresql, sql    |           0
+ Docker para quem está começando | Maria Silva  | Docker         | 25/11/2026 | docker, iniciantes |           1
+ Novidades do PHP 8.6            | Maria Silva  | PHP            | 20/11/2026 | php, php 8.6       |           2
+(4 rows)</code></pre>
+<ul>
+<li><code>SET timezone</code> faz a sessão mostrar as datas no horário de Brasília. Os dados continuam gravados em UTC.</li>
+<li>O <code>LEFT JOIN</code> com categorias garante que um post sem categoria continue aparecendo.</li>
+<li>As duas colunas entre parênteses são <strong>subconsultas</strong>: um <code>SELECT</code> dentro de outro, executado para cada post. A primeira junta os nomes das tags em um texto só, com <code>string_agg()</code>, o <code>implode()</code> do SQL. A segunda conta os comentários aprovados. O rascunho e o comentário de spam, que não foi aprovado, ficaram de fora.</li>
+</ul>
+<p>Mais duas consultas do arquivo: os posts de uma tag e o arquivo mensal, que agrupa os posts por mês com <code>date_trunc()</code>:</p>
+<div class="sourceCode" id="cb49"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> p.titulo</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> posts p</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> post_tag pt <span class="kw">ON</span> pt.post_id <span class="op">=</span> p.<span class="kw">id</span></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a><span class="kw">JOIN</span> tags t <span class="kw">ON</span> t.<span class="kw">id</span> <span class="op">=</span> pt.tag_id</span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> t.slug <span class="op">=</span> <span class="st">&#39;iniciantes&#39;</span> <span class="kw">AND</span> p.status <span class="op">=</span> <span class="st">&#39;publicado&#39;</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> p.publicado_em <span class="kw">DESC</span>;</span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="fu">to_char</span>(date_trunc(<span class="st">&#39;month&#39;</span>, publicado_em), <span class="st">&#39;MM/YYYY&#39;</span>) <span class="kw">AS</span> mes, <span class="fu">count</span>(<span class="op">*</span>) <span class="kw">AS</span> posts</span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> posts</span>
+<span id="cb49-10"><a href="#cb49-10" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> status <span class="op">=</span> <span class="st">&#39;publicado&#39;</span></span>
+<span id="cb49-11"><a href="#cb49-11" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> date_trunc(<span class="st">&#39;month&#39;</span>, publicado_em)</span>
+<span id="cb49-12"><a href="#cb49-12" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> date_trunc(<span class="st">&#39;month&#39;</span>, publicado_em) <span class="kw">DESC</span>;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>             titulo              
+---------------------------------
+ Arrays em PHP: guia prático
+ Docker para quem está começando
+(2 rows)
+
+   mes   | posts 
+---------+-------
+ 12/2026 |     2
+ 11/2026 |     2
+(2 rows)</code></pre>
+<p>Por fim, um problema que o painel do blog vai ter: ao salvar um post com as tags “docker” e “nginx”, é preciso usar a tag “docker”, que já existe, e criar a “nginx”, que é nova. Em versões anteriores do PostgreSQL, isso exigia consultar primeiro e inserir depois, ou truques com <code>ON CONFLICT DO UPDATE</code>. O PostgreSQL 19 resolve em um comando:</p>
+<div class="sourceCode" id="cb51"><pre class="sourceCode sql"><code class="sourceCode sql"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="kw">INSERT</span> <span class="kw">INTO</span> tags (nome, slug) <span class="kw">VALUES</span> (<span class="st">&#39;docker&#39;</span>, <span class="st">&#39;docker&#39;</span>), (<span class="st">&#39;nginx&#39;</span>, <span class="st">&#39;nginx&#39;</span>)</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="kw">ON</span> CONFLICT (slug) DO <span class="kw">SELECT</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="kw">RETURNING</span> <span class="kw">id</span>, nome;</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code> id |  nome  
+----+--------
+  3 | docker
+  8 | nginx
+(2 rows)
+
+INSERT 0 2</code></pre>
+<aside class="caixa novidade">
+<p><strong>Novidade do PostgreSQL 19:</strong> com <code>ON CONFLICT ... DO SELECT</code>, quando a linha inserida esbarra em uma restrição <code>UNIQUE</code>, o banco não insere nada nem dá erro: devolve no <code>RETURNING</code> a linha que já existia. O resultado traz os <code>id</code>s das duas tags, a antiga e a nova, prontos para gravar em <code>post_tag</code> (POSTGRESQL GLOBAL DEVELOPMENT GROUP, 2026b). Repare que o <code>id</code> da tag nova não é 7: a tentativa de inserir “docker” também consumiu um número da sequência. Os <code>id</code>s gerados nunca voltam atrás, por isso podem ter “buracos”, o que é normal.</p>
+</aside>
+<h3 id="testando-o-projeto">Testando o projeto</h3>
+<ol type="1">
+<li>Rode os três arquivos em ordem, com o comando do início do capítulo.</li>
+<li>No <code>psql</code>, use <code>\dt</code> para listar as tabelas e <code>\d posts</code> para ver a estrutura de <code>posts</code>, com as chaves estrangeiras e os índices.</li>
+<li>Tente inserir um post com o <code>slug</code> de outro, um post publicado sem data e um comentário para um post que não existe. Os três comandos devem ser recusados.</li>
+<li>Exclua a categoria “Docker” e confira que o post dela continua existindo, com <code>categoria_id</code> vazio. Depois, rode <code>02-dados.sql</code> de novo para restaurar os dados (o <code>01-esquema.sql</code> recria as tabelas do zero).</li>
+<li>Abra o pgAdmin e explore as tabelas pela árvore, em <strong>Schemas &gt; public &gt; Tables</strong>.</li>
+</ol>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>Um banco relacional guarda os dados em tabelas, com colunas tipadas e linhas identificadas por uma chave primária.</li>
+<li>O <code>psql</code> é o terminal do PostgreSQL; o pgAdmin, a interface gráfica. Os dois rodam no ambiente Docker.</li>
+<li><code>CREATE TABLE</code> define as colunas, os tipos e as restrições: <code>PRIMARY KEY</code>, <code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code>, <code>DEFAULT</code> e <code>REFERENCES</code>.</li>
+<li>Guarde dinheiro em centavos (<code>integer</code>) ou em <code>numeric</code>, e datas com hora em <code>timestamptz</code>.</li>
+<li><code>INSERT</code>, <code>SELECT</code>, <code>UPDATE</code> e <code>DELETE</code> manipulam os dados. <code>RETURNING</code> devolve as linhas afetadas.</li>
+<li>Nunca rode <code>UPDATE</code> ou <code>DELETE</code> sem <code>WHERE</code> sem ter certeza. Transações (<code>BEGIN</code>, <code>COMMIT</code>, <code>ROLLBACK</code>) agrupam comandos e permitem desfazer.</li>
+<li><code>count()</code>, <code>sum()</code>, <code>avg()</code>, <code>min()</code> e <code>max()</code> resumem dados; <code>GROUP BY</code> agrupa, e <code>HAVING</code> filtra os grupos.</li>
+<li>Chaves estrangeiras ligam as tabelas e garantem que as ligações são válidas. <code>ON DELETE</code> define o que acontece com as linhas dependentes.</li>
+<li>Relações muitos para muitos usam uma tabela de ligação.</li>
+<li><code>JOIN</code> traz as combinações com par; <code>LEFT JOIN</code> traz todas as linhas da esquerda.</li>
+<li>Índices aceleram as buscas, mas deixam as gravações mais lentas. Meça com <code>EXPLAIN ANALYZE</code>.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<p>Os exercícios usam o banco do blog. Rode antes os arquivos <code>01-esquema.sql</code> e <code>02-dados.sql</code>.</p>
+<ol type="1">
+<li>Liste os posts publicados da categoria de slug <code>php</code>, com o nome do autor e a data de publicação no formato <code>DD/MM/YYYY</code>, do mais novo para o mais antigo.</li>
+<li>Monte a “nuvem de tags” do blog: todas as tags, com a quantidade de posts <strong>publicados</strong> de cada uma, inclusive as tags sem nenhum post. Dica: dois <code>LEFT JOIN</code>s, com a condição do status no <code>ON</code> do segundo, e não no <code>WHERE</code>. Pense no porquê.</li>
+<li>Liste os autores com a quantidade de posts publicados de cada um e a data do post mais recente.</li>
+<li>Acrescente à tabela <code>posts</code> uma coluna <code>visualizacoes</code>, um inteiro que não pode ser negativo e começa em zero. Escreva o <code>UPDATE</code> que soma uma visualização a um post e a consulta que mostra os três posts mais lidos.</li>
+<li>Desafio: permita respostas a comentários, em qualquer nível, acrescentando a <code>comentarios</code> uma coluna <code>resposta_a</code> que aponta para outro comentário. Cadastre algumas respostas e escreva uma consulta que mostre os comentários de um post em forma de árvore, com as respostas indentadas abaixo do comentário respondido. Dica: pesquise sobre <code>WITH RECURSIVE</code>, que faz no SQL o mesmo que a função <code>mostrarArvore()</code> do Capítulo 6.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap09/respostas</code> do repositório. As respostas dos Exercícios 4 e 5 desfazem as alterações no fim, para não interferir nos próximos capítulos.</p>
+<h2 id="referências">Referências</h2>
+<p>DATE, C. J. <strong>Introdução a sistemas de bancos de dados</strong>. Tradução da 8. ed. americana. Rio de Janeiro: Elsevier, 2004.</p>
+<p>PGADMIN DEVELOPMENT TEAM. <strong>pgAdmin 4 documentation</strong>: container deployment. [<em>S. l.</em>], 2026. Disponível em: https://www.pgadmin.org/docs/pgadmin4/latest/container_deployment.html. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>About PostgreSQL</strong>. [<em>S. l.</em>], 2026a. Disponível em: https://www.postgresql.org/about/. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 19 released!</strong> [<em>S. l.</em>], 19 nov. 2026b. Disponível em: https://www.postgresql.org/about/news/postgresql-19-released-3449/. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 19 documentation</strong>: the SQL language. [<em>S. l.</em>], 2026c. Disponível em: https://www.postgresql.org/docs/19/sql.html. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 19 documentation</strong>: data types. [<em>S. l.</em>], 2026d. Disponível em: https://www.postgresql.org/docs/19/datatype.html. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 19 documentation</strong>: constraints. [<em>S. l.</em>], 2026e. Disponível em: https://www.postgresql.org/docs/19/ddl-constraints.html. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 19 documentation</strong>: indexes. [<em>S. l.</em>], 2026f. Disponível em: https://www.postgresql.org/docs/19/indexes.html. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 19 documentation</strong>: INSERT. [<em>S. l.</em>], 2026g. Disponível em: https://www.postgresql.org/docs/19/sql-insert.html. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 19 documentation</strong>: psql. [<em>S. l.</em>], 2026h. Disponível em: https://www.postgresql.org/docs/19/app-psql.html. Acesso em: 6 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>PostgreSQL 18 released!</strong> [<em>S. l.</em>], 25 set. 2025. Disponível em: https://www.postgresql.org/about/news/postgresql-18-released-3142/. Acesso em: 6 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="08-textos-datas-arquivos-json.html"><small>← Anterior</small>Cap. 8: Textos, datas, arquivos e JSON</a><a class="proximo" href="10-php-e-postgresql-com-pdo.html"><small>Próximo →</small>Cap. 10: PHP e PostgreSQL com PDO</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

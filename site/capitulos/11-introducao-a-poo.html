@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 11: Introdução à POO: pensando em objetos · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#como-rodar-os-exemplos-deste-capítulo" id="toc-como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</a></li>
+<li><a href="#por-que-objetos" id="toc-por-que-objetos">11.1 Por que objetos?</a></li>
+<li><a href="#classes-e-objetos" id="toc-classes-e-objetos">11.2 Classes e objetos</a></li>
+<li><a href="#objetos-e-variáveis" id="toc-objetos-e-variáveis">11.3 Objetos e variáveis</a></li>
+<li><a href="#abstração" id="toc-abstração">11.4 Abstração</a></li>
+<li><a href="#encapsulamento" id="toc-encapsulamento">11.5 Encapsulamento</a></li>
+<li><a href="#herança" id="toc-herança">11.6 Herança</a></li>
+<li><a href="#polimorfismo" id="toc-polimorfismo">11.7 Polimorfismo</a></li>
+<li><a href="#responsabilidades-quem-faz-o-quê" id="toc-responsabilidades-quem-faz-o-quê">11.8 Responsabilidades: quem faz o quê</a></li>
+<li><a href="#diagramas-de-classes-da-uml" id="toc-diagramas-de-classes-da-uml">11.9 Diagramas de classes da UML</a></li>
+<li><a href="#projeto-prático-modelando-uma-biblioteca" id="toc-projeto-prático-modelando-uma-biblioteca">11.10 Projeto prático: modelando uma biblioteca</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 11</p><h1>Introdução à POO: pensando em objetos</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap11" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>entender por que a programação orientada a objetos surgiu e que problemas ela resolve;</li>
+<li>diferenciar classe de objeto e criar as suas primeiras classes em PHP;</li>
+<li>conhecer os quatro pilares da orientação a objetos: abstração, encapsulamento, herança e polimorfismo;</li>
+<li>aprender a distribuir as responsabilidades entre as classes;</li>
+<li>ler e desenhar diagramas de classes da UML;</li>
+<li>modelar uma biblioteca, com livros, leitores e empréstimos, primeiro no diagrama e depois no código.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 1 a 6. Os capítulos sobre web e banco de dados (7 a 10) não são necessários aqui.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap11</code> do repositório do livro.</p>
+<h2 id="como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</h2>
+<p>Todos os exemplos deste capítulo rodam no terminal. Copie a pasta <code>cap11</code> para dentro de <code>ambiente-nginx</code> e rode, por exemplo:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap11/exemplos/02-primeira-classe.php</span></code></pre></div>
+<p>Esta é a Parte 3 do livro, dedicada à programação orientada a objetos. Este capítulo apresenta as ideias, com o mínimo de sintaxe. Os próximos aprofundam cada recurso: classes e objetos em detalhe no Capítulo 12, herança, interfaces, traits e enums no Capítulo 13, exceções no Capítulo 14 e namespaces com Composer no Capítulo 15.</p>
+<h2 id="por-que-objetos">11.1 Por que objetos?</h2>
+<p>Até aqui, você escreveu código <strong>procedural</strong>: os dados ficam em variáveis e arrays, e as funções recebem esses dados, fazem alguma coisa com eles e devolvem um resultado. Esse estilo funciona muito bem para programas pequenos, e a agenda do Capítulo 10 é um bom exemplo.</p>
+<p>À medida que o programa cresce, porém, surgem problemas. Veja uma biblioteca escrita nesse estilo:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Uma biblioteca no estilo dos capítulos anteriores: arrays e funções.</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span> <span class="op">=</span> [<span class="st">&#39;titulo&#39;</span> =&gt; <span class="st">&#39;Dom Casmurro&#39;</span><span class="ot">,</span> <span class="st">&#39;autor&#39;</span> =&gt; <span class="st">&#39;Machado de Assis&#39;</span><span class="ot">,</span> <span class="st">&#39;disponivel&#39;</span> =&gt; <span class="kw">true</span>]<span class="ot">;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="va">$leitor</span> <span class="op">=</span> [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Ana&#39;</span><span class="ot">,</span> <span class="st">&#39;emprestimos&#39;</span> =&gt; <span class="dv">0</span>]<span class="ot">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> emprestar(<span class="dt">array</span> <span class="op">&amp;</span><span class="va">$livro</span><span class="ot">,</span> <span class="dt">array</span> <span class="op">&amp;</span><span class="va">$leitor</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span><span class="va">$livro</span>[<span class="st">&#39;disponivel&#39;</span>]) {</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">RuntimeException</span>(<span class="st">&quot;</span>{<span class="va">$livro</span>[<span class="st">&#39;titulo&#39;</span>]}<span class="st"> já está emprestado.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="va">$livro</span>[<span class="st">&#39;disponivel&#39;</span>] <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="va">$leitor</span>[<span class="st">&#39;emprestimos&#39;</span>]<span class="op">++</span><span class="ot">;</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>emprestar(<span class="va">$livro</span><span class="ot">,</span> <span class="va">$leitor</span>)<span class="ot">;</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$leitor</span>[<span class="st">&#39;nome&#39;</span>]}<span class="st"> pegou </span>{<span class="va">$livro</span>[<span class="st">&#39;titulo&#39;</span>]}<span class="st">. Empréstimos: </span>{<span class="va">$leitor</span>[<span class="st">&#39;emprestimos&#39;</span>]}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="co">// O problema: nada impede que outro trecho do código mexa nos dados direto,</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="co">// pulando a regra de emprestar()...</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span>[<span class="st">&#39;disponivel&#39;</span>] <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span>          <span class="co">// &quot;devolvido&quot; sem passar pela devolução</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="va">$leitor</span>[<span class="st">&#39;emprestimos&#39;</span>] <span class="op">=</span> <span class="op">-</span><span class="dv">5</span><span class="ot">;</span>          <span class="co">// um número que não faz sentido</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span>[<span class="st">&#39;disponivle&#39;</span>] <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span>         <span class="co">// erro de digitação: cria outra chave, sem aviso</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="fu">var_export</span>(<span class="va">$livro</span>)<span class="ot">;</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="fu">var_export</span>(<span class="va">$leitor</span>)<span class="ot">;</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Ana pegou Dom Casmurro. Empréstimos: 1
+array (
+  &#39;titulo&#39; =&gt; &#39;Dom Casmurro&#39;,
+  &#39;autor&#39; =&gt; &#39;Machado de Assis&#39;,
+  &#39;disponivel&#39; =&gt; true,
+  &#39;disponivle&#39; =&gt; false,
+)
+array (
+  &#39;nome&#39; =&gt; &#39;Ana&#39;,
+  &#39;emprestimos&#39; =&gt; -5,
+)</code></pre>
+<p>A função <code>emprestar()</code> tem uma regra: não se empresta um livro que já está emprestado. Mas nada obriga o resto do programa a passar por ela. Qualquer linha pode mudar <code>$livro['disponivel']</code> direto, colocar um número negativo de empréstimos ou, por um erro de digitação, criar uma chave nova, sem nenhum aviso. Em um programa com centenas de arquivos, as regras ficam espalhadas, e descobrir quem alterou um dado vira uma investigação.</p>
+<p>A <strong>programação orientada a objetos</strong> (POO) organiza o código de outro jeito: os dados e as funções que cuidam deles ficam juntos, em uma mesma unidade, o <strong>objeto</strong>. O resto do programa não mexe nos dados diretamente; ele pede ao objeto que faça algo, e o objeto garante as regras. A Figura 11.1 compara os dois estilos.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/procedural-vs-objetos.png" alt="Figura 11.1 – Procedural × orientado a objetos" />
+<figcaption aria-hidden="true">Figura 11.1 – Procedural × orientado a objetos</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>A ideia não é nova. Ela nasceu na década de 1960, com a linguagem Simula, criada na Noruega para simular sistemas do mundo real, e ganhou o nome “orientação a objetos” com o Smalltalk, de Alan Kay, nos anos 1970 (KAY, 1993). O PHP ganhou suporte a objetos na versão 3 e um modelo completo, parecido com o atual, na versão 5, de 2004. Hoje, praticamente todo código PHP profissional, de bibliotecas a frameworks, é orientado a objetos.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> POO não substitui tudo o que você aprendeu. Dentro dos métodos, você continua usando variáveis, <code>if</code>, laços, arrays e funções. Um script curto, que roda uma vez, pode continuar procedural. A orientação a objetos compensa quando o programa tem regras que precisam ser protegidas e partes que vão crescer e mudar.</p>
+</aside>
+<h2 id="classes-e-objetos">11.2 Classes e objetos</h2>
+<p>Uma <strong>classe</strong> é um molde: ela descreve que dados e que comportamentos um tipo de coisa tem. Um <strong>objeto</strong> é uma coisa concreta, feita a partir desse molde. A classe <code>Livro</code> diz que todo livro tem título, autor e situação; o objeto é o exemplar de <em>Dom Casmurro</em>, com os seus próprios valores. A Figura 11.2 ilustra essa relação.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/classe-e-objetos.png" alt="Figura 11.2 – Uma classe e dois objetos criados a partir dela" />
+<figcaption aria-hidden="true">Figura 11.2 – Uma classe e dois objetos criados a partir dela</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Em PHP, a classe é declarada com a palavra <code>class</code> (PHP GROUP, 2026a):</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">// A classe é o molde: diz que dados (propriedades) e que ações (métodos)</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">// todo livro tem.</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">L</span>ivro</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$titulo</span><span class="ot">;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$autor</span><span class="ot">;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">bool</span> <span class="va">$disponivel</span> <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">// O construtor roda quando o objeto é criado, com new</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$titulo</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$autor</span>)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;titulo <span class="op">=</span> <span class="va">$titulo</span><span class="ot">;</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;autor <span class="op">=</span> <span class="va">$autor</span><span class="ot">;</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="co">// $this é &quot;este objeto&quot;: o livro em que o método foi chamado</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> descricao()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>        <span class="va">$situacao</span> <span class="op">=</span> <span class="va">$this</span>-&gt;disponivel <span class="ot">?</span> <span class="st">&#39;disponível&#39;</span> <span class="ot">:</span> <span class="st">&#39;emprestado&#39;</span><span class="ot">;</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;</span>{<span class="va">$this</span>-&gt;titulo}<span class="st">, de </span>{<span class="va">$this</span>-&gt;autor}<span class="st"> (</span>{<span class="va">$situacao</span>}<span class="st">)&quot;</span><span class="ot">;</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="co">// Os objetos são feitos a partir do molde: cada um com os seus dados</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="va">$livro1</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;Dom Casmurro&#39;</span><span class="ot">,</span> <span class="st">&#39;Machado de Assis&#39;</span>)<span class="ot">;</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="va">$livro2</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;Vidas Secas&#39;</span><span class="ot">,</span> <span class="st">&#39;Graciliano Ramos&#39;</span>)<span class="ot">;</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="va">$livro2</span>-&gt;disponivel <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$livro1</span>-&gt;descricao() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$livro2</span>-&gt;descricao() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$livro1</span>)<span class="ot">;</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$livro1</span> <span class="kw">instanceof</span> <span class="cn">L</span>ivro)<span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Dom Casmurro, de Machado de Assis (disponível)
+Vidas Secas, de Graciliano Ramos (emprestado)
+object(Livro)#1 (3) {
+  [&quot;titulo&quot;]=&gt;
+  string(12) &quot;Dom Casmurro&quot;
+  [&quot;autor&quot;]=&gt;
+  string(16) &quot;Machado de Assis&quot;
+  [&quot;disponivel&quot;]=&gt;
+  bool(true)
+}
+bool(true)</code></pre>
+<p>Os elementos novos são:</p>
+<ul>
+<li><strong>Propriedades</strong> são as variáveis de um objeto, declaradas dentro da classe com o tipo, como <code>public string $titulo</code>. Cada objeto tem os seus próprios valores.</li>
+<li><strong>Métodos</strong> são as funções de um objeto, como <code>descricao()</code>. Eles são declarados como funções comuns, mas dentro da classe.</li>
+<li><strong><code>$this</code></strong>, dentro de um método, é o objeto em que o método foi chamado. Em <code>$livro1-&gt;descricao()</code>, <code>$this</code> é o <code>$livro1</code>.</li>
+<li><strong><code>new</code></strong> cria um objeto a partir da classe. O objeto criado também é chamado de <strong>instância</strong> da classe.</li>
+<li>O <strong>construtor</strong>, o método especial <code>__construct()</code>, roda automaticamente quando o objeto é criado. É nele que o objeto recebe os valores iniciais.</li>
+<li>A <strong>seta</strong> <code>-&gt;</code> acessa as propriedades e os métodos de um objeto.</li>
+<li>O operador <strong><code>instanceof</code></strong> pergunta se um objeto foi criado a partir de uma classe.</li>
+</ul>
+<p>O nome da classe segue a convenção <strong>PascalCase</strong>, com cada palavra começando em maiúscula: <code>Livro</code>, <code>ItemDoAcervo</code>, <code>ContaBancaria</code>. Propriedades e métodos continuam em camelCase, como as variáveis e funções. No Capítulo 15, você vai ver que cada classe costuma ficar no seu próprio arquivo, com o mesmo nome da classe.</p>
+<h2 id="objetos-e-variáveis">11.3 Objetos e variáveis</h2>
+<p>Há uma diferença importante entre objetos e arrays na hora de atribuir e de passar como parâmetro. Veja:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">C</span>ontador</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> <span class="va">$valor</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> somar()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;valor<span class="op">++</span><span class="ot">;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="co">// Com arrays, atribuir faz uma cópia</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="va">$a</span> <span class="op">=</span> [<span class="st">&#39;valor&#39;</span> =&gt; <span class="dv">0</span>]<span class="ot">;</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="va">$b</span> <span class="op">=</span> <span class="va">$a</span><span class="ot">;</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="va">$b</span>[<span class="st">&#39;valor&#39;</span>]<span class="op">++</span><span class="ot">;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Arrays:  a = </span>{<span class="va">$a</span>[<span class="st">&#39;valor&#39;</span>]}<span class="st">, b = </span>{<span class="va">$b</span>[<span class="st">&#39;valor&#39;</span>]}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a><span class="co">// Com objetos, atribuir faz as duas variáveis apontarem para o MESMO objeto</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="va">$c</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>ontador()<span class="ot">;</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="va">$d</span> <span class="op">=</span> <span class="va">$c</span><span class="ot">;</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a><span class="va">$d</span>-&gt;somar()<span class="ot">;</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Objetos: c = </span>{<span class="va">$c</span>-&gt;valor}<span class="st">, d = </span>{<span class="va">$d</span>-&gt;valor}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a><span class="co">// O mesmo vale para parâmetros: a função recebe o mesmo objeto, sem &amp;</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> somarTres(<span class="cn">C</span>ontador <span class="va">$contador</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    <span class="va">$contador</span>-&gt;somar()<span class="ot">;</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    <span class="va">$contador</span>-&gt;somar()<span class="ot">;</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>    <span class="va">$contador</span>-&gt;somar()<span class="ot">;</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>somarTres(<span class="va">$c</span>)<span class="ot">;</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Depois de somarTres(): c = </span>{<span class="va">$c</span>-&gt;valor}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a><span class="co">// Para ter um objeto independente, use clone</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a><span class="va">$e</span> <span class="op">=</span> <span class="kw">clone</span> <span class="va">$c</span><span class="ot">;</span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a><span class="va">$e</span>-&gt;somar()<span class="ot">;</span></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Clone:   c = </span>{<span class="va">$c</span>-&gt;valor}<span class="st">, e = </span>{<span class="va">$e</span>-&gt;valor}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Arrays:  a = 0, b = 1
+Objetos: c = 1, d = 1
+Depois de somarTres(): c = 4
+Clone:   c = 4, e = 5</code></pre>
+<p>Quando você atribui um array a outra variável, o PHP faz uma cópia. Com objetos é diferente: a variável guarda uma espécie de endereço do objeto, e atribuir copia o endereço, e não o objeto. As duas variáveis passam a apontar para o mesmo objeto, como mostra a Figura 11.3. O mesmo acontece quando você passa um objeto para uma função: ela recebe o mesmo objeto e pode alterá-lo, sem precisar do <code>&amp;</code> que o Capítulo 6 usou para arrays (PHP GROUP, 2026e).</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/variaveis-e-objetos.png" alt="Figura 11.3 – Arrays são copiados; objetos são compartilhados" />
+<figcaption aria-hidden="true">Figura 11.3 – Arrays são copiados; objetos são compartilhados</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Para ter um objeto independente, com os mesmos valores, use <code>clone</code>. Na maior parte do tempo, porém, o compartilhamento é justamente o que você quer: o leitor que pegou um livro emprestado é o mesmo leitor em todas as partes do programa.</p>
+<h2 id="abstração">11.4 Abstração</h2>
+<p>Os próximos quatro conceitos são chamados de <strong>pilares</strong> da orientação a objetos. O primeiro é a <strong>abstração</strong>: representar no código só o que importa para o problema, deixando de fora o resto.</p>
+<p>Um livro real tem peso, cor da capa, cheiro de papel, número de páginas, editora. Para o sistema de uma biblioteca, interessam o código do exemplar, o título, o autor e se ele está disponível. Para o sistema de uma livraria, interessam o preço e o estoque. Para uma transportadora, o peso. É o mesmo livro, com três abstrações diferentes, cada uma certa para o seu sistema.</p>
+<p>Abstrair é escolher. Na prática, você faz essa escolha com perguntas como: “o que o sistema precisa saber sobre isto?” e “o que o sistema precisa fazer com isto?”. As respostas viram propriedades e métodos. Tudo o que não aparece nas respostas fica de fora, por mais real que seja.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> comece pequeno. É mais fácil acrescentar uma propriedade quando ela se mostra necessária do que manter dados que ninguém usa. Uma classe com 30 propriedades “porque um dia pode ser útil” é um sinal de abstração mal feita.</p>
+</aside>
+<h2 id="encapsulamento">11.5 Encapsulamento</h2>
+<p>O segundo pilar resolve o problema da seção 11.1. <strong>Encapsular</strong> é esconder os dados de um objeto e deixar o acesso a eles só por meio dos seus métodos, que garantem as regras. A Figura 11.4 mostra a ideia.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/encapsulamento.png" alt="Figura 11.4 – O código de fora só chega aos dados pelos métodos públicos" />
+<figcaption aria-hidden="true">Figura 11.4 – O código de fora só chega aos dados pelos métodos públicos</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Quem controla o que fica visível é a <strong>visibilidade</strong>, declarada antes de cada propriedade e método (PHP GROUP, 2026b):</p>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Visibilidade</th>
+<th>Quem pode acessar</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>public</code></td>
+<td>qualquer código</td>
+</tr>
+<tr class="even">
+<td><code>protected</code></td>
+<td>a própria classe e as classes filhas (seção 11.6)</td>
+</tr>
+<tr class="odd">
+<td><code>private</code></td>
+<td>só a própria classe</td>
+</tr>
+</tbody>
+</table></div>
+<p>Veja a classe <code>Livro</code> reescrita com encapsulamento:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">L</span>ivro</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// readonly: só pode receber valor uma vez, no construtor (PHP 8.1)</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$titulo</span><span class="ot">;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">// private: só o código da própria classe enxerga e altera</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">bool</span> <span class="va">$disponivel</span> <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$titulo</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;titulo <span class="op">=</span> <span class="va">$titulo</span><span class="ot">;</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> estaDisponivel()<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;disponivel<span class="ot">;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="co">// A única forma de mudar a situação é pelos métodos, que garantem as regras</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> emprestar()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$this</span>-&gt;disponivel) {</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&quot;</span>{<span class="va">$this</span>-&gt;titulo}<span class="st"> já está emprestado.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;disponivel <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> devolver()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$this</span>-&gt;disponivel) {</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&quot;</span>{<span class="va">$this</span>-&gt;titulo}<span class="st"> não estava emprestado.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;disponivel <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;Dom Casmurro&#39;</span>)<span class="ot">;</span></span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span>-&gt;emprestar()<span class="ot">;</span></span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Disponível? &#39;</span> <span class="op">.</span> (<span class="va">$livro</span>-&gt;estaDisponivel() <span class="ot">?</span> <span class="st">&#39;sim&#39;</span> <span class="ot">:</span> <span class="st">&#39;não&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a><span class="va">$tentativas</span> <span class="op">=</span> [</span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;emprestar de novo&#39;</span> =&gt; <span class="kw">fn</span> () =&gt; <span class="va">$livro</span>-&gt;emprestar()<span class="ot">,</span></span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;mudar a propriedade privada&#39;</span> =&gt; <span class="kw">fn</span> () =&gt; <span class="va">$livro</span>-&gt;disponivel <span class="op">=</span> <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;trocar o título&#39;</span> =&gt; <span class="kw">fn</span> () =&gt; <span class="va">$livro</span>-&gt;titulo <span class="op">=</span> <span class="st">&#39;Outro título&#39;</span><span class="ot">,</span></span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$tentativas</span> <span class="kw">as</span> <span class="va">$descricao</span> =&gt; <span class="va">$tentativa</span>) {</span>
+<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> {</span>
+<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>        <span class="va">$tentativa</span>()<span class="ot">;</span></span>
+<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">catch</span> (<span class="bu">Error</span> <span class="op">|</span> <span class="bu">LogicException</span> <span class="va">$erro</span>) {</span>
+<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;</span><span class="va">$descricao</span><span class="st">: &quot;</span> <span class="op">.</span> <span class="va">$erro</span>::<span class="kw">class</span> <span class="op">.</span> <span class="st">&#39;: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span>-&gt;devolver()<span class="ot">;</span></span>
+<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Depois de devolver: &#39;</span> <span class="op">.</span> (<span class="va">$livro</span>-&gt;estaDisponivel() <span class="ot">?</span> <span class="st">&#39;disponível&#39;</span> <span class="ot">:</span> <span class="st">&#39;emprestado&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Disponível? não
+emprestar de novo: LogicException: Dom Casmurro já está emprestado.
+mudar a propriedade privada: Error: Cannot access private property Livro::$disponivel
+trocar o título: Error: Cannot modify readonly property Livro::$titulo
+Depois de devolver: disponível</code></pre>
+<p>Agora, a única forma de mudar a situação de um livro é chamar <code>emprestar()</code> ou <code>devolver()</code>, e os dois conferem a regra antes. A tentativa de alterar <code>$disponivel</code> de fora gera um <code>Error</code>, e o título, marcado como <code>readonly</code>, não pode ser trocado depois de criado. O programa inteiro pode confiar que um livro nunca estará em uma situação impossível.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.1:</strong> propriedades <code>readonly</code> só podem receber valor uma vez, dentro da classe, normalmente no construtor. Depois disso, qualquer tentativa de alteração gera um erro. Elas são ideais para dados que identificam o objeto e não mudam, como o título de um livro (PHP GROUP, 2026c).</p>
+</aside>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> em vez de criar um método <code>getX()</code> e um <code>setX()</code> para cada propriedade, costume vindo de outras linguagens, pense no que o objeto <strong>faz</strong>. Um <code>setDisponivel(false)</code> deixa a regra do lado de fora; um <code>emprestar()</code> a mantém dentro do objeto. Para leitura, propriedades <code>public readonly</code> resolvem a maioria dos casos. No Capítulo 12, você vai conhecer dois recursos do PHP 8.4 que completam essa abordagem: a visibilidade assimétrica e os property hooks.</p>
+</aside>
+<h2 id="herança">11.6 Herança</h2>
+<p>O terceiro pilar é a <strong>herança</strong>: uma classe pode ser criada a partir de outra, herdando as suas propriedades e os seus métodos, e acrescentando ou mudando o que precisar (PHP GROUP, 2026d). A classe original é chamada de <strong>classe-mãe</strong> (ou superclasse) e a nova, de <strong>classe filha</strong> (ou subclasse).</p>
+<p>Uma biblioteca empresta livros e revistas. Os dois têm título e prazo de devolução, mas a revista tem número de edição e um prazo menor. Com herança, o que é comum fica em uma classe <code>ItemDoAcervo</code>, e cada tipo de item ajusta só o que é diferente:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Classes usadas pelos exemplos 05 e 06</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">// A classe-mãe reúne o que todo item do acervo tem em comum</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">I</span>temDoAcervo</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$titulo</span><span class="ot">,</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> prazoEmDias()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">14</span><span class="ot">;</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> descricao()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;</span>{<span class="va">$this</span>-&gt;titulo}<span class="st"> (prazo: </span>{<span class="va">$this</span>-&gt;prazoEmDias()}<span class="st"> dias)&quot;</span><span class="ot">;</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a><span class="co">// Livro &quot;é um&quot; item do acervo: herda tudo e não muda nada</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">L</span>ivro <span class="kw">extends</span> <span class="cn">I</span>temDoAcervo</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a><span class="co">// Revista também é um item, mas com prazo menor: sobrescreve o método</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">R</span>evista <span class="kw">extends</span> <span class="cn">I</span>temDoAcervo</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>        <span class="dt">string</span> <span class="va">$titulo</span><span class="ot">,</span></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">int</span> <span class="va">$edicao</span><span class="ot">,</span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a>        <span class="kw">parent</span>::<span class="bu">__construct</span>(<span class="va">$titulo</span>)<span class="ot">;</span> <span class="co">// aproveita o construtor da mãe</span></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> prazoEmDias()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">7</span><span class="ot">;</span></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> descricao()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;</span>{<span class="va">$this</span>-&gt;titulo}<span class="st">, edição </span>{<span class="va">$this</span>-&gt;edicao}<span class="st"> (prazo: </span>{<span class="va">$this</span>-&gt;prazoEmDias()}<span class="st"> dias)&quot;</span><span class="ot">;</span></span>
+<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/acervo.php&#39;</span><span class="ot">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;Vidas Secas&#39;</span>)<span class="ot">;</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="va">$revista</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">R</span>evista(<span class="st">&#39;Ciência Hoje&#39;</span><span class="ot">,</span> <span class="dv">412</span>)<span class="ot">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$livro</span>-&gt;descricao() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$revista</span>-&gt;descricao() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$revista</span> <span class="kw">instanceof</span> <span class="cn">R</span>evista<span class="ot">,</span> <span class="va">$revista</span> <span class="kw">instanceof</span> <span class="cn">I</span>temDoAcervo<span class="ot">,</span> <span class="va">$revista</span> <span class="kw">instanceof</span> <span class="cn">L</span>ivro)<span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Vidas Secas (prazo: 14 dias)
+Ciência Hoje, edição 412 (prazo: 7 dias)
+bool(true)
+bool(true)
+bool(false)</code></pre>
+<p>Alguns pontos sobre esse código:</p>
+<ul>
+<li><code>extends</code> declara a herança. <code>Livro</code> não acrescenta nada, mas já tem <code>titulo</code>, <code>prazoEmDias()</code> e <code>descricao()</code>.</li>
+<li><code>Revista</code> <strong>sobrescreve</strong> <code>prazoEmDias()</code> e <code>descricao()</code>: declara métodos com o mesmo nome, que passam a valer para as revistas.</li>
+<li><code>parent::__construct()</code> chama o construtor da classe-mãe, para não repetir o que ele já faz.</li>
+<li>Os construtores usam uma forma curta, a <strong>promoção de propriedades</strong>: um parâmetro do construtor com visibilidade, como <code>public readonly string $titulo</code>, declara a propriedade e já guarda o valor nela. É o mesmo que declarar a propriedade e escrever <code>$this-&gt;titulo = $titulo;</code>. O Capítulo 12 detalha esse recurso, disponível desde o PHP 8.0.</li>
+<li>Uma revista é uma <code>Revista</code> e também um <code>ItemDoAcervo</code>, mas não um <code>Livro</code>, como o <code>instanceof</code> confirma.</li>
+</ul>
+<p>A Figura 11.5 mostra a hierarquia no formato da UML, que você vai conhecer na seção 11.9. O triângulo vazio na ponta da linha aponta para a classe-mãe.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/heranca.png" alt="Figura 11.5 – A hierarquia dos itens do acervo" />
+<figcaption aria-hidden="true">Figura 11.5 – A hierarquia dos itens do acervo</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> herança cria uma ligação forte entre as classes: uma mudança na classe-mãe afeta todas as filhas. Use herança só quando a frase “a filha <strong>é um</strong> tipo da mãe” for verdadeira e fizer sentido para o sistema. “Revista é um item do acervo” passa no teste. “Leitor é uma biblioteca” não passa, mesmo que as duas classes tenham um nome e um endereço. Quando o teste falha, a solução costuma ser a <strong>composição</strong>: um objeto que guarda outro em uma propriedade, como o empréstimo, que guarda o livro e o leitor. O Capítulo 13 compara as duas abordagens.</p>
+</aside>
+<h2 id="polimorfismo">11.7 Polimorfismo</h2>
+<p>O quarto pilar tem um nome difícil para uma ideia simples. <strong>Polimorfismo</strong>, “muitas formas” em grego, é a capacidade de objetos diferentes responderem à mesma mensagem, cada um do seu jeito. O código que envia a mensagem não precisa saber com que tipo de objeto está falando.</p>
+<p>No exemplo a seguir, a função <code>dataDeDevolucao()</code> recebe um <code>ItemDoAcervo</code> qualquer e pergunta o prazo a ele. Livro, revista e DVD respondem de formas diferentes:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/acervo.php&#39;</span><span class="ot">;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="co">// Um &quot;DVD&quot; chega ao acervo: mais uma forma de item, com a sua regra</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">D</span>vd <span class="kw">extends</span> <span class="cn">I</span>temDoAcervo</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> prazoEmDias()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">3</span><span class="ot">;</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="co"> * Calcula a data de devolução de QUALQUER item do acervo.</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="co"> * A função não sabe (nem precisa saber) se é livro, revista ou DVD:</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a><span class="co"> * cada objeto responde do seu jeito à mesma pergunta.</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> dataDeDevolucao(<span class="cn">I</span>temDoAcervo <span class="va">$item</span><span class="ot">,</span> <span class="bu">DateTimeImmutable</span> <span class="va">$retirada</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$retirada</span>-&gt;modify(<span class="st">&quot;+</span>{<span class="va">$item</span>-&gt;prazoEmDias()}<span class="st"> days&quot;</span>)-&gt;format(<span class="st">&#39;d/m/Y&#39;</span>)<span class="ot">;</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a><span class="va">$retirada</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-07&#39;</span>)<span class="ot">;</span></span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a><span class="va">$itens</span> <span class="op">=</span> [</span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;Vidas Secas&#39;</span>)<span class="ot">,</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="cn">R</span>evista(<span class="st">&#39;Ciência Hoje&#39;</span><span class="ot">,</span> <span class="dv">412</span>)<span class="ot">,</span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="cn">D</span>vd(<span class="st">&#39;Central do Brasil&#39;</span>)<span class="ot">,</span></span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$itens</span> <span class="kw">as</span> <span class="va">$item</span>) {</span>
+<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="fu">str_pad</span>(<span class="va">$item</span>::<span class="kw">class</span><span class="ot">,</span> <span class="dv">8</span>) <span class="op">.</span> <span class="va">$item</span>-&gt;titulo <span class="op">.</span> <span class="st">&#39; → devolver até &#39;</span> <span class="op">.</span> dataDeDevolucao(<span class="va">$item</span><span class="ot">,</span> <span class="va">$retirada</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Livro   Vidas Secas → devolver até 21/12/2026
+Revista Ciência Hoje → devolver até 14/12/2026
+Dvd     Central do Brasil → devolver até 10/12/2026</code></pre>
+<p>Repare no que <strong>não</strong> está no código: nenhum <code>if ($item instanceof Revista)</code>, nenhum <code>match</code> com o tipo do item. A classe <code>Dvd</code> foi criada depois da função, e a função continuou funcionando sem mudar uma linha. Essa é a grande vantagem do polimorfismo: novos tipos entram no sistema sem que o código que os usa precise ser alterado.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> quando você se pegar escrevendo um <code>if</code> ou um <code>match</code> que pergunta o tipo de um objeto para decidir o que fazer, pergunte-se se a decisão não deveria ser um método do próprio objeto, sobrescrito em cada classe. Em geral, deveria.</p>
+</aside>
+<p>Neste capítulo, o polimorfismo vem da herança. No Capítulo 13, você vai ver as <strong>interfaces</strong>, uma forma mais flexível de obter o mesmo efeito, em que classes sem nenhum parentesco prometem ter os mesmos métodos.</p>
+<h2 id="responsabilidades-quem-faz-o-quê">11.8 Responsabilidades: quem faz o quê</h2>
+<p>Saber escrever uma classe é a parte fácil. A parte difícil, e mais importante, é decidir <strong>quais</strong> classes criar e <strong>o que</strong> cada uma faz. Na POO, cada classe tem <strong>responsabilidades</strong>: coisas que ela sabe e coisas que ela faz. Três ideias ajudam a distribuí-las:</p>
+<ol type="1">
+<li><strong>Cada classe cuida de uma coisa.</strong> Uma classe <code>Livro</code> que também envia e-mails e gera relatórios em PDF está fazendo coisas demais. Quando uma classe faz uma coisa só, dizemos que ela tem alta <strong>coesão</strong>. No Capítulo 17, essa ideia vai aparecer como o primeiro princípio SOLID.</li>
+<li><strong>Quem tem os dados faz o trabalho.</strong> Se o cálculo da multa depende da data de retirada, do prazo e da data de devolução, e esses dados estão no empréstimo, então é o empréstimo que calcula a multa. Esse princípio é conhecido como <strong>especialista na informação</strong> (LARMAN, 2007).</li>
+<li><strong>Peça, não pergunte.</strong> Em vez de perguntar ao objeto pelos seus dados e decidir do lado de fora, peça a ele que faça o trabalho (FOWLER, 2013). Compare:</li>
+</ol>
+<div class="sourceCode" id="cb15"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Perguntando: a regra fica fora do objeto, e cada lugar que empresta</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co">// um livro precisa repetir (e lembrar de) a verificação</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$livro</span>-&gt;disponivel) {</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">$livro</span>-&gt;disponivel <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="co">// Pedindo: a regra mora dentro do objeto, em um lugar só</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span>-&gt;emprestar()<span class="ot">;</span></span></code></pre></div>
+<p>Uma técnica simples para descobrir as classes e as responsabilidades é ler a descrição do problema e grifar os <strong>substantivos</strong>, que viram candidatos a classes e propriedades, e os <strong>verbos</strong>, que viram candidatos a métodos. Você vai usá-la no projeto do capítulo.</p>
+<h2 id="diagramas-de-classes-da-uml">11.9 Diagramas de classes da UML</h2>
+<p>Antes de escrever o código de um sistema com várias classes, vale desenhá-lo. A <strong>UML</strong> (<em>Unified Modeling Language</em>) é uma linguagem gráfica padronizada para isso, mantida pelo OMG, um consórcio de empresas de tecnologia (OBJECT MANAGEMENT GROUP, 2017). Ela tem vários tipos de diagrama; o mais usado no dia a dia é o <strong>diagrama de classes</strong> (BOOCH; RUMBAUGH; JACOBSON, 2006).</p>
+<p>Cada classe é um retângulo dividido em três partes: o nome, os atributos (as propriedades) e as operações (os métodos). Antes de cada item, um símbolo indica a visibilidade, como mostra a Figura 11.6.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/uml-anatomia.png" alt="Figura 11.6 – A anatomia de uma classe na UML" />
+<figcaption aria-hidden="true">Figura 11.6 – A anatomia de uma classe na UML</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>As linhas entre as classes representam as relações entre elas. As mais comuns estão na Figura 11.7.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/uml-relacoes.png" alt="Figura 11.7 – As relações mais comuns no diagrama de classes" />
+<figcaption aria-hidden="true">Figura 11.7 – As relações mais comuns no diagrama de classes</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<ul>
+<li>A <strong>associação</strong> diz que um objeto conhece outro: um cliente faz pedidos. Uma seta na ponta indica quem conhece quem.</li>
+<li>A <strong>composição</strong>, com o losango cheio, é uma associação mais forte: a parte não existe sem o todo. Se o pedido for excluído, os itens vão junto.</li>
+<li>A <strong>agregação</strong>, com o losango vazio, também indica todo e parte, mas as partes existem por conta própria: se a biblioteca fechar, os livros continuam existindo.</li>
+<li>A <strong>herança</strong>, com o triângulo vazio, aponta da filha para a mãe.</li>
+<li>A <strong>multiplicidade</strong>, nas pontas das linhas, diz quantos objetos participam: <code>1</code> (exatamente um), <code>0..1</code> (nenhum ou um), <code>0..*</code> ou <code>*</code> (qualquer quantidade), <code>1..*</code> (pelo menos um).</li>
+</ul>
+<p>Não é preciso decorar a UML inteira, nem desenhar cada detalhe. Use o diagrama como ferramenta de pensamento: para descobrir as classes, discutir uma ideia com a equipe ou explicar um sistema. Fowler (2005) chama esse uso de “UML como rascunho”, e é o que faremos no livro.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> os diagramas do livro são desenhados com o Mermaid, que gera a figura a partir de um texto simples, que fica no Git junto com o código. As fontes estão na pasta <code>figuras/fontes</code> do repositório. Ferramentas visuais, como o draw.io, também são boas escolhas.</p>
+</aside>
+<h2 id="projeto-prático-modelando-uma-biblioteca">11.10 Projeto prático: modelando uma biblioteca</h2>
+<p>O projeto do capítulo junta tudo: vamos partir de uma descrição em português, desenhar o diagrama de classes e só então escrever o código.</p>
+<h3 id="o-problema">O problema</h3>
+<blockquote>
+<p>A biblioteca tem um acervo de livros. Cada livro tem um código, um título e um autor. Um leitor, identificado pelo nome e pelo e-mail, pode pegar até três livros emprestados ao mesmo tempo. Um livro emprestado não pode ser emprestado de novo até ser devolvido. Cada empréstimo tem prazo de 14 dias a partir da retirada; depois disso, o leitor paga multa de R$ 1,00 por dia de atraso. A biblioteca precisa saber quais empréstimos estão atrasados.</p>
+</blockquote>
+<h3 id="encontrando-as-classes">Encontrando as classes</h3>
+<p>Grifando os substantivos, aparecem: biblioteca, acervo, livro, código, título, autor, leitor, nome, e-mail, empréstimo, prazo, retirada, multa, dia de atraso. Alguns são coisas com vida própria e comportamento: <strong>biblioteca</strong>, <strong>livro</strong>, <strong>leitor</strong> e <strong>empréstimo</strong>. Esses viram classes. Os outros descrevem as classes e viram propriedades: código, título e autor são do livro; nome e e-mail, do leitor; retirada e prazo, do empréstimo.</p>
+<p>Grifando os verbos, aparecem: pegar emprestado, devolver, pagar multa, saber os atrasados. Agora, a pergunta da seção 11.8: quem tem os dados para cada tarefa?</p>
+<ul>
+<li>Saber se um livro está disponível é tarefa do <strong>livro</strong>.</li>
+<li>Saber se pode pegar mais um livro (o limite de três) é tarefa do <strong>leitor</strong>, que conhece os seus empréstimos abertos.</li>
+<li>Calcular o prazo, os dias de atraso e a multa é tarefa do <strong>empréstimo</strong>, que tem as datas.</li>
+<li>Coordenar um empréstimo, conferindo o livro e o leitor antes de criar o registro, e listar os atrasados é tarefa da <strong>biblioteca</strong>, que conhece o acervo e todos os empréstimos.</li>
+</ul>
+<p>Repare que “empréstimo” virou uma classe, e não um simples <code>bool</code> dentro do livro. É no empréstimo que ficam as datas, e é por isso que ele sabe calcular a multa.</p>
+<h3 id="o-diagrama">O diagrama</h3>
+<p>A Figura 11.8 mostra o resultado da modelagem. Para não poluir o desenho, os parâmetros aparecem só com o nome.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/diagrama-biblioteca.png" alt="Figura 11.8 – O diagrama de classes da biblioteca" />
+<figcaption aria-hidden="true">Figura 11.8 – O diagrama de classes da biblioteca</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>A biblioteca <strong>agrega</strong> os livros (eles existem por conta própria e podem até mudar de biblioteca) e <strong>compõe</strong> os empréstimos (um empréstimo só existe dentro da biblioteca que o registrou). Cada empréstimo está associado a exatamente um livro e um leitor.</p>
+<h3 id="o-código">O código</h3>
+<p>Cada classe fica no seu próprio arquivo, na pasta <code>src</code>. Comece pelo livro, a classe mais simples:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">L</span>ivro</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">bool</span> <span class="va">$disponivel</span> <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$codigo</span><span class="ot">,</span> <span class="co">// o número de tombo, que identifica o exemplar</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$titulo</span><span class="ot">,</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$autor</span><span class="ot">,</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> estaDisponivel()<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;disponivel<span class="ot">;</span></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> marcarComoEmprestado()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$this</span>-&gt;disponivel) {</span>
+<span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&quot;</span><span class="sc">\&quot;</span>{<span class="va">$this</span>-&gt;titulo}<span class="sc">\&quot;</span><span class="st"> já está emprestado.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb16-25"><a href="#cb16-25" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb16-26"><a href="#cb16-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-27"><a href="#cb16-27" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;disponivel <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb16-28"><a href="#cb16-28" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-29"><a href="#cb16-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-30"><a href="#cb16-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> marcarComoDevolvido()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb16-31"><a href="#cb16-31" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-32"><a href="#cb16-32" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;disponivel <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-34"><a href="#cb16-34" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>O leitor guarda os empréstimos abertos e conhece o limite. O limite é uma <strong>constante de classe</strong>, declarada com <code>const</code> e acessada com <code>self::</code> dentro da classe ou <code>Leitor::LIMITE_DE_EMPRESTIMOS</code> de fora:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">L</span>eitor</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="cn">LIMITE_DE_EMPRESTIMOS</span> <span class="op">=</span> <span class="dv">3</span><span class="ot">;</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">/** </span><span class="an">@var</span><span class="co"> </span><span class="do">list</span><span class="kw">&lt;Emprestimo&gt;</span><span class="co"> */</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">array</span> <span class="va">$emprestimosAbertos</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$email</span><span class="ot">,</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> podePegarEmprestado()<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">count</span>(<span class="va">$this</span>-&gt;emprestimosAbertos) <span class="op">&lt;</span> <span class="kw">self</span>::<span class="cn">LIMITE_DE_EMPRESTIMOS</span><span class="ot">;</span></span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> quantidadeDeEmprestimos()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">count</span>(<span class="va">$this</span>-&gt;emprestimosAbertos)<span class="ot">;</span></span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> registrarEmprestimo(<span class="cn">E</span>mprestimo <span class="va">$emprestimo</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$this</span>-&gt;podePegarEmprestado()) {</span>
+<span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(</span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;</span>{<span class="va">$this</span>-&gt;nome}<span class="st"> já tem &quot;</span> <span class="op">.</span> <span class="kw">self</span>::<span class="cn">LIMITE_DE_EMPRESTIMOS</span> <span class="op">.</span> <span class="st">&#39; livros emprestados.&#39;</span></span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a>            )<span class="ot">;</span></span>
+<span id="cb17-34"><a href="#cb17-34" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb17-35"><a href="#cb17-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-36"><a href="#cb17-36" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;emprestimosAbertos[] <span class="op">=</span> <span class="va">$emprestimo</span><span class="ot">;</span></span>
+<span id="cb17-37"><a href="#cb17-37" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb17-38"><a href="#cb17-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-39"><a href="#cb17-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> registrarDevolucao(<span class="cn">E</span>mprestimo <span class="va">$emprestimo</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb17-40"><a href="#cb17-40" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb17-41"><a href="#cb17-41" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Mantém só os empréstimos que não são este (=== compara se é o mesmo objeto)</span></span>
+<span id="cb17-42"><a href="#cb17-42" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;emprestimosAbertos <span class="op">=</span> <span class="fu">array_values</span>(<span class="fu">array_filter</span>(</span>
+<span id="cb17-43"><a href="#cb17-43" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;emprestimosAbertos<span class="ot">,</span></span>
+<span id="cb17-44"><a href="#cb17-44" aria-hidden="true" tabindex="-1"></a>            <span class="kw">fn</span> (<span class="cn">E</span>mprestimo <span class="va">$aberto</span>)<span class="ot">:</span> <span class="dt">bool</span> =&gt; <span class="va">$aberto</span> <span class="op">!==</span> <span class="va">$emprestimo</span><span class="ot">,</span></span>
+<span id="cb17-45"><a href="#cb17-45" aria-hidden="true" tabindex="-1"></a>        ))<span class="ot">;</span></span>
+<span id="cb17-46"><a href="#cb17-46" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb17-47"><a href="#cb17-47" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Em <code>registrarDevolucao()</code>, o operador <code>!==</code> compara objetos pela identidade: <code>$aberto !== $emprestimo</code> é verdadeiro quando os dois não são o mesmo objeto, ainda que tenham os mesmos valores.</p>
+<p>O empréstimo calcula o próprio prazo no construtor e sabe responder sobre atrasos e multas. Repare que os métodos recebem a data de “hoje” como parâmetro, em vez de consultar o relógio. Assim, o comportamento não depende do dia em que o programa roda, e fica fácil testar, como no Capítulo 16, um atraso de 20 dias sem esperar 20 dias.</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">E</span>mprestimo</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="cn">PRAZO_EM_DIAS</span> <span class="op">=</span> <span class="dv">14</span><span class="ot">;</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="cn">MULTA_POR_DIA_EM_CENTAVOS</span> <span class="op">=</span> <span class="dv">100</span><span class="ot">;</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">readonly</span> <span class="bu">DateTimeImmutable</span> <span class="va">$prazo</span><span class="ot">;</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="ot">?</span><span class="bu">DateTimeImmutable</span> <span class="va">$devolvidoEm</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="cn">L</span>ivro <span class="va">$livro</span><span class="ot">,</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="cn">L</span>eitor <span class="va">$leitor</span><span class="ot">,</span></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="bu">DateTimeImmutable</span> <span class="va">$retirada</span><span class="ot">,</span></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;prazo <span class="op">=</span> <span class="va">$retirada</span>-&gt;modify(<span class="st">&#39;+&#39;</span> <span class="op">.</span> <span class="kw">self</span>::<span class="cn">PRAZO_EM_DIAS</span> <span class="op">.</span> <span class="st">&#39; days&#39;</span>)<span class="ot">;</span></span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> estaAberto()<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;devolvidoEm <span class="op">===</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb18-24"><a href="#cb18-24" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb18-25"><a href="#cb18-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-26"><a href="#cb18-26" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb18-27"><a href="#cb18-27" aria-hidden="true" tabindex="-1"></a><span class="co">     * Dias de atraso em uma data (a da devolução, se já houve).</span></span>
+<span id="cb18-28"><a href="#cb18-28" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb18-29"><a href="#cb18-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> diasDeAtraso(<span class="bu">DateTimeImmutable</span> <span class="va">$hoje</span>)<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb18-30"><a href="#cb18-30" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb18-31"><a href="#cb18-31" aria-hidden="true" tabindex="-1"></a>        <span class="va">$referencia</span> <span class="op">=</span> <span class="va">$this</span>-&gt;devolvidoEm <span class="op">??</span> <span class="va">$hoje</span><span class="ot">;</span></span>
+<span id="cb18-32"><a href="#cb18-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-33"><a href="#cb18-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$referencia</span> <span class="op">&lt;=</span> <span class="va">$this</span>-&gt;prazo) {</span>
+<span id="cb18-34"><a href="#cb18-34" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb18-35"><a href="#cb18-35" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb18-36"><a href="#cb18-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-37"><a href="#cb18-37" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;prazo-&gt;diff(<span class="va">$referencia</span>)-&gt;days<span class="ot">;</span></span>
+<span id="cb18-38"><a href="#cb18-38" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb18-39"><a href="#cb18-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-40"><a href="#cb18-40" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> multaEmCentavos(<span class="bu">DateTimeImmutable</span> <span class="va">$hoje</span>)<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb18-41"><a href="#cb18-41" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb18-42"><a href="#cb18-42" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;diasDeAtraso(<span class="va">$hoje</span>) <span class="op">*</span> <span class="kw">self</span>::<span class="cn">MULTA_POR_DIA_EM_CENTAVOS</span><span class="ot">;</span></span>
+<span id="cb18-43"><a href="#cb18-43" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb18-44"><a href="#cb18-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-45"><a href="#cb18-45" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> registrarDevolucao(<span class="bu">DateTimeImmutable</span> <span class="va">$data</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb18-46"><a href="#cb18-46" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb18-47"><a href="#cb18-47" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$this</span>-&gt;estaAberto()) {</span>
+<span id="cb18-48"><a href="#cb18-48" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&#39;Este empréstimo já foi encerrado.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb18-49"><a href="#cb18-49" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb18-50"><a href="#cb18-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-51"><a href="#cb18-51" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$data</span> <span class="op">&lt;</span> <span class="va">$this</span>-&gt;retirada) {</span>
+<span id="cb18-52"><a href="#cb18-52" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;A devolução não pode ser antes da retirada.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb18-53"><a href="#cb18-53" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb18-54"><a href="#cb18-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-55"><a href="#cb18-55" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;devolvidoEm <span class="op">=</span> <span class="va">$data</span><span class="ot">;</span></span>
+<span id="cb18-56"><a href="#cb18-56" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb18-57"><a href="#cb18-57" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Por fim, a biblioteca coordena tudo:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">B</span>iblioteca</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">/** </span><span class="an">@var</span><span class="co"> </span><span class="do">array</span><span class="kw">&lt;string</span><span class="ot">, Livro</span><span class="kw">&gt;</span><span class="co"> </span><span class="do">livros</span><span class="co"> </span><span class="do">indexados</span><span class="co"> </span><span class="do">pelo</span><span class="co"> </span><span class="do">código</span><span class="co"> */</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">array</span> <span class="va">$acervo</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">/** </span><span class="an">@var</span><span class="co"> </span><span class="do">list</span><span class="kw">&lt;Emprestimo&gt;</span><span class="co"> */</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">array</span> <span class="va">$emprestimos</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> cadastrar(<span class="cn">L</span>ivro <span class="va">$livro</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;acervo[<span class="va">$livro</span>-&gt;codigo] <span class="op">=</span> <span class="va">$livro</span><span class="ot">;</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> buscarLivro(<span class="dt">string</span> <span class="va">$codigo</span>)<span class="ot">:</span> <span class="cn">L</span>ivro</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;acervo[<span class="va">$codigo</span>]</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>            <span class="op">??</span> <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&quot;Nenhum livro com o código </span><span class="va">$codigo</span><span class="st">.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a><span class="co">     * Coordena o empréstimo: confere as regras do livro e do leitor</span></span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a><span class="co">     * e só então cria o registro.</span></span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> emprestar(<span class="dt">string</span> <span class="va">$codigo</span><span class="ot">,</span> <span class="cn">L</span>eitor <span class="va">$leitor</span><span class="ot">,</span> <span class="bu">DateTimeImmutable</span> <span class="va">$data</span>)<span class="ot">:</span> <span class="cn">E</span>mprestimo</span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">$livro</span> <span class="op">=</span> <span class="va">$this</span>-&gt;buscarLivro(<span class="va">$codigo</span>)<span class="ot">;</span></span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$livro</span>-&gt;estaDisponivel()) {</span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&quot;</span><span class="sc">\&quot;</span>{<span class="va">$livro</span>-&gt;titulo}<span class="sc">\&quot;</span><span class="st"> já está emprestado.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb19-34"><a href="#cb19-34" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb19-35"><a href="#cb19-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-36"><a href="#cb19-36" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$leitor</span>-&gt;podePegarEmprestado()) {</span>
+<span id="cb19-37"><a href="#cb19-37" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&quot;</span>{<span class="va">$leitor</span>-&gt;nome}<span class="st"> atingiu o limite de empréstimos.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb19-38"><a href="#cb19-38" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb19-39"><a href="#cb19-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-40"><a href="#cb19-40" aria-hidden="true" tabindex="-1"></a>        <span class="va">$emprestimo</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">E</span>mprestimo(<span class="va">$livro</span><span class="ot">,</span> <span class="va">$leitor</span><span class="ot">,</span> <span class="va">$data</span>)<span class="ot">;</span></span>
+<span id="cb19-41"><a href="#cb19-41" aria-hidden="true" tabindex="-1"></a>        <span class="va">$livro</span>-&gt;marcarComoEmprestado()<span class="ot">;</span></span>
+<span id="cb19-42"><a href="#cb19-42" aria-hidden="true" tabindex="-1"></a>        <span class="va">$leitor</span>-&gt;registrarEmprestimo(<span class="va">$emprestimo</span>)<span class="ot">;</span></span>
+<span id="cb19-43"><a href="#cb19-43" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;emprestimos[] <span class="op">=</span> <span class="va">$emprestimo</span><span class="ot">;</span></span>
+<span id="cb19-44"><a href="#cb19-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-45"><a href="#cb19-45" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$emprestimo</span><span class="ot">;</span></span>
+<span id="cb19-46"><a href="#cb19-46" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-47"><a href="#cb19-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-48"><a href="#cb19-48" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb19-49"><a href="#cb19-49" aria-hidden="true" tabindex="-1"></a><span class="co">     * Registra a devolução e devolve a multa, em centavos.</span></span>
+<span id="cb19-50"><a href="#cb19-50" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb19-51"><a href="#cb19-51" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> devolver(<span class="cn">E</span>mprestimo <span class="va">$emprestimo</span><span class="ot">,</span> <span class="bu">DateTimeImmutable</span> <span class="va">$data</span>)<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb19-52"><a href="#cb19-52" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb19-53"><a href="#cb19-53" aria-hidden="true" tabindex="-1"></a>        <span class="va">$emprestimo</span>-&gt;registrarDevolucao(<span class="va">$data</span>)<span class="ot">;</span></span>
+<span id="cb19-54"><a href="#cb19-54" aria-hidden="true" tabindex="-1"></a>        <span class="va">$emprestimo</span>-&gt;livro-&gt;marcarComoDevolvido()<span class="ot">;</span></span>
+<span id="cb19-55"><a href="#cb19-55" aria-hidden="true" tabindex="-1"></a>        <span class="va">$emprestimo</span>-&gt;leitor-&gt;registrarDevolucao(<span class="va">$emprestimo</span>)<span class="ot">;</span></span>
+<span id="cb19-56"><a href="#cb19-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-57"><a href="#cb19-57" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$emprestimo</span>-&gt;multaEmCentavos(<span class="va">$data</span>)<span class="ot">;</span></span>
+<span id="cb19-58"><a href="#cb19-58" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-59"><a href="#cb19-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-60"><a href="#cb19-60" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb19-61"><a href="#cb19-61" aria-hidden="true" tabindex="-1"></a><span class="co">     * </span><span class="an">@return</span><span class="co"> list</span><span class="kw">&lt;Emprestimo&gt;</span><span class="co"> os empréstimos abertos e vencidos em uma data</span></span>
+<span id="cb19-62"><a href="#cb19-62" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb19-63"><a href="#cb19-63" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> atrasados(<span class="bu">DateTimeImmutable</span> <span class="va">$hoje</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb19-64"><a href="#cb19-64" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb19-65"><a href="#cb19-65" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">array_values</span>(<span class="fu">array_filter</span>(</span>
+<span id="cb19-66"><a href="#cb19-66" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;emprestimos<span class="ot">,</span></span>
+<span id="cb19-67"><a href="#cb19-67" aria-hidden="true" tabindex="-1"></a>            <span class="kw">fn</span> (<span class="cn">E</span>mprestimo <span class="va">$e</span>)<span class="ot">:</span> <span class="dt">bool</span> =&gt; <span class="va">$e</span>-&gt;estaAberto() <span class="op">&amp;&amp;</span> <span class="va">$e</span>-&gt;diasDeAtraso(<span class="va">$hoje</span>) <span class="op">&gt;</span> <span class="dv">0</span><span class="ot">,</span></span>
+<span id="cb19-68"><a href="#cb19-68" aria-hidden="true" tabindex="-1"></a>        ))<span class="ot">;</span></span>
+<span id="cb19-69"><a href="#cb19-69" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-70"><a href="#cb19-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-71"><a href="#cb19-71" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> livrosDisponiveis()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb19-72"><a href="#cb19-72" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb19-73"><a href="#cb19-73" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">count</span>(<span class="fu">array_filter</span>(<span class="va">$this</span>-&gt;acervo<span class="ot">,</span> <span class="kw">fn</span> (<span class="cn">L</span>ivro <span class="va">$livro</span>)<span class="ot">:</span> <span class="dt">bool</span> =&gt; <span class="va">$livro</span>-&gt;estaDisponivel()))<span class="ot">;</span></span>
+<span id="cb19-74"><a href="#cb19-74" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-75"><a href="#cb19-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-76"><a href="#cb19-76" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> totalDeLivros()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb19-77"><a href="#cb19-77" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb19-78"><a href="#cb19-78" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">count</span>(<span class="va">$this</span>-&gt;acervo)<span class="ot">;</span></span>
+<span id="cb19-79"><a href="#cb19-79" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb19-80"><a href="#cb19-80" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>O método <code>emprestar()</code> confere todas as regras <strong>antes</strong> de alterar qualquer objeto. Se ele marcasse o livro como emprestado e só depois descobrisse que o leitor atingiu o limite, o livro ficaria preso, indisponível, sem nenhum empréstimo. É a mesma ideia das transações do Capítulo 10, aplicada aos objetos. A Figura 11.9 mostra a conversa entre os objetos durante um empréstimo.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap11/emprestar-sequencia.png" alt="Figura 11.9 – Os objetos colaborando em um empréstimo" />
+<figcaption aria-hidden="true">Figura 11.9 – Os objetos colaborando em um empréstimo</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;biblioteca.php&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Biblioteca&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Livro&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Leitor&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Emprestimo&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;emprestar(&#x27;L001&#x27;, $ana, $data)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;estaDisponivel()?&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 1, &quot;volta&quot;: true, &quot;texto&quot;: &quot;true&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 3, &quot;volta&quot;: false, &quot;texto&quot;: &quot;podePegarEmprestado()?&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 3, &quot;para&quot;: 1, &quot;volta&quot;: true, &quot;texto&quot;: &quot;true&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 4, &quot;volta&quot;: false, &quot;texto&quot;: &quot;new Emprestimo($livro, $ana, $data)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 4, &quot;para&quot;: 4, &quot;texto&quot;: &quot;calcula o prazo&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;marcarComoEmprestado()&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 3, &quot;volta&quot;: false, &quot;texto&quot;: &quot;registrarEmprestimo($emprestimo)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;$emprestimo&quot;, &quot;bloco&quot;: null}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Um diagrama como esse, em que o tempo corre de cima para baixo, é um <strong>diagrama de sequência</strong>, outro tipo de diagrama da UML. Ele mostra bem como a responsabilidade fica distribuída: a biblioteca não sabe calcular prazos nem conhece o limite do leitor; ela pergunta a quem sabe.</p>
+<h3 id="rodando-o-projeto">Rodando o projeto</h3>
+<p>O arquivo <code>biblioteca.php</code> conta uma semana da biblioteca, com empréstimos, uma tentativa recusada, atrasos e devoluções:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Uma semana na biblioteca, contada pelo código.</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Uso: docker compose exec php php cap11/projeto/biblioteca.php</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/Livro.php&#39;</span><span class="ot">;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/Leitor.php&#39;</span><span class="ot">;</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/Emprestimo.php&#39;</span><span class="ot">;</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/Biblioteca.php&#39;</span><span class="ot">;</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="va">$reais</span> <span class="op">=</span> <span class="kw">fn</span> (<span class="dt">int</span> <span class="va">$centavos</span>)<span class="ot">:</span> <span class="dt">string</span> =&gt; <span class="st">&#39;R$ &#39;</span> <span class="op">.</span> <span class="fu">number_format</span>(<span class="va">$centavos</span> <span class="op">/</span> <span class="dv">100</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a><span class="va">$dia</span> <span class="op">=</span> <span class="kw">fn</span> (<span class="dt">string</span> <span class="va">$data</span>)<span class="ot">:</span> <span class="bu">DateTimeImmutable</span> =&gt; <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="va">$data</span>)<span class="ot">;</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a><span class="va">$biblioteca</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">B</span>iblioteca()<span class="ot">;</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a><span class="va">$biblioteca</span>-&gt;cadastrar(<span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;L001&#39;</span><span class="ot">,</span> <span class="st">&#39;Dom Casmurro&#39;</span><span class="ot">,</span> <span class="st">&#39;Machado de Assis&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a><span class="va">$biblioteca</span>-&gt;cadastrar(<span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;L002&#39;</span><span class="ot">,</span> <span class="st">&#39;Vidas Secas&#39;</span><span class="ot">,</span> <span class="st">&#39;Graciliano Ramos&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a><span class="va">$biblioteca</span>-&gt;cadastrar(<span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;L003&#39;</span><span class="ot">,</span> <span class="st">&#39;A Hora da Estrela&#39;</span><span class="ot">,</span> <span class="st">&#39;Clarice Lispector&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a><span class="va">$biblioteca</span>-&gt;cadastrar(<span class="kw">new</span> <span class="cn">L</span>ivro(<span class="st">&#39;L004&#39;</span><span class="ot">,</span> <span class="st">&#39;O Cortiço&#39;</span><span class="ot">,</span> <span class="st">&#39;Aluísio Azevedo&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a><span class="va">$ana</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">L</span>eitor(<span class="st">&#39;Ana&#39;</span><span class="ot">,</span> <span class="st">&#39;ana@exemplo.com&#39;</span>)<span class="ot">;</span></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a><span class="va">$bruno</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">L</span>eitor(<span class="st">&#39;Bruno&#39;</span><span class="ot">,</span> <span class="st">&#39;bruno@exemplo.com&#39;</span>)<span class="ot">;</span></span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Acervo: </span>{<span class="va">$biblioteca</span>-&gt;totalDeLivros()}<span class="st"> livros</span><span class="sc">\n\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a><span class="co">// 1. Empréstimos</span></span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a><span class="va">$e1</span> <span class="op">=</span> <span class="va">$biblioteca</span>-&gt;emprestar(<span class="st">&#39;L001&#39;</span><span class="ot">,</span> <span class="va">$ana</span><span class="ot">,</span> <span class="va">$dia</span>(<span class="st">&#39;2026-11-02&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-29"><a href="#cb20-29" aria-hidden="true" tabindex="-1"></a><span class="va">$e2</span> <span class="op">=</span> <span class="va">$biblioteca</span>-&gt;emprestar(<span class="st">&#39;L002&#39;</span><span class="ot">,</span> <span class="va">$ana</span><span class="ot">,</span> <span class="va">$dia</span>(<span class="st">&#39;2026-11-20&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-30"><a href="#cb20-30" aria-hidden="true" tabindex="-1"></a><span class="va">$e3</span> <span class="op">=</span> <span class="va">$biblioteca</span>-&gt;emprestar(<span class="st">&#39;L003&#39;</span><span class="ot">,</span> <span class="va">$bruno</span><span class="ot">,</span> <span class="va">$dia</span>(<span class="st">&#39;2026-11-25&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-31"><a href="#cb20-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-32"><a href="#cb20-32" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> ([<span class="va">$e1</span><span class="ot">,</span> <span class="va">$e2</span><span class="ot">,</span> <span class="va">$e3</span>] <span class="kw">as</span> <span class="va">$e</span>) {</span>
+<span id="cb20-33"><a href="#cb20-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$e</span>-&gt;leitor-&gt;nome}<span class="st"> pegou </span><span class="sc">\&quot;</span>{<span class="va">$e</span>-&gt;livro-&gt;titulo}<span class="sc">\&quot;</span><span class="st"> em </span>{<span class="va">$e</span>-&gt;retirada-&gt;format(<span class="st">&#39;d/m&#39;</span>)}<span class="st">, &quot;</span></span>
+<span id="cb20-34"><a href="#cb20-34" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span> <span class="st">&quot;prazo até </span>{<span class="va">$e</span>-&gt;prazo-&gt;format(<span class="st">&#39;d/m&#39;</span>)}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-35"><a href="#cb20-35" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-36"><a href="#cb20-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-37"><a href="#cb20-37" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Disponíveis agora: </span>{<span class="va">$biblioteca</span>-&gt;livrosDisponiveis()}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-38"><a href="#cb20-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-39"><a href="#cb20-39" aria-hidden="true" tabindex="-1"></a><span class="co">// 2. As regras protegem o sistema</span></span>
+<span id="cb20-40"><a href="#cb20-40" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Bruno tenta pegar </span><span class="sc">\&quot;</span><span class="st">Dom Casmurro</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-41"><a href="#cb20-41" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb20-42"><a href="#cb20-42" aria-hidden="true" tabindex="-1"></a>    <span class="va">$biblioteca</span>-&gt;emprestar(<span class="st">&#39;L001&#39;</span><span class="ot">,</span> <span class="va">$bruno</span><span class="ot">,</span> <span class="va">$dia</span>(<span class="st">&#39;2026-11-26&#39;</span>))<span class="ot">;</span></span>
+<span id="cb20-43"><a href="#cb20-43" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="bu">LogicException</span> <span class="va">$erro</span>) {</span>
+<span id="cb20-44"><a href="#cb20-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;  Recusado: </span>{<span class="va">$erro</span>-&gt;getMessage()}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-45"><a href="#cb20-45" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-46"><a href="#cb20-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-47"><a href="#cb20-47" aria-hidden="true" tabindex="-1"></a><span class="co">// 3. Atrasos em 6 de dezembro</span></span>
+<span id="cb20-48"><a href="#cb20-48" aria-hidden="true" tabindex="-1"></a><span class="va">$hoje</span> <span class="op">=</span> <span class="va">$dia</span>(<span class="st">&#39;2026-12-06&#39;</span>)<span class="ot">;</span></span>
+<span id="cb20-49"><a href="#cb20-49" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Atrasados em </span>{<span class="va">$hoje</span>-&gt;format(<span class="st">&#39;d/m/Y&#39;</span>)}<span class="st">:</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-50"><a href="#cb20-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-51"><a href="#cb20-51" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$biblioteca</span>-&gt;atrasados(<span class="va">$hoje</span>) <span class="kw">as</span> <span class="va">$e</span>) {</span>
+<span id="cb20-52"><a href="#cb20-52" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;  </span><span class="sc">\&quot;</span>{<span class="va">$e</span>-&gt;livro-&gt;titulo}<span class="sc">\&quot;</span><span class="st"> com </span>{<span class="va">$e</span>-&gt;leitor-&gt;nome}<span class="st">: </span>{<span class="va">$e</span>-&gt;diasDeAtraso(<span class="va">$hoje</span>)}<span class="st"> dia(s), &quot;</span></span>
+<span id="cb20-53"><a href="#cb20-53" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span> <span class="st">&quot;multa até agora de </span>{<span class="va">$reais</span>(<span class="va">$e</span>-&gt;multaEmCentavos(<span class="va">$hoje</span>))}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-54"><a href="#cb20-54" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb20-55"><a href="#cb20-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-56"><a href="#cb20-56" aria-hidden="true" tabindex="-1"></a><span class="co">// 4. Devoluções</span></span>
+<span id="cb20-57"><a href="#cb20-57" aria-hidden="true" tabindex="-1"></a><span class="va">$multa</span> <span class="op">=</span> <span class="va">$biblioteca</span>-&gt;devolver(<span class="va">$e1</span><span class="ot">,</span> <span class="va">$hoje</span>)<span class="ot">;</span></span>
+<span id="cb20-58"><a href="#cb20-58" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Ana devolveu </span><span class="sc">\&quot;</span><span class="st">Dom Casmurro</span><span class="sc">\&quot;</span><span class="st">. Multa: </span>{<span class="va">$reais</span>(<span class="va">$multa</span>)}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-59"><a href="#cb20-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-60"><a href="#cb20-60" aria-hidden="true" tabindex="-1"></a><span class="va">$multa</span> <span class="op">=</span> <span class="va">$biblioteca</span>-&gt;devolver(<span class="va">$e3</span><span class="ot">,</span> <span class="va">$hoje</span>)<span class="ot">;</span></span>
+<span id="cb20-61"><a href="#cb20-61" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Bruno devolveu </span><span class="sc">\&quot;</span><span class="st">A Hora da Estrela</span><span class="sc">\&quot;</span><span class="st">. Multa: </span>{<span class="va">$reais</span>(<span class="va">$multa</span>)}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-62"><a href="#cb20-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-63"><a href="#cb20-63" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Ana ainda tem </span>{<span class="va">$ana</span>-&gt;quantidadeDeEmprestimos()}<span class="st"> empréstimo(s); disponíveis: </span>{<span class="va">$biblioteca</span>-&gt;livrosDisponiveis()}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb20-64"><a href="#cb20-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-65"><a href="#cb20-65" aria-hidden="true" tabindex="-1"></a><span class="co">// 5. Agora o livro está livre para o Bruno</span></span>
+<span id="cb20-66"><a href="#cb20-66" aria-hidden="true" tabindex="-1"></a><span class="va">$e4</span> <span class="op">=</span> <span class="va">$biblioteca</span>-&gt;emprestar(<span class="st">&#39;L001&#39;</span><span class="ot">,</span> <span class="va">$bruno</span><span class="ot">,</span> <span class="va">$hoje</span>)<span class="ot">;</span></span>
+<span id="cb20-67"><a href="#cb20-67" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Bruno pegou </span><span class="sc">\&quot;</span>{<span class="va">$e4</span>-&gt;livro-&gt;titulo}<span class="sc">\&quot;</span><span class="st">, prazo até </span>{<span class="va">$e4</span>-&gt;prazo-&gt;format(<span class="st">&#39;d/m&#39;</span>)}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Como ainda não temos o carregamento automático de classes, que vem com o Composer no Capítulo 15, cada arquivo de classe é incluído com <code>require_once</code>. Rode com:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap11/projeto/biblioteca.php</span></code></pre></div>
+<p>O resultado está na Figura 11.10.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap11/terminal-biblioteca.png" alt="Figura 11.10 – A biblioteca em funcionamento" />
+<figcaption aria-hidden="true">Figura 11.10 – A biblioteca em funcionamento</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Compare com o exemplo procedural da seção 11.1. As mesmas regras estão lá, mas agora cada uma mora em um lugar só, e nenhuma parte do programa consegue contorná-las. Para mudar o prazo de empréstimo, você altera uma constante; para mudar o limite de livros, outra.</p>
+<h3 id="testando-o-projeto">Testando o projeto</h3>
+<ol type="1">
+<li>Rode o projeto e confira as datas e as multas da saída.</li>
+<li>Tente emprestar um quarto livro à Ana antes das devoluções e veja a mensagem de recusa. Para isso, cadastre mais dois livros.</li>
+<li>Tente devolver o mesmo empréstimo duas vezes e veja a exceção.</li>
+<li>Tente alterar <code>$livro-&gt;titulo</code> ou <code>$emprestimo-&gt;prazo</code> depois de criados e leia as mensagens de erro do PHP.</li>
+</ol>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>A programação orientada a objetos junta dados e comportamento em objetos, que protegem as próprias regras.</li>
+<li>Uma classe é o molde; um objeto é uma instância criada com <code>new</code>. Propriedades guardam os dados, métodos definem o comportamento, e <code>$this</code> é o próprio objeto.</li>
+<li>Atribuir um objeto a outra variável, ou passá-lo a uma função, compartilha o mesmo objeto. Para uma cópia, use <code>clone</code>.</li>
+<li><strong>Abstração:</strong> representar só o que importa para o problema.</li>
+<li><strong>Encapsulamento:</strong> esconder os dados com <code>private</code> e permitir mudanças só pelos métodos. Use <code>readonly</code> (PHP 8.1) para dados que não mudam e prefira métodos que expressam ações a pares de <em>getters</em> e <em>setters</em>.</li>
+<li><strong>Herança:</strong> uma classe filha (<code>extends</code>) herda e pode sobrescrever o que a mãe tem. Use só quando a filha “é um” tipo da mãe.</li>
+<li><strong>Polimorfismo:</strong> objetos diferentes respondem à mesma mensagem do seu jeito, e o código que os usa não precisa saber o tipo de cada um.</li>
+<li>Distribua as responsabilidades: cada classe cuida de uma coisa, quem tem os dados faz o trabalho, e é melhor pedir do que perguntar.</li>
+<li>O diagrama de classes da UML mostra as classes, os seus membros e as relações: associação, agregação, composição e herança, com multiplicidade.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Crie uma classe <code>ContaBancaria</code> com titular e saldo em centavos. O saldo só pode mudar pelos métodos <code>depositar()</code> e <code>sacar()</code>. Depósitos e saques precisam ser maiores que zero, e o saque não pode deixar o saldo abaixo de um limite de cheque especial, informado no construtor (zero, se não for informado). Acrescente um método <code>extrato()</code> que devolva a lista das operações e o saldo final.</li>
+<li>A biblioteca passou a emprestar revistas, com prazo de 7 dias. Crie a classe <code>Revista</code>, com o número da edição, e altere o projeto para que o prazo do empréstimo dependa do item emprestado. Dica: o prazo deixa de ser uma constante do empréstimo e passa a ser uma pergunta ao livro. A classe <code>Biblioteca</code> precisa mudar?</li>
+<li>Desenhe, à mão ou com o Mermaid, o diagrama de classes de um carrinho de compras: produtos com nome e preço, itens do carrinho com quantidade, o carrinho, que soma o total, e cupons de desconto. Indique as multiplicidades e escolha entre associação, agregação e composição em cada relação.</li>
+<li>Altere o projeto para que a multa fique pendente no leitor depois da devolução. Um leitor com multa pendente não pode pegar novos livros até pagá-la, com um método <code>pagarMulta()</code>.</li>
+<li>Desafio: escreva uma função <code>relatorioDeCobranca(Biblioteca $biblioteca, DateTimeImmutable $hoje)</code> que devolva, para cada leitor com empréstimos atrasados, os títulos atrasados e a soma das multas até a data, do leitor que deve mais para o que deve menos. Use só os métodos públicos da biblioteca.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap11/respostas</code> do repositório. A resposta do Exercício 3 está em <code>03-carrinho.mmd</code>, com a figura gerada em <code>03-carrinho.png</code>.</p>
+<h2 id="referências">Referências</h2>
+<p>BOOCH, G.; RUMBAUGH, J.; JACOBSON, I. <strong>UML</strong>: guia do usuário. 2. ed. Rio de Janeiro: Elsevier, 2006.</p>
+<p>FOWLER, M. <strong>UML essencial</strong>: um breve guia para a linguagem-padrão de modelagem de objetos. 3. ed. Porto Alegre: Bookman, 2005.</p>
+<p>FOWLER, M. <strong>Tell don’t ask</strong>. [<em>S. l.</em>], 2013. Disponível em: https://martinfowler.com/bliki/TellDontAsk.html. Acesso em: 6 dez. 2026.</p>
+<p>KAY, A. C. The early history of Smalltalk. <strong>ACM SIGPLAN Notices</strong>, New York, v. 28, n. 3, p. 69-95, mar. 1993.</p>
+<p>LARMAN, C. <strong>Utilizando UML e padrões</strong>: uma introdução à análise e ao projeto orientados a objetos e ao desenvolvimento iterativo. 3. ed. Porto Alegre: Bookman, 2007.</p>
+<p>OBJECT MANAGEMENT GROUP. <strong>Unified Modeling Language</strong>: version 2.5.1. [<em>S. l.</em>], 2017. Disponível em: https://www.omg.org/spec/UML/2.5.1. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Classes and objects</strong>. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Visibility</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.visibility.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Properties</strong>: readonly properties. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.properties.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Object inheritance</strong>. Manual do PHP. [<em>S. l.</em>], 2026d. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.inheritance.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Objects and references</strong>. Manual do PHP. [<em>S. l.</em>], 2026e. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.references.php. Acesso em: 6 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="10-php-e-postgresql-com-pdo.html"><small>← Anterior</small>Cap. 10: PHP e PostgreSQL com PDO</a><a class="proximo" href="12-classes-e-objetos.html"><small>Próximo →</small>Cap. 12: Classes e objetos</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 12: Classes e objetos · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#como-rodar-os-exemplos-deste-capítulo" id="toc-como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</a></li>
+<li><a href="#propriedades-e-métodos-em-detalhe" id="toc-propriedades-e-métodos-em-detalhe">12.1 Propriedades e métodos em detalhe</a></li>
+<li><a href="#o-construtor-e-a-promoção-de-propriedades" id="toc-o-construtor-e-a-promoção-de-propriedades">12.2 O construtor e a promoção de propriedades</a></li>
+<li><a href="#membros-estáticos-e-constantes-de-classe" id="toc-membros-estáticos-e-constantes-de-classe">12.3 Membros estáticos e constantes de classe</a></li>
+<li><a href="#objetos-imutáveis-com-readonly" id="toc-objetos-imutáveis-com-readonly">12.4 Objetos imutáveis com <code>readonly</code></a></li>
+<li><a href="#o-estilo-antigo-getters-e-setters" id="toc-o-estilo-antigo-getters-e-setters">12.5 O estilo antigo: <em>getters</em> e <em>setters</em></a></li>
+<li><a href="#visibilidade-assimétrica" id="toc-visibilidade-assimétrica">12.6 Visibilidade assimétrica</a></li>
+<li><a href="#property-hooks" id="toc-property-hooks">12.7 Property hooks</a></li>
+<li><a href="#métodos-mágicos" id="toc-métodos-mágicos">12.8 Métodos mágicos</a></li>
+<li><a href="#comparando-objetos" id="toc-comparando-objetos">12.9 Comparando objetos</a></li>
+<li><a href="#projeto-prático-as-entidades-do-blog" id="toc-projeto-prático-as-entidades-do-blog">12.10 Projeto prático: as entidades do blog</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 12</p><h1>Classes e objetos</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap12" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>conhecer em detalhe as propriedades, os métodos e o construtor de uma classe;</li>
+<li>escrever construtores curtos com a promoção de propriedades;</li>
+<li>usar propriedades e métodos estáticos, constantes de classe e construtores nomeados;</li>
+<li>criar objetos imutáveis com <code>readonly</code> e “copiá-los com mudanças” com o <code>clone</code> do PHP 8.5;</li>
+<li>reconhecer o estilo antigo, com <em>getters</em> e <em>setters</em>, e substituí-lo pelos recursos do PHP 8.4: visibilidade assimétrica e property hooks;</li>
+<li>usar os métodos mágicos mais comuns e comparar objetos;</li>
+<li>criar as entidades <code>Usuario</code> e <code>Post</code> do blog.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 1 a 11. O Capítulo 11 apresenta as ideias da orientação a objetos que este capítulo põe em prática. O último arquivo do projeto usa o banco do blog, criado no Capítulo 9.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap12</code> do repositório do livro.</p>
+<h2 id="como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</h2>
+<p>Copie a pasta <code>cap12</code> para dentro de <code>ambiente-nginx</code> e rode os exemplos no contêiner do PHP:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap12/exemplos/01-propriedades-e-metodos.php</span></code></pre></div>
+<p>Este capítulo usa vários recursos recentes do PHP. Cada um traz a versão em que apareceu, para você saber o que esperar de um servidor com uma versão mais antiga. Os exemplos foram testados no PHP 8.6.</p>
+<h2 id="propriedades-e-métodos-em-detalhe">12.1 Propriedades e métodos em detalhe</h2>
+<p>No Capítulo 11, você criou as primeiras classes. Agora, vamos olhar cada parte com mais cuidado, começando por uma classe de comentários do blog:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">C</span>omentario</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Propriedades tipadas, com valor padrão quando faz sentido</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$autor</span><span class="ot">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$texto</span><span class="ot">;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">bool</span> <span class="va">$aprovado</span> <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="ot">?</span><span class="dt">string</span> <span class="va">$resposta</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span> <span class="co">// ? permite null: ainda não respondido</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="ot">?</span><span class="bu">DateTimeImmutable</span> <span class="va">$respondidoEm</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$autor</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$texto</span>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;autor <span class="op">=</span> <span class="va">$autor</span><span class="ot">;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;texto <span class="op">=</span> <span class="va">$texto</span><span class="ot">;</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> aprovar()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;aprovado <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Um método pode chamar outro do mesmo objeto com $this-&gt;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> responder(<span class="dt">string</span> <span class="va">$resposta</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;aprovar()<span class="ot">;</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;resposta <span class="op">=</span> <span class="va">$resposta</span><span class="ot">;</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;respondidoEm <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-06 15:30&#39;</span>)<span class="ot">;</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> resumo()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        <span class="va">$situacao</span> <span class="op">=</span> <span class="va">$this</span>-&gt;aprovado <span class="ot">?</span> <span class="st">&#39;aprovado&#39;</span> <span class="ot">:</span> <span class="st">&#39;aguardando&#39;</span><span class="ot">;</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&quot;</span>{<span class="va">$this</span>-&gt;autor}<span class="st">: </span><span class="sc">\&quot;</span>{<span class="va">$this</span>-&gt;texto}<span class="sc">\&quot;</span><span class="st"> (</span>{<span class="va">$situacao</span>}<span class="st">)&quot;</span><span class="ot">;</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="va">$comentario</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>omentario(<span class="st">&#39;Rita&#39;</span><span class="ot">,</span> <span class="st">&#39;Ótimo post!&#39;</span>)<span class="ot">;</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$comentario</span>-&gt;resumo() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="va">$comentario</span>-&gt;responder(<span class="st">&#39;Obrigado, Rita!&#39;</span>)<span class="ot">;</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$comentario</span>-&gt;resumo() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="co">// Operador nullsafe (PHP 8.0): se $respondidoEm for null, para ali e devolve null,</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="co">// em vez de dar erro ao chamar format() em nada</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Respondido em: &#39;</span> <span class="op">.</span> <span class="va">$comentario</span>-&gt;respondidoEm<span class="ot">?</span>-&gt;format(<span class="st">&#39;d/m/Y H:i&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="va">$outro</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>omentario(<span class="st">&#39;Caio&#39;</span><span class="ot">,</span> <span class="st">&#39;Tenho uma dúvida.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$outro</span>-&gt;respondidoEm<span class="ot">?</span>-&gt;format(<span class="st">&#39;d/m/Y H:i&#39;</span>))<span class="ot">;</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="co">// new sem parênteses em volta (PHP 8.4): cria e já chama um método</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="kw">new</span> <span class="cn">C</span>omentario(<span class="st">&#39;Lia&#39;</span><span class="ot">,</span> <span class="st">&#39;Muito bom.&#39;</span>)-&gt;resumo() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a><span class="co">// Ler uma propriedade tipada antes de ela receber valor é um erro</span></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">R</span>ascunho</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$titulo</span><span class="ot">;</span></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> (<span class="kw">new</span> <span class="cn">R</span>ascunho())-&gt;titulo<span class="ot">;</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="bu">Error</span> <span class="va">$erro</span>) {</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&#39;Erro: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Rita: &quot;Ótimo post!&quot; (aguardando)
+Rita: &quot;Ótimo post!&quot; (aprovado)
+Respondido em: 06/12/2026 15:30
+NULL
+Lia: &quot;Muito bom.&quot; (aguardando)
+Erro: Typed property Rascunho::$titulo must not be accessed before initialization</code></pre>
+<p>Alguns detalhes que este exemplo mostra:</p>
+<ul>
+<li><strong>Propriedades tipadas</strong> só aceitam valores do tipo declarado (PHP GROUP, 2026g). O <code>?</code> antes do tipo, como em <code>?string</code>, permite também <code>null</code>.</li>
+<li>Uma propriedade tipada <strong>sem valor padrão</strong> começa “não inicializada”. Lê-la antes de receber um valor gera um erro, como na classe <code>Rascunho</code>. Por isso, toda propriedade precisa ganhar um valor no construtor ou ter um valor padrão.</li>
+<li>Dentro de um método, <code>$this-&gt;</code> acessa as propriedades e os outros métodos do mesmo objeto, como <code>responder()</code>, que chama <code>aprovar()</code>.</li>
+<li>O <strong>operador nullsafe</strong> <code>?-&gt;</code> (PHP 8.0) para a cadeia quando encontra <code>null</code> e devolve <code>null</code>, sem erro. Sem ele, seria preciso um <code>if</code> para conferir se <code>$respondidoEm</code> existe antes de chamar <code>format()</code>.</li>
+<li>Desde o PHP 8.4, é possível criar um objeto e já chamar um método dele sem parênteses em volta do <code>new</code>: <code>new Comentario(...)-&gt;resumo()</code>. Antes, era preciso escrever <code>(new Comentario(...))-&gt;resumo()</code> (PHP GROUP, 2026a).</li>
+</ul>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> em versões antigas do PHP, atribuir um valor a uma propriedade que não foi declarada, como <code>$comentario-&gt;nota = 5</code>, criava a propriedade na hora, sem aviso. Um erro de digitação virava uma propriedade nova, como os arrays do Capítulo 11. Desde o PHP 8.2, essas <strong>propriedades dinâmicas</strong> geram um aviso de obsolescência, e a tendência é que virem erro em uma versão futura. Declare sempre as propriedades na classe.</p>
+</aside>
+<h2 id="o-construtor-e-a-promoção-de-propriedades">12.2 O construtor e a promoção de propriedades</h2>
+<p>O construtor, <code>__construct()</code>, prepara o objeto (PHP GROUP, 2026f): recebe os valores iniciais, confere se fazem sentido e preenche as propriedades. Na forma tradicional, cada propriedade aparece três vezes: na declaração, no parâmetro e na atribuição. A <strong>promoção de propriedades</strong>, do PHP 8.0, reduz isso a uma vez só, como compara a Figura 12.1.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap12/promocao.png" alt="Figura 12.1 – O mesmo construtor, sem e com promoção de propriedades" />
+<figcaption aria-hidden="true">Figura 12.1 – O mesmo construtor, sem e com promoção de propriedades</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Quando um parâmetro do construtor tem visibilidade (<code>public</code>, <code>private</code>, <code>protected</code>) ou <code>readonly</code>, o PHP declara a propriedade e guarda o valor nela automaticamente:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Sem promoção: cada propriedade aparece três vezes</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">C</span>ategoriaLonga</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">;</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$slug</span><span class="ot">;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> <span class="va">$ordem</span><span class="ot">;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$slug</span><span class="ot">,</span> <span class="dt">int</span> <span class="va">$ordem</span> <span class="op">=</span> <span class="dv">0</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;nome <span class="op">=</span> <span class="va">$nome</span><span class="ot">;</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;slug <span class="op">=</span> <span class="va">$slug</span><span class="ot">;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;ordem <span class="op">=</span> <span class="va">$ordem</span><span class="ot">;</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="co">// Com promoção (PHP 8.0): o parâmetro com visibilidade já é a propriedade</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">C</span>ategoria</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">string</span> <span class="va">$slug</span><span class="ot">,</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">int</span> <span class="va">$ordem</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">,</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>        <span class="co">// new como valor padrão (PHP 8.1): cada objeto ganha a sua própria data</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">DateTimeImmutable</span> <span class="va">$criadaEm</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-06 10:00&#39;</span>)<span class="ot">,</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="va">$longa</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>ategoriaLonga(<span class="st">&#39;PHP&#39;</span><span class="ot">,</span> <span class="st">&#39;php&#39;</span><span class="ot">,</span> <span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="va">$curta</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>ategoria(<span class="st">&#39;PHP&#39;</span><span class="ot">,</span> <span class="st">&#39;php&#39;</span><span class="ot">,</span> <span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$longa</span>-&gt;nome}<span class="st"> / </span>{<span class="va">$curta</span>-&gt;nome}<span class="st"> / criada em </span>{<span class="va">$curta</span>-&gt;criadaEm-&gt;format(<span class="st">&#39;d/m/Y&#39;</span>)}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="co">// Argumentos nomeados (PHP 8.0): a ordem não importa, e dá para pular os opcionais</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="va">$docker</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>ategoria(slug<span class="ot">:</span> <span class="st">&#39;docker&#39;</span><span class="ot">,</span> nome<span class="ot">:</span> <span class="st">&#39;Docker&#39;</span>)<span class="ot">;</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$docker</span>-&gt;nome}<span class="st"> (ordem </span>{<span class="va">$docker</span>-&gt;ordem}<span class="st">)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a><span class="co">// Promoção e propriedades comuns podem conviver; o corpo do construtor pode validar</span></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">T</span>ag</span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$slug</span><span class="ot">;</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span></span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">trim</span>(<span class="va">$nome</span>) <span class="op">===</span> <span class="st">&#39;&#39;</span>) {</span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;A tag precisa de um nome.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;slug <span class="op">=</span> <span class="fu">strtolower</span>(<span class="fu">str_replace</span>(<span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="st">&#39;-&#39;</span><span class="ot">,</span> <span class="fu">trim</span>(<span class="va">$nome</span>)))<span class="ot">;</span></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a><span class="va">$tag</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">T</span>ag(<span class="st">&#39;PHP 8.6&#39;</span>)<span class="ot">;</span></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Tag </span>{<span class="va">$tag</span>-&gt;nome}<span class="st"> → </span>{<span class="va">$tag</span>-&gt;slug}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>PHP / PHP / criada em 06/12/2026
+Docker (ordem 0)
+Tag PHP 8.6 → php-8.6</code></pre>
+<p>O exemplo combina a promoção com outros recursos:</p>
+<ul>
+<li><strong>Argumentos nomeados</strong> (PHP 8.0), que você conheceu no Capítulo 6, deixam claro o que é cada valor e permitem pular os parâmetros opcionais. Em construtores com muitos parâmetros, eles fazem muita diferença na leitura.</li>
+<li>Desde o PHP 8.1, um parâmetro pode ter um objeto como <strong>valor padrão</strong>, criado com <code>new</code>, como <code>new DateTimeImmutable(...)</code>. Cada objeto criado ganha a sua própria instância.</li>
+<li>Parâmetros promovidos e comuns convivem no mesmo construtor, e o corpo do construtor continua disponível para validar e calcular, como na classe <code>Tag</code>.</li>
+</ul>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> use a promoção sempre que a propriedade só recebe o valor do parâmetro. Quando a propriedade é calculada, como o slug da tag, declare-a do jeito tradicional e calcule no corpo do construtor.</p>
+</aside>
+<h2 id="membros-estáticos-e-constantes-de-classe">12.3 Membros estáticos e constantes de classe</h2>
+<p>Até aqui, toda propriedade pertencia a um objeto: cada livro tem o seu título. Às vezes, porém, um dado ou uma ação pertencem à <strong>classe</strong>, e não a um objeto específico. Para isso existem os membros <strong>estáticos</strong>, declarados com <code>static</code>, e as <strong>constantes de classe</strong>, declaradas com <code>const</code> (PHP GROUP, 2026c).</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">S</span>enha</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Constante de classe com tipo (PHP 8.3)</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="dt">int</span> <span class="cn">TAMANHO_MINIMO</span> <span class="op">=</span> <span class="dv">8</span><span class="ot">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Propriedade estática: pertence à classe, compartilhada por todos os objetos</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="dt">int</span> <span class="va">$geradas</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">string</span> <span class="va">$hash</span><span class="ot">,</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Construtor nomeado: um método estático que cria o objeto</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">function</span> aPartirDoTexto(<span class="dt">string</span> <span class="va">$texto</span>)<span class="ot">:</span> <span class="kw">self</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">mb_strlen</span>(<span class="va">$texto</span>) <span class="op">&lt;</span> <span class="kw">self</span>::<span class="cn">TAMANHO_MINIMO</span>) {</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>                <span class="st">&#39;A senha precisa de pelo menos &#39;</span> <span class="op">.</span> <span class="kw">self</span>::<span class="cn">TAMANHO_MINIMO</span> <span class="op">.</span> <span class="st">&#39; caracteres.&#39;</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>            )<span class="ot">;</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>        <span class="kw">self</span>::<span class="va">$geradas</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="kw">self</span>(<span class="fu">password_hash</span>(<span class="va">$texto</span><span class="ot">,</span> <span class="cn">PASSWORD_DEFAULT</span>))<span class="ot">;</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Outro construtor nomeado: quando o hash já veio do banco</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">function</span> aPartirDoHash(<span class="dt">string</span> <span class="va">$hash</span>)<span class="ot">:</span> <span class="kw">self</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="kw">self</span>(<span class="va">$hash</span>)<span class="ot">;</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">function</span> quantasForamGeradas()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">self</span>::<span class="va">$geradas</span><span class="ot">;</span></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> confere(<span class="dt">string</span> <span class="va">$texto</span>)<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">password_verify</span>(<span class="va">$texto</span><span class="ot">,</span> <span class="va">$this</span>-&gt;<span class="fu">hash</span>)<span class="ot">;</span></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Mínimo: &#39;</span> <span class="op">.</span> <span class="cn">S</span>enha::<span class="cn">TAMANHO_MINIMO</span> <span class="op">.</span> <span class="st">&quot; caracteres</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a><span class="va">$senha</span> <span class="op">=</span> <span class="cn">S</span>enha::aPartirDoTexto(<span class="st">&#39;segredo123&#39;</span>)<span class="ot">;</span></span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$senha</span>-&gt;confere(<span class="st">&#39;segredo123&#39;</span>)<span class="ot">,</span> <span class="va">$senha</span>-&gt;confere(<span class="st">&#39;errada&#39;</span>))<span class="ot">;</span></span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a><span class="va">$doBanco</span> <span class="op">=</span> <span class="cn">S</span>enha::aPartirDoHash(<span class="va">$senha</span>-&gt;<span class="fu">hash</span>)<span class="ot">;</span></span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$doBanco</span>-&gt;confere(<span class="st">&#39;segredo123&#39;</span>))<span class="ot">;</span></span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>    <span class="cn">S</span>enha::aPartirDoTexto(<span class="st">&#39;123&#39;</span>)<span class="ot">;</span></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="bu">InvalidArgumentException</span> <span class="va">$erro</span>) {</span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Senhas geradas: &#39;</span> <span class="op">.</span> <span class="cn">S</span>enha::quantasForamGeradas() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a><span class="co">// O construtor é privado: só os métodos da classe podem usar new Senha(...)</span></span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a>    <span class="va">$invalida</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">S</span>enha(<span class="st">&#39;qualquer coisa&#39;</span>)<span class="ot">;</span></span>
+<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="bu">Error</span> <span class="va">$erro</span>) {</span>
+<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&#39;Erro: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Mínimo: 8 caracteres
+bool(true)
+bool(false)
+bool(true)
+A senha precisa de pelo menos 8 caracteres.
+Senhas geradas: 1
+Erro: Call to private Senha::__construct() from global scope</code></pre>
+<p>A Figura 12.2 mostra a diferença: a constante e a propriedade estática <code>$geradas</code> existem uma vez só, na classe, enquanto cada objeto tem o seu próprio <code>hash</code>.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap12/estatico.png" alt="Figura 12.2 – Membros da classe e membros de cada objeto" />
+<figcaption aria-hidden="true">Figura 12.2 – Membros da classe e membros de cada objeto</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<ul>
+<li>Dentro da classe, os membros estáticos e as constantes são acessados com <code>self::</code>, como em <code>self::TAMANHO_MINIMO</code>. De fora, com o nome da classe: <code>Senha::TAMANHO_MINIMO</code>.</li>
+<li>Um método estático não tem <code>$this</code>, porque não roda “em” um objeto. Ele é chamado direto na classe: <code>Senha::aPartirDoTexto(...)</code>.</li>
+<li>Desde o PHP 8.3, as constantes de classe podem ter tipo, como em <code>public const int TAMANHO_MINIMO = 8</code>.</li>
+</ul>
+<p>O uso mais valioso dos métodos estáticos é o <strong>construtor nomeado</strong>: um método que cria o objeto e tem um nome que explica como. <code>Senha::aPartirDoTexto()</code> gera o hash; <code>Senha::aPartirDoHash()</code> aproveita um hash que veio do banco. Com o construtor <code>private</code>, essas são as únicas portas de entrada, e ninguém consegue criar uma <code>Senha</code> com um texto que não é um hash.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> propriedades estáticas que mudam, como <code>$geradas</code>, são variáveis globais disfarçadas: qualquer parte do programa enxerga e altera o mesmo valor, o que dificulta entender e testar o código. Use-as com moderação. Constantes e construtores nomeados, por outro lado, são sempre bem-vindos.</p>
+</aside>
+<h2 id="objetos-imutáveis-com-readonly">12.4 Objetos imutáveis com <code>readonly</code></h2>
+<p>Uma propriedade <code>readonly</code> (PHP 8.1) recebe valor uma única vez, dentro da classe. Depois disso, não muda mais. Quando <strong>todas</strong> as propriedades de um objeto são <code>readonly</code>, ele é <strong>imutável</strong>: uma vez criado, nunca muda. Desde o PHP 8.2, basta marcar a classe inteira como <code>readonly</code>.</p>
+<p>Objetos imutáveis são ótimos para representar <strong>valores</strong>: um período, uma quantia em dinheiro, um e-mail. Você pode passá-los para qualquer função sem medo de que sejam alterados no caminho, o problema que o Capítulo 11 mostrou com objetos compartilhados.</p>
+<p>Mas como “mudar” um objeto imutável? Criando outro, com a diferença. É o que fazem os métodos conhecidos como <em>withers</em>, como <code>comFim()</code> no exemplo:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co">// readonly class (PHP 8.2): todas as propriedades são readonly</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">final</span> <span class="dt">readonly</span> <span class="kw">class</span> <span class="cn">P</span>eriodo</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">DateTimeImmutable</span> <span class="va">$inicio</span><span class="ot">,</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">DateTimeImmutable</span> <span class="va">$fim</span><span class="ot">,</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$fim</span> <span class="op">&lt;</span> <span class="va">$inicio</span>) {</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;O fim não pode ser antes do início.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> dias()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;inicio-&gt;diff(<span class="va">$this</span>-&gt;fim)-&gt;days<span class="ot">;</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="co">// &quot;with-er&quot;: devolve um NOVO período, com o fim trocado (clone with, PHP 8.5)</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> comFim(<span class="bu">DateTimeImmutable</span> <span class="va">$fim</span>)<span class="ot">:</span> <span class="kw">self</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">clone</span>(<span class="va">$this</span><span class="ot">,</span> [<span class="st">&#39;fim&#39;</span> =&gt; <span class="va">$fim</span>])<span class="ot">;</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="va">$novembro</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">P</span>eriodo(<span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-11-01&#39;</span>)<span class="ot">,</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-11-30&#39;</span>))<span class="ot">;</span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a><span class="va">$quinzena</span> <span class="op">=</span> <span class="va">$novembro</span>-&gt;comFim(<span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-11-15&#39;</span>))<span class="ot">;</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Novembro: </span>{<span class="va">$novembro</span>-&gt;dias()}<span class="st"> dias</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Quinzena: </span>{<span class="va">$quinzena</span>-&gt;dias()}<span class="st"> dias</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>    <span class="va">$novembro</span>-&gt;fim <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-31&#39;</span>)<span class="ot">;</span></span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="bu">Error</span> <span class="va">$erro</span>) {</span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&#39;Erro: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a><span class="co">// Propriedade readonly com valor padrão (PHP 8.6)</span></span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a><span class="kw">final</span> <span class="dt">readonly</span> <span class="kw">class</span> <span class="cn">C</span>onfiguracaoDoBlog</span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> <span class="va">$postsPorPagina</span> <span class="op">=</span> <span class="dv">10</span><span class="ot">;</span></span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span></span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a><span class="va">$config</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>onfiguracaoDoBlog(<span class="st">&#39;Blog do Paulo&#39;</span>)<span class="ot">;</span></span>
+<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$config</span>-&gt;nome}<span class="st">: </span>{<span class="va">$config</span>-&gt;postsPorPagina}<span class="st"> posts por página</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Novembro: 29 dias
+Quinzena: 14 dias
+Erro: Cannot modify readonly property Periodo::$fim
+Blog do Paulo: 10 posts por página</code></pre>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.5:</strong> o <code>clone</code> aceita um array com as propriedades que devem mudar na cópia: <code>clone($this, ['fim' =&gt; $fim])</code>. Antes, um <em>wither</em> em uma classe <code>readonly</code> precisava chamar o construtor de novo, repetindo todas as outras propriedades (PHP GROUP, 2025).</p>
+</aside>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.6:</strong> propriedades <code>readonly</code> podem ter valor padrão, como <code>public int $postsPorPagina = 10</code> na classe <code>ConfiguracaoDoBlog</code>. O valor fica fixo: nem o construtor pode trocá-lo (PHP GROUP, 2026h).</p>
+</aside>
+<p>Objetos imutáveis que representam valores são chamados de <strong>objetos de valor</strong> (<em>value objects</em>), uma ideia que vem do <em>Domain-Driven Design</em> (EVANS, 2016). Dois objetos de valor com os mesmos dados são, para todos os efeitos, iguais, como duas notas de dez reais. Eles voltam no Capítulo 17, com o <code>Slug</code> e o <code>Email</code> do blog.</p>
+<h2 id="o-estilo-antigo-getters-e-setters">12.5 O estilo antigo: <em>getters</em> e <em>setters</em></h2>
+<p>Antes de ver os recursos mais novos, vale conhecer um estilo que você vai encontrar em muito código PHP, em tutoriais e em outras linguagens, como Java. Nele, todas as propriedades são privadas, e cada uma ganha um método para ler, o <em>getter</em> (<code>getNome()</code>), e um para alterar, o <em>setter</em> (<code>setNome()</code>):</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co">// O estilo &quot;Java&quot;: propriedades privadas, e um get e um set para cada uma.</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Você vai encontrar muito código assim, e é bom saber ler.</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">U</span>suarioAntigo</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">string</span> <span class="va">$email</span><span class="ot">;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$email</span>)</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;setNome(<span class="va">$nome</span>)<span class="ot">;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;setEmail(<span class="va">$email</span>)<span class="ot">;</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> getNome()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;nome<span class="ot">;</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> setNome(<span class="dt">string</span> <span class="va">$nome</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;nome <span class="op">=</span> <span class="fu">trim</span>(<span class="va">$nome</span>)<span class="ot">;</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> getEmail()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;email<span class="ot">;</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> setEmail(<span class="dt">string</span> <span class="va">$email</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">filter_var</span>(<span class="va">$email</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_EMAIL</span>) <span class="op">===</span> <span class="kw">false</span>) {</span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&quot;E-mail inválido: </span><span class="va">$email</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;email <span class="op">=</span> <span class="fu">strtolower</span>(<span class="va">$email</span>)<span class="ot">;</span></span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a><span class="va">$usuario</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">U</span>suarioAntigo(<span class="st">&#39;  Maria Silva &#39;</span><span class="ot">,</span> <span class="st">&#39;MARIA@exemplo.com&#39;</span>)<span class="ot">;</span></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$usuario</span>-&gt;getNome() <span class="op">.</span> <span class="st">&#39; &lt;&#39;</span> <span class="op">.</span> <span class="va">$usuario</span>-&gt;getEmail() <span class="op">.</span> <span class="st">&quot;&gt;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a><span class="va">$usuario</span>-&gt;setEmail(<span class="st">&#39;maria.silva@exemplo.com&#39;</span>)<span class="ot">;</span></span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$usuario</span>-&gt;getNome() <span class="op">.</span> <span class="st">&#39; &lt;&#39;</span> <span class="op">.</span> <span class="va">$usuario</span>-&gt;getEmail() <span class="op">.</span> <span class="st">&quot;&gt;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a><span class="co">// 30 linhas para duas propriedades. Nas próximas seções, o PHP 8.4</span></span>
+<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a><span class="co">// faz o mesmo com bem menos código (veja 07-property-hooks.php).</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Maria Silva &lt;maria@exemplo.com&gt;
+Maria Silva &lt;maria.silva@exemplo.com&gt;</code></pre>
+<p>O estilo tem um motivo: o <em>setter</em> é o lugar da validação, e o <em>getter</em> permite mudar a forma de guardar o dado sem mudar quem o lê. Mas o custo é alto. São cerca de 30 linhas para duas propriedades, e a maioria dos <em>getters</em> só devolve o valor. Pior: quando todo dado tem um <em>setter</em> público, o encapsulamento do Capítulo 11 fica só na aparência, porque qualquer código continua podendo mudar qualquer coisa, só que com uma chamada de método.</p>
+<p>Até o PHP 8.3, não havia alternativa melhor. O PHP 8.4 trouxe duas, que você vai ver nas próximas seções.</p>
+<h2 id="visibilidade-assimétrica">12.6 Visibilidade assimétrica</h2>
+<p>E se uma propriedade pudesse ser <strong>lida</strong> de qualquer lugar, mas <strong>alterada</strong> só dentro da classe? É exatamente o que a <strong>visibilidade assimétrica</strong>, do PHP 8.4, permite (PHP GROUP, 2026b). Escreve-se a visibilidade de leitura e, em seguida, a de escrita, com <code>(set)</code>:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">P</span>edido</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Leitura pública, escrita só dentro da classe (PHP 8.4)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">string</span> <span class="va">$status</span> <span class="op">=</span> <span class="st">&#39;aberto&#39;</span><span class="ot">;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">int</span> <span class="va">$totalEmCentavos</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">/** </span><span class="an">@var</span><span class="co"> </span><span class="do">list</span><span class="kw">&lt;string&gt;</span><span class="co"> */</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">array</span> <span class="va">$itens</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Também vale para propriedades estáticas (PHP 8.5)</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="kw">static</span> <span class="dt">int</span> <span class="va">$criados</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>        <span class="co">// E para propriedades promovidas</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">string</span> <span class="va">$cliente</span><span class="ot">,</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">self</span>::<span class="va">$criados</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> adicionar(<span class="dt">string</span> <span class="va">$item</span><span class="ot">,</span> <span class="dt">int</span> <span class="va">$precoEmCentavos</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$this</span>-&gt;status <span class="op">!==</span> <span class="st">&#39;aberto&#39;</span>) {</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&#39;O pedido já foi fechado.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;itens[] <span class="op">=</span> <span class="va">$item</span><span class="ot">;</span></span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;totalEmCentavos <span class="op">+=</span> <span class="va">$precoEmCentavos</span><span class="ot">;</span></span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> fechar()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;status <span class="op">=</span> <span class="st">&#39;fechado&#39;</span><span class="ot">;</span></span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a><span class="va">$pedido</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">P</span>edido(<span class="st">&#39;Ana&#39;</span>)<span class="ot">;</span></span>
+<span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a><span class="va">$pedido</span>-&gt;adicionar(<span class="st">&#39;Livro de PHP&#39;</span><span class="ot">,</span> <span class="dv">89_90</span>)<span class="ot">;</span></span>
+<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a><span class="va">$pedido</span>-&gt;adicionar(<span class="st">&#39;Caneca&#39;</span><span class="ot">,</span> <span class="dv">35_00</span>)<span class="ot">;</span></span>
+<span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a><span class="va">$pedido</span>-&gt;fechar()<span class="ot">;</span></span>
+<span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-45"><a href="#cb12-45" aria-hidden="true" tabindex="-1"></a><span class="co">// Ler, de fora, é permitido: sem nenhum get</span></span>
+<span id="cb12-46"><a href="#cb12-46" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$pedido</span>-&gt;cliente}<span class="st">: &quot;</span> <span class="op">.</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="va">$pedido</span>-&gt;itens) <span class="op">.</span> <span class="st">&quot; | </span>{<span class="va">$pedido</span>-&gt;totalEmCentavos}<span class="st"> centavos | </span>{<span class="va">$pedido</span>-&gt;status}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb12-47"><a href="#cb12-47" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Pedidos criados: &#39;</span> <span class="op">.</span> <span class="cn">P</span>edido::<span class="va">$criados</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb12-48"><a href="#cb12-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-49"><a href="#cb12-49" aria-hidden="true" tabindex="-1"></a><span class="co">// Escrever, de fora, não</span></span>
+<span id="cb12-50"><a href="#cb12-50" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> ([<span class="kw">fn</span> () =&gt; <span class="va">$pedido</span>-&gt;status <span class="op">=</span> <span class="st">&#39;aberto&#39;</span><span class="ot">,</span> <span class="kw">fn</span> () =&gt; <span class="va">$pedido</span>-&gt;itens[] <span class="op">=</span> <span class="st">&#39;Brinde&#39;</span><span class="ot">,</span> <span class="kw">fn</span> () =&gt; <span class="cn">P</span>edido::<span class="va">$criados</span> <span class="op">=</span> <span class="dv">0</span>] <span class="kw">as</span> <span class="va">$tentativa</span>) {</span>
+<span id="cb12-51"><a href="#cb12-51" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> {</span>
+<span id="cb12-52"><a href="#cb12-52" aria-hidden="true" tabindex="-1"></a>        <span class="va">$tentativa</span>()<span class="ot">;</span></span>
+<span id="cb12-53"><a href="#cb12-53" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">catch</span> (<span class="bu">Error</span> <span class="va">$erro</span>) {</span>
+<span id="cb12-54"><a href="#cb12-54" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&#39;Erro: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb12-55"><a href="#cb12-55" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb12-56"><a href="#cb12-56" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Ana: Livro de PHP, Caneca | 12490 centavos | fechado
+Pedidos criados: 1
+Erro: Cannot modify private(set) property Pedido::$status from global scope
+Erro: Cannot indirectly modify private(set) property Pedido::$itens from global scope
+Erro: Cannot modify private(set) property Pedido::$criados from global scope</code></pre>
+<p><code>public private(set)</code> substitui o par “propriedade privada mais <em>getter</em>”: a leitura é direta, <code>$pedido-&gt;status</code>, e a escrita só acontece pelos métodos <code>adicionar()</code> e <code>fechar()</code>, que garantem as regras. Repare que nem o <code>$pedido-&gt;itens[] = 'Brinde'</code> passa: acrescentar um item a um array também é uma escrita.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.5:</strong> a visibilidade assimétrica passou a valer também para propriedades estáticas, como <code>public private(set) static int $criados</code>. No PHP 8.4, ela funcionava só nas propriedades de objeto.</p>
+</aside>
+<p>A Figura 12.3 reúne as opções de visibilidade que você conhece até agora e o uso típico de cada uma.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap12/visibilidade.png" alt="Figura 12.3 – Quem pode ler e escrever cada tipo de propriedade" />
+<figcaption aria-hidden="true">Figura 12.3 – Quem pode ler e escrever cada tipo de propriedade</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>A diferença entre <code>readonly</code> e <code>private(set)</code> é que a propriedade <code>readonly</code> nunca mais muda, nem por dentro, enquanto a <code>private(set)</code> muda quantas vezes a classe quiser.</p>
+<h2 id="property-hooks">12.7 Property hooks</h2>
+<p>A visibilidade assimétrica elimina os <em>getters</em>. Os <strong>property hooks</strong>, também do PHP 8.4, eliminam os <em>setters</em>: eles permitem associar código à leitura (<code>get</code>) e à escrita (<code>set</code>) de uma propriedade (PHP GROUP, 2026d). Quem usa a classe continua lendo e escrevendo a propriedade normalmente, mas, por trás, o seu código roda:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">U</span>suario</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Hook set: roda a cada escrita, inclusive no construtor (PHP 8.4)</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$nome</span> {</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>        set(<span class="dt">string</span> <span class="va">$valor</span>) {</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>            <span class="va">$valor</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="va">$valor</span>)<span class="ot">;</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> (<span class="va">$valor</span> <span class="op">===</span> <span class="st">&#39;&#39;</span>) {</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>                <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;O nome não pode ficar em branco.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;nome <span class="op">=</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$email</span> {</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>        set(<span class="dt">string</span> <span class="va">$valor</span>) {</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> (<span class="fu">filter_var</span>(<span class="va">$valor</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_EMAIL</span>) <span class="op">===</span> <span class="kw">false</span>) {</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>                <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&quot;E-mail inválido: </span><span class="va">$valor</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;email <span class="op">=</span> <span class="fu">mb_strtolower</span>(<span class="va">$valor</span>)<span class="ot">;</span></span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-29"><a href="#cb14-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-30"><a href="#cb14-30" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Propriedade virtual: só tem get, e é calculada a cada leitura</span></span>
+<span id="cb14-31"><a href="#cb14-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$primeiroNome</span> {</span>
+<span id="cb14-32"><a href="#cb14-32" aria-hidden="true" tabindex="-1"></a>        get =&gt; <span class="fu">explode</span>(<span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="va">$this</span>-&gt;nome)[<span class="dv">0</span>]<span class="ot">;</span></span>
+<span id="cb14-33"><a href="#cb14-33" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-34"><a href="#cb14-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-35"><a href="#cb14-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$email</span>)</span>
+<span id="cb14-36"><a href="#cb14-36" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb14-37"><a href="#cb14-37" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;nome <span class="op">=</span> <span class="va">$nome</span><span class="ot">;</span></span>
+<span id="cb14-38"><a href="#cb14-38" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;email <span class="op">=</span> <span class="va">$email</span><span class="ot">;</span></span>
+<span id="cb14-39"><a href="#cb14-39" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-40"><a href="#cb14-40" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-41"><a href="#cb14-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-42"><a href="#cb14-42" aria-hidden="true" tabindex="-1"></a><span class="va">$usuario</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">U</span>suario(<span class="st">&#39;  Maria Silva &#39;</span><span class="ot">,</span> <span class="st">&#39;MARIA@exemplo.com&#39;</span>)<span class="ot">;</span></span>
+<span id="cb14-43"><a href="#cb14-43" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;[</span>{<span class="va">$usuario</span>-&gt;nome}<span class="st">] &lt;</span>{<span class="va">$usuario</span>-&gt;email}<span class="st">&gt; primeiro nome: </span>{<span class="va">$usuario</span>-&gt;primeiroNome}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb14-44"><a href="#cb14-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-45"><a href="#cb14-45" aria-hidden="true" tabindex="-1"></a><span class="co">// A validação continua valendo depois da criação</span></span>
+<span id="cb14-46"><a href="#cb14-46" aria-hidden="true" tabindex="-1"></a><span class="va">$usuario</span>-&gt;email <span class="op">=</span> <span class="st">&#39;Maria.Silva@Exemplo.com&#39;</span><span class="ot">;</span></span>
+<span id="cb14-47"><a href="#cb14-47" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Novo e-mail: </span>{<span class="va">$usuario</span>-&gt;email}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb14-48"><a href="#cb14-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-49"><a href="#cb14-49" aria-hidden="true" tabindex="-1"></a><span class="va">$tentativas</span> <span class="op">=</span> [</span>
+<span id="cb14-50"><a href="#cb14-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fn</span> () =&gt; <span class="va">$usuario</span>-&gt;email <span class="op">=</span> <span class="st">&#39;isso não é um e-mail&#39;</span><span class="ot">,</span></span>
+<span id="cb14-51"><a href="#cb14-51" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fn</span> () =&gt; <span class="va">$usuario</span>-&gt;nome <span class="op">=</span> <span class="st">&#39;   &#39;</span><span class="ot">,</span></span>
+<span id="cb14-52"><a href="#cb14-52" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fn</span> () =&gt; <span class="va">$usuario</span>-&gt;primeiroNome <span class="op">=</span> <span class="st">&#39;Joana&#39;</span><span class="ot">,</span></span>
+<span id="cb14-53"><a href="#cb14-53" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb14-54"><a href="#cb14-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-55"><a href="#cb14-55" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$tentativas</span> <span class="kw">as</span> <span class="va">$tentativa</span>) {</span>
+<span id="cb14-56"><a href="#cb14-56" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> {</span>
+<span id="cb14-57"><a href="#cb14-57" aria-hidden="true" tabindex="-1"></a>        <span class="va">$tentativa</span>()<span class="ot">;</span></span>
+<span id="cb14-58"><a href="#cb14-58" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">catch</span> (<span class="bu">InvalidArgumentException</span> <span class="op">|</span> <span class="bu">Error</span> <span class="va">$erro</span>) {</span>
+<span id="cb14-59"><a href="#cb14-59" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="va">$erro</span>::<span class="kw">class</span> <span class="op">.</span> <span class="st">&#39;: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb14-60"><a href="#cb14-60" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-61"><a href="#cb14-61" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>[Maria Silva] &lt;maria@exemplo.com&gt; primeiro nome: Maria
+Novo e-mail: maria.silva@exemplo.com
+InvalidArgumentException: E-mail inválido: isso não é um e-mail
+InvalidArgumentException: O nome não pode ficar em branco.
+Error: Cannot write to get-only virtual property Usuario::$primeiroNome</code></pre>
+<p>O hook <code>set</code> de <code>$email</code> roda <strong>em toda escrita</strong>: no construtor, na alteração feita depois e em qualquer outro lugar. Dentro dele, <code>$this-&gt;email = ...</code> grava o valor de fato. A Figura 12.4 acompanha duas escritas: uma válida, que é normalizada e gravada, e uma inválida, que é recusada e deixa o valor anterior intacto.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap12/hook-set.png" alt="Figura 12.4 – O que acontece em uma escrita com hook set" />
+<figcaption aria-hidden="true">Figura 12.4 – O que acontece em uma escrita com hook set</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;Seu código&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;hook set de $email&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;valor guardado&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;$usuario-&gt;email = &#x27; MARIA@Exemplo.com &#x27;&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 1, &quot;para&quot;: 1, &quot;texto&quot;: &quot;trim() e mb_strtolower()&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 1, &quot;para&quot;: 1, &quot;texto&quot;: &quot;filter_var(): é um e-mail válido?&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;$this-&gt;email = &#x27;maria@exemplo.com&#x27;&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;$usuario-&gt;email = &#x27;isso não é e-mail&#x27;&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;InvalidArgumentException&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 2, &quot;para&quot;: 2, &quot;texto&quot;: &quot;continua &#x27;maria@exemplo.com&#x27;&quot;, &quot;bloco&quot;: null}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Já <code>$primeiroNome</code> é uma <strong>propriedade virtual</strong>: ela só tem o hook <code>get</code>, não guarda nada e é calculada a cada leitura, a partir do nome. Para quem usa o objeto, ela parece uma propriedade comum. Como não há onde guardar um valor, tentar escrever nela gera um erro.</p>
+<p>Compare com a classe <code>UsuarioAntigo</code> da seção 12.5: o mesmo comportamento, com menos código, e quem usa a classe escreve <code>$usuario-&gt;email</code>, e não <code>$usuario-&gt;getEmail()</code>.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> use hooks <code>set</code> para validar e normalizar dados que podem ser alterados livremente, como um e-mail. Quando a mudança é uma <strong>ação</strong> com regras, como publicar um post, prefira um método com nome de ação (<code>publicar()</code>) e <code>private(set)</code> na propriedade. E mantenha os hooks curtos: se um hook passa de algumas linhas, ele provavelmente quer ser um método.</p>
+</aside>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> uma propriedade com hooks não pode ser <code>readonly</code>. Hooks e visibilidade assimétrica, por outro lado, combinam bem: <code>public private(set) string $papel { set { ... } }</code> valida o papel e só deixa a própria classe trocá-lo, como você vai ver no projeto.</p>
+</aside>
+<h2 id="métodos-mágicos">12.8 Métodos mágicos</h2>
+<p>Métodos cujo nome começa com dois sublinhados, como <code>__construct()</code>, são <strong>métodos mágicos</strong>: você não os chama diretamente; o PHP os chama em momentos específicos (PHP GROUP, 2026e). Os mais úteis estão no exemplo:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">D</span>inheiro</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">int</span> <span class="va">$centavos</span><span class="ot">,</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">// __toString: usado quando o objeto é tratado como texto</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__toString</span>()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="st">&#39;R$ &#39;</span> <span class="op">.</span> <span class="fu">number_format</span>(<span class="va">$this</span>-&gt;centavos <span class="op">/</span> <span class="dv">100</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-18"><a href="#cb16-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-19"><a href="#cb16-19" aria-hidden="true" tabindex="-1"></a><span class="va">$preco</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">D</span>inheiro(<span class="dv">1_234_50</span>)<span class="ot">;</span></span>
+<span id="cb16-20"><a href="#cb16-20" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Preço: </span><span class="va">$preco</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb16-21"><a href="#cb16-21" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Com strlen(): &#39;</span> <span class="op">.</span> <span class="fu">strlen</span>(<span class="dt">(string)</span> <span class="va">$preco</span>) <span class="op">.</span> <span class="st">&quot; caracteres</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb16-22"><a href="#cb16-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-23"><a href="#cb16-23" aria-hidden="true" tabindex="-1"></a><span class="co">// __invoke: o objeto pode ser chamado como uma função</span></span>
+<span id="cb16-24"><a href="#cb16-24" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">D</span>esconto</span>
+<span id="cb16-25"><a href="#cb16-25" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb16-26"><a href="#cb16-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb16-27"><a href="#cb16-27" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">int</span> <span class="va">$percentual</span><span class="ot">,</span></span>
+<span id="cb16-28"><a href="#cb16-28" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb16-29"><a href="#cb16-29" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-30"><a href="#cb16-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-31"><a href="#cb16-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__invoke</span>(<span class="cn">D</span>inheiro <span class="va">$valor</span>)<span class="ot">:</span> <span class="cn">D</span>inheiro</span>
+<span id="cb16-32"><a href="#cb16-32" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-33"><a href="#cb16-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="cn">D</span>inheiro(<span class="fu">intdiv</span>(<span class="va">$valor</span>-&gt;centavos <span class="op">*</span> (<span class="dv">100</span> <span class="op">-</span> <span class="va">$this</span>-&gt;percentual)<span class="ot">,</span> <span class="dv">100</span>))<span class="ot">;</span></span>
+<span id="cb16-34"><a href="#cb16-34" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-35"><a href="#cb16-35" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-36"><a href="#cb16-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-37"><a href="#cb16-37" aria-hidden="true" tabindex="-1"></a><span class="va">$blackFriday</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">D</span>esconto(<span class="dv">30</span>)<span class="ot">;</span></span>
+<span id="cb16-38"><a href="#cb16-38" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Com desconto: &#39;</span> <span class="op">.</span> <span class="va">$blackFriday</span>(<span class="va">$preco</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb16-39"><a href="#cb16-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-40"><a href="#cb16-40" aria-hidden="true" tabindex="-1"></a><span class="co">// Como é &quot;chamável&quot;, serve onde o PHP espera um callable, como no array_map</span></span>
+<span id="cb16-41"><a href="#cb16-41" aria-hidden="true" tabindex="-1"></a><span class="va">$precos</span> <span class="op">=</span> [<span class="kw">new</span> <span class="cn">D</span>inheiro(<span class="dv">100_00</span>)<span class="ot">,</span> <span class="kw">new</span> <span class="cn">D</span>inheiro(<span class="dv">59_90</span>)]<span class="ot">;</span></span>
+<span id="cb16-42"><a href="#cb16-42" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">implode</span>(<span class="st">&#39; | &#39;</span><span class="ot">,</span> <span class="fu">array_map</span>(<span class="va">$blackFriday</span><span class="ot">,</span> <span class="va">$precos</span>)) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb16-43"><a href="#cb16-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-44"><a href="#cb16-44" aria-hidden="true" tabindex="-1"></a><span class="co">// __clone: roda na cópia, logo depois do clone; útil para copiar objetos internos</span></span>
+<span id="cb16-45"><a href="#cb16-45" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">C</span>arrinho</span>
+<span id="cb16-46"><a href="#cb16-46" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb16-47"><a href="#cb16-47" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb16-48"><a href="#cb16-48" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">ArrayObject</span> <span class="va">$itens</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">ArrayObject</span>()<span class="ot">,</span></span>
+<span id="cb16-49"><a href="#cb16-49" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb16-50"><a href="#cb16-50" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-51"><a href="#cb16-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-52"><a href="#cb16-52" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__clone</span>()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb16-53"><a href="#cb16-53" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-54"><a href="#cb16-54" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;itens <span class="op">=</span> <span class="kw">clone</span> <span class="va">$this</span>-&gt;itens<span class="ot">;</span> <span class="co">// sem isto, os dois carrinhos dividiriam a lista</span></span>
+<span id="cb16-55"><a href="#cb16-55" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-56"><a href="#cb16-56" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-57"><a href="#cb16-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-58"><a href="#cb16-58" aria-hidden="true" tabindex="-1"></a><span class="va">$carrinho</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>arrinho()<span class="ot">;</span></span>
+<span id="cb16-59"><a href="#cb16-59" aria-hidden="true" tabindex="-1"></a><span class="va">$carrinho</span>-&gt;itens[] <span class="op">=</span> <span class="st">&#39;Livro&#39;</span><span class="ot">;</span></span>
+<span id="cb16-60"><a href="#cb16-60" aria-hidden="true" tabindex="-1"></a><span class="va">$copia</span> <span class="op">=</span> <span class="kw">clone</span> <span class="va">$carrinho</span><span class="ot">;</span></span>
+<span id="cb16-61"><a href="#cb16-61" aria-hidden="true" tabindex="-1"></a><span class="va">$copia</span>-&gt;itens[] <span class="op">=</span> <span class="st">&#39;Caneca&#39;</span><span class="ot">;</span></span>
+<span id="cb16-62"><a href="#cb16-62" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Original: &#39;</span> <span class="op">.</span> <span class="fu">count</span>(<span class="va">$carrinho</span>-&gt;itens) <span class="op">.</span> <span class="st">&#39; item(ns); cópia: &#39;</span> <span class="op">.</span> <span class="fu">count</span>(<span class="va">$copia</span>-&gt;itens) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb16-63"><a href="#cb16-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-64"><a href="#cb16-64" aria-hidden="true" tabindex="-1"></a><span class="co">// __get e __set: interceptam propriedades que não existem</span></span>
+<span id="cb16-65"><a href="#cb16-65" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">C</span>onfiguracao</span>
+<span id="cb16-66"><a href="#cb16-66" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb16-67"><a href="#cb16-67" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">array</span> <span class="va">$valores</span> <span class="op">=</span> [<span class="st">&#39;tema&#39;</span> =&gt; <span class="st">&#39;claro&#39;</span>]<span class="ot">;</span></span>
+<span id="cb16-68"><a href="#cb16-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-69"><a href="#cb16-69" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__get</span>(<span class="dt">string</span> <span class="va">$nome</span>)<span class="ot">:</span> <span class="dt">mixed</span></span>
+<span id="cb16-70"><a href="#cb16-70" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-71"><a href="#cb16-71" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$this</span>-&gt;valores[<span class="va">$nome</span>] <span class="op">??</span> <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">OutOfRangeException</span>(<span class="st">&quot;Configuração &#39;</span><span class="va">$nome</span><span class="st">&#39; não existe.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb16-72"><a href="#cb16-72" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-73"><a href="#cb16-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-74"><a href="#cb16-74" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__set</span>(<span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="dt">mixed</span> <span class="va">$valor</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb16-75"><a href="#cb16-75" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb16-76"><a href="#cb16-76" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;valores[<span class="va">$nome</span>] <span class="op">=</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb16-77"><a href="#cb16-77" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb16-78"><a href="#cb16-78" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb16-79"><a href="#cb16-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-80"><a href="#cb16-80" aria-hidden="true" tabindex="-1"></a><span class="va">$config</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">C</span>onfiguracao()<span class="ot">;</span></span>
+<span id="cb16-81"><a href="#cb16-81" aria-hidden="true" tabindex="-1"></a><span class="va">$config</span>-&gt;idioma <span class="op">=</span> <span class="st">&#39;pt-BR&#39;</span><span class="ot">;</span></span>
+<span id="cb16-82"><a href="#cb16-82" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Tema </span>{<span class="va">$config</span>-&gt;tema}<span class="st">, idioma </span>{<span class="va">$config</span>-&gt;idioma}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Preço: R$ 1.234,50
+Com strlen(): 11 caracteres
+Com desconto: R$ 864,15
+R$ 70,00 | R$ 41,93
+Original: 1 item(ns); cópia: 2
+Tema claro, idioma pt-BR</code></pre>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Método</th>
+<th>Quando o PHP chama</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>__construct()</code></td>
+<td>ao criar o objeto com <code>new</code></td>
+</tr>
+<tr class="even">
+<td><code>__toString()</code></td>
+<td>quando o objeto é usado como texto: <code>echo</code>, interpolação, <code>(string)</code></td>
+</tr>
+<tr class="odd">
+<td><code>__invoke()</code></td>
+<td>quando o objeto é chamado como função: <code>$desconto($preco)</code></td>
+</tr>
+<tr class="even">
+<td><code>__clone()</code></td>
+<td>na cópia, logo depois de um <code>clone</code></td>
+</tr>
+<tr class="odd">
+<td><code>__get()</code> e <code>__set()</code></td>
+<td>ao ler ou escrever uma propriedade que não existe ou não é acessível</td>
+</tr>
+<tr class="even">
+<td><code>__debugInfo()</code></td>
+<td>ao inspecionar o objeto com <code>var_dump()</code> ou <code>print_r()</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>O <code>__clone()</code> resolve um detalhe do <code>clone</code> (PHP GROUP, 2026i): ele copia as propriedades, mas, se uma delas guarda um objeto, a cópia aponta para o <strong>mesmo</strong> objeto interno. No exemplo, sem o <code>__clone()</code>, os dois carrinhos dividiriam a mesma lista de itens.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> <code>__get()</code> e <code>__set()</code> foram muito usados antes do PHP 8.4 para imitar propriedades com regras. Eles funcionam, mas escondem quais propriedades a classe tem: o editor não consegue sugeri-las, e um erro de digitação só aparece quando o programa roda. Hoje, os property hooks fazem o mesmo trabalho de forma explícita. Reserve <code>__get()</code> e <code>__set()</code> para casos realmente dinâmicos, como a classe de configurações do exemplo.</p>
+</aside>
+<h2 id="comparando-objetos">12.9 Comparando objetos</h2>
+<p>Como os objetos são compartilhados, há duas perguntas diferentes que você pode fazer sobre dois deles:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="kw">final</span> <span class="dt">readonly</span> <span class="kw">class</span> <span class="cn">E</span>mail</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">string</span> <span class="va">$endereco</span><span class="ot">,</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a><span class="va">$a</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">E</span>mail(<span class="st">&#39;ana@exemplo.com&#39;</span>)<span class="ot">;</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a><span class="va">$b</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">E</span>mail(<span class="st">&#39;ana@exemplo.com&#39;</span>)<span class="ot">;</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a><span class="va">$c</span> <span class="op">=</span> <span class="va">$a</span><span class="ot">;</span></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a><span class="co">// == compara a classe e os valores das propriedades</span></span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$a</span> <span class="op">==</span> <span class="va">$b</span>)<span class="ot">;</span>  <span class="co">// mesmos valores</span></span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a><span class="co">// === compara a identidade: é o mesmo objeto?</span></span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$a</span> <span class="op">===</span> <span class="va">$b</span>)<span class="ot">;</span> <span class="co">// objetos diferentes</span></span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$a</span> <span class="op">===</span> <span class="va">$c</span>)<span class="ot">;</span> <span class="co">// a mesma instância</span></span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a><span class="co">// Cada objeto vivo tem um número de identificação</span></span>
+<span id="cb18-24"><a href="#cb18-24" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">spl_object_id</span>(<span class="va">$a</span>) <span class="op">.</span> <span class="st">&#39; &#39;</span> <span class="op">.</span> <span class="fu">spl_object_id</span>(<span class="va">$b</span>) <span class="op">.</span> <span class="st">&#39; &#39;</span> <span class="op">.</span> <span class="fu">spl_object_id</span>(<span class="va">$c</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>bool(true)
+bool(false)
+bool(true)
+1 2 1</code></pre>
+<ul>
+<li><code>==</code> pergunta se os objetos são <strong>equivalentes</strong>: da mesma classe e com os mesmos valores nas propriedades.</li>
+<li><code>===</code> pergunta se são <strong>o mesmo objeto</strong>, a mesma instância na memória.</li>
+</ul>
+<p>Para objetos de valor, como <code>Email</code>, a comparação com <code>==</code> costuma fazer sentido. Para entidades, como um usuário ou um post, o que importa é a identidade: dois posts com o mesmo título continuam sendo posts diferentes. Nesses casos, compare pelo <code>id</code> ou com <code>===</code>.</p>
+<h2 id="projeto-prático-as-entidades-do-blog">12.10 Projeto prático: as entidades do blog</h2>
+<p>Chegou a hora de criar as primeiras classes do blog. Elas representam os dados das tabelas <code>usuarios</code> e <code>posts</code> do Capítulo 9, mas com comportamento: o objeto sabe as suas regras e não aceita ficar em um estado inválido. Classes assim, que representam as “coisas” do sistema e têm identidade própria, são chamadas de <strong>entidades</strong>.</p>
+<h3 id="o-desenho">O desenho</h3>
+<p>A Figura 12.5 mostra as duas entidades. As anotações entre <code>« »</code> indicam os recursos usados em cada propriedade: validação com hook <code>set</code>, escrita privada com <code>private(set)</code>, propriedade virtual com hook <code>get</code>.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap12/diagrama-entidades.png" alt="Figura 12.5 – As entidades Usuario e Post" />
+<figcaption aria-hidden="true">Figura 12.5 – As entidades Usuario e Post</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>As decisões de projeto seguem tudo o que vimos até aqui:</p>
+<ul>
+<li>Nenhum <em>getter</em> nem <em>setter</em>. Tudo o que pode ser lido é público; o que muda com regras muda por métodos com nome de ação.</li>
+<li>O hash da senha é <code>private</code>: ninguém fora da classe precisa dele. Quem quer saber se uma senha está certa pede ao usuário, com <code>confereSenha()</code>.</li>
+<li>Os construtores nomeados separam as duas formas de obter um usuário: <code>cadastrar()</code>, para um usuário novo, que recebe a senha digitada, e <code>reconstituir()</code>, para um usuário que já está no banco, que recebe o hash.</li>
+<li>As entidades <strong>não sabem nada de banco de dados</strong>: não têm SQL nem PDO. Quem lê e grava é outro código, que no Capítulo 18 vai virar um repositório.</li>
+</ul>
+<h3 id="o-usuário">O usuário</h3>
+<div class="sourceCode" id="cb20"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="kw">final</span> <span class="kw">class</span> <span class="cn">U</span>suario</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="dt">string</span> <span class="cn">PAPEL_ADMIN</span> <span class="op">=</span> <span class="st">&#39;admin&#39;</span><span class="ot">;</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="dt">string</span> <span class="cn">PAPEL_AUTOR</span> <span class="op">=</span> <span class="st">&#39;autor&#39;</span><span class="ot">;</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="dt">int</span> <span class="cn">TAMANHO_MINIMO_DA_SENHA</span> <span class="op">=</span> <span class="dv">8</span><span class="ot">;</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$nome</span> {</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>        set(<span class="dt">string</span> <span class="va">$valor</span>) {</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>            <span class="va">$valor</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="va">$valor</span>)<span class="ot">;</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> (<span class="va">$valor</span> <span class="op">===</span> <span class="st">&#39;&#39;</span> <span class="op">||</span> <span class="fu">mb_strlen</span>(<span class="va">$valor</span>) <span class="op">&gt;</span> <span class="dv">100</span>) {</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>                <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;O nome deve ter de 1 a 100 caracteres.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;nome <span class="op">=</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$email</span> {</span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a>        set(<span class="dt">string</span> <span class="va">$valor</span>) {</span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a>            <span class="va">$valor</span> <span class="op">=</span> <span class="fu">mb_strtolower</span>(<span class="fu">trim</span>(<span class="va">$valor</span>))<span class="ot">;</span></span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> (<span class="fu">filter_var</span>(<span class="va">$valor</span><span class="ot">,</span> <span class="cn">FILTER_VALIDATE_EMAIL</span>) <span class="op">===</span> <span class="kw">false</span>) {</span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a>                <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&quot;E-mail inválido: </span><span class="va">$valor</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb20-29"><a href="#cb20-29" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="cb20-30"><a href="#cb20-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-31"><a href="#cb20-31" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;email <span class="op">=</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb20-32"><a href="#cb20-32" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb20-33"><a href="#cb20-33" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-34"><a href="#cb20-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-35"><a href="#cb20-35" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Leitura pública; a troca de papel só acontece pelos métodos da classe</span></span>
+<span id="cb20-36"><a href="#cb20-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">string</span> <span class="va">$papel</span> {</span>
+<span id="cb20-37"><a href="#cb20-37" aria-hidden="true" tabindex="-1"></a>        set(<span class="dt">string</span> <span class="va">$valor</span>) {</span>
+<span id="cb20-38"><a href="#cb20-38" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> (<span class="op">!</span><span class="fu">in_array</span>(<span class="va">$valor</span><span class="ot">,</span> [<span class="kw">self</span>::<span class="cn">PAPEL_ADMIN</span><span class="ot">,</span> <span class="kw">self</span>::<span class="cn">PAPEL_AUTOR</span>]<span class="ot">,</span> <span class="kw">true</span>)) {</span>
+<span id="cb20-39"><a href="#cb20-39" aria-hidden="true" tabindex="-1"></a>                <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&quot;Papel inválido: </span><span class="va">$valor</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb20-40"><a href="#cb20-40" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="cb20-41"><a href="#cb20-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-42"><a href="#cb20-42" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;papel <span class="op">=</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb20-43"><a href="#cb20-43" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb20-44"><a href="#cb20-44" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-45"><a href="#cb20-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-46"><a href="#cb20-46" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">bool</span> <span class="va">$ehAdmin</span> {</span>
+<span id="cb20-47"><a href="#cb20-47" aria-hidden="true" tabindex="-1"></a>        get =&gt; <span class="va">$this</span>-&gt;papel <span class="op">===</span> <span class="kw">self</span>::<span class="cn">PAPEL_ADMIN</span><span class="ot">;</span></span>
+<span id="cb20-48"><a href="#cb20-48" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-49"><a href="#cb20-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-50"><a href="#cb20-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="ot">?</span><span class="dt">int</span> <span class="va">$id</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb20-51"><a href="#cb20-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-52"><a href="#cb20-52" aria-hidden="true" tabindex="-1"></a>    <span class="co">// O hash da senha nunca sai do objeto: só confereSenha() o usa</span></span>
+<span id="cb20-53"><a href="#cb20-53" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">string</span> <span class="va">$senhaHash</span><span class="ot">;</span></span>
+<span id="cb20-54"><a href="#cb20-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-55"><a href="#cb20-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$email</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$papel</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$senhaHash</span><span class="ot">,</span> <span class="ot">?</span><span class="dt">int</span> <span class="va">$id</span>)</span>
+<span id="cb20-56"><a href="#cb20-56" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-57"><a href="#cb20-57" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;nome <span class="op">=</span> <span class="va">$nome</span><span class="ot">;</span></span>
+<span id="cb20-58"><a href="#cb20-58" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;email <span class="op">=</span> <span class="va">$email</span><span class="ot">;</span></span>
+<span id="cb20-59"><a href="#cb20-59" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;papel <span class="op">=</span> <span class="va">$papel</span><span class="ot">;</span></span>
+<span id="cb20-60"><a href="#cb20-60" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;senhaHash <span class="op">=</span> <span class="va">$senhaHash</span><span class="ot">;</span></span>
+<span id="cb20-61"><a href="#cb20-61" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;id <span class="op">=</span> <span class="va">$id</span><span class="ot">;</span></span>
+<span id="cb20-62"><a href="#cb20-62" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-63"><a href="#cb20-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-64"><a href="#cb20-64" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb20-65"><a href="#cb20-65" aria-hidden="true" tabindex="-1"></a><span class="co">     * Cria um usuário novo, a partir da senha digitada.</span></span>
+<span id="cb20-66"><a href="#cb20-66" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb20-67"><a href="#cb20-67" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">function</span> cadastrar(<span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$email</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$senha</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$papel</span> <span class="op">=</span> <span class="kw">self</span>::<span class="cn">PAPEL_AUTOR</span>)<span class="ot">:</span> <span class="kw">self</span></span>
+<span id="cb20-68"><a href="#cb20-68" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-69"><a href="#cb20-69" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="kw">self</span>(<span class="va">$nome</span><span class="ot">,</span> <span class="va">$email</span><span class="ot">,</span> <span class="va">$papel</span><span class="ot">,</span> <span class="kw">self</span>::gerarHash(<span class="va">$senha</span>)<span class="ot">,</span> <span class="kw">null</span>)<span class="ot">;</span></span>
+<span id="cb20-70"><a href="#cb20-70" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-71"><a href="#cb20-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-72"><a href="#cb20-72" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb20-73"><a href="#cb20-73" aria-hidden="true" tabindex="-1"></a><span class="co">     * Recria um usuário que já existe, a partir de uma linha do banco.</span></span>
+<span id="cb20-74"><a href="#cb20-74" aria-hidden="true" tabindex="-1"></a><span class="co">     *</span></span>
+<span id="cb20-75"><a href="#cb20-75" aria-hidden="true" tabindex="-1"></a><span class="co">     * </span><span class="an">@param</span><span class="co"> </span><span class="cv">array{id:</span><span class="co"> int, nome: string, email: string, papel: string, senha_hash: string} $linha</span></span>
+<span id="cb20-76"><a href="#cb20-76" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb20-77"><a href="#cb20-77" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">function</span> reconstituir(<span class="dt">array</span> <span class="va">$linha</span>)<span class="ot">:</span> <span class="kw">self</span></span>
+<span id="cb20-78"><a href="#cb20-78" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-79"><a href="#cb20-79" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="kw">self</span>(<span class="va">$linha</span>[<span class="st">&#39;nome&#39;</span>]<span class="ot">,</span> <span class="va">$linha</span>[<span class="st">&#39;email&#39;</span>]<span class="ot">,</span> <span class="va">$linha</span>[<span class="st">&#39;papel&#39;</span>]<span class="ot">,</span> <span class="va">$linha</span>[<span class="st">&#39;senha_hash&#39;</span>]<span class="ot">,</span> <span class="va">$linha</span>[<span class="st">&#39;id&#39;</span>])<span class="ot">;</span></span>
+<span id="cb20-80"><a href="#cb20-80" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-81"><a href="#cb20-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-82"><a href="#cb20-82" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> confereSenha(<span class="dt">string</span> <span class="va">$senha</span>)<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb20-83"><a href="#cb20-83" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-84"><a href="#cb20-84" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">password_verify</span>(<span class="va">$senha</span><span class="ot">,</span> <span class="va">$this</span>-&gt;senhaHash)<span class="ot">;</span></span>
+<span id="cb20-85"><a href="#cb20-85" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-86"><a href="#cb20-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-87"><a href="#cb20-87" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> trocarSenha(<span class="dt">string</span> <span class="va">$senhaAtual</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$novaSenha</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb20-88"><a href="#cb20-88" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-89"><a href="#cb20-89" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$this</span>-&gt;confereSenha(<span class="va">$senhaAtual</span>)) {</span>
+<span id="cb20-90"><a href="#cb20-90" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;A senha atual não confere.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb20-91"><a href="#cb20-91" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb20-92"><a href="#cb20-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-93"><a href="#cb20-93" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;senhaHash <span class="op">=</span> <span class="kw">self</span>::gerarHash(<span class="va">$novaSenha</span>)<span class="ot">;</span></span>
+<span id="cb20-94"><a href="#cb20-94" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-95"><a href="#cb20-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-96"><a href="#cb20-96" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> promoverAAdmin()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb20-97"><a href="#cb20-97" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-98"><a href="#cb20-98" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;papel <span class="op">=</span> <span class="kw">self</span>::<span class="cn">PAPEL_ADMIN</span><span class="ot">;</span></span>
+<span id="cb20-99"><a href="#cb20-99" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-100"><a href="#cb20-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-101"><a href="#cb20-101" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> atribuirId(<span class="dt">int</span> <span class="va">$id</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb20-102"><a href="#cb20-102" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-103"><a href="#cb20-103" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$this</span>-&gt;id <span class="op">!==</span> <span class="kw">null</span>) {</span>
+<span id="cb20-104"><a href="#cb20-104" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&#39;Este usuário já tem id.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb20-105"><a href="#cb20-105" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb20-106"><a href="#cb20-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-107"><a href="#cb20-107" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;id <span class="op">=</span> <span class="va">$id</span><span class="ot">;</span></span>
+<span id="cb20-108"><a href="#cb20-108" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-109"><a href="#cb20-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-110"><a href="#cb20-110" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb20-111"><a href="#cb20-111" aria-hidden="true" tabindex="-1"></a><span class="co">     * O que var_dump() e print_r() mostram: tudo, menos o hash da senha.</span></span>
+<span id="cb20-112"><a href="#cb20-112" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb20-113"><a href="#cb20-113" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__debugInfo</span>()<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb20-114"><a href="#cb20-114" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-115"><a href="#cb20-115" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> [<span class="st">&#39;id&#39;</span> =&gt; <span class="va">$this</span>-&gt;id<span class="ot">,</span> <span class="st">&#39;nome&#39;</span> =&gt; <span class="va">$this</span>-&gt;nome<span class="ot">,</span> <span class="st">&#39;email&#39;</span> =&gt; <span class="va">$this</span>-&gt;email<span class="ot">,</span> <span class="st">&#39;papel&#39;</span> =&gt; <span class="va">$this</span>-&gt;papel]<span class="ot">;</span></span>
+<span id="cb20-116"><a href="#cb20-116" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-117"><a href="#cb20-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-118"><a href="#cb20-118" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="kw">static</span> <span class="kw">function</span> gerarHash(<span class="dt">string</span> <span class="va">$senha</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb20-119"><a href="#cb20-119" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb20-120"><a href="#cb20-120" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">mb_strlen</span>(<span class="va">$senha</span>) <span class="op">&lt;</span> <span class="kw">self</span>::<span class="cn">TAMANHO_MINIMO_DA_SENHA</span>) {</span>
+<span id="cb20-121"><a href="#cb20-121" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(</span>
+<span id="cb20-122"><a href="#cb20-122" aria-hidden="true" tabindex="-1"></a>                <span class="st">&#39;A senha precisa de pelo menos &#39;</span> <span class="op">.</span> <span class="kw">self</span>::<span class="cn">TAMANHO_MINIMO_DA_SENHA</span> <span class="op">.</span> <span class="st">&#39; caracteres.&#39;</span></span>
+<span id="cb20-123"><a href="#cb20-123" aria-hidden="true" tabindex="-1"></a>            )<span class="ot">;</span></span>
+<span id="cb20-124"><a href="#cb20-124" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb20-125"><a href="#cb20-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-126"><a href="#cb20-126" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">password_hash</span>(<span class="va">$senha</span><span class="ot">,</span> <span class="cn">PASSWORD_DEFAULT</span>)<span class="ot">;</span></span>
+<span id="cb20-127"><a href="#cb20-127" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-128"><a href="#cb20-128" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>A classe é <code>final</code>, o que impede que outras classes herdem dela. Como você verá no Capítulo 13, herdar de uma entidade costuma trazer mais problemas do que soluções, e <code>final</code> deixa essa decisão explícita. O <code>__debugInfo()</code> impede que o hash da senha apareça em um <code>var_dump()</code> ou <code>print_r()</code> esquecido no código, ou em uma mensagem de erro.</p>
+<h3 id="o-post">O post</h3>
+<p>O post usa as funções <code>gerarSlug()</code>, <code>resumirTexto()</code> e <code>tempoDeLeitura()</code> da biblioteca de utilitários do Capítulo 6, copiada para <code>src/utilitarios.php</code>:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/utilitarios.php&#39;</span><span class="ot">;</span> <span class="co">// gerarSlug(), resumirTexto() e tempoDeLeitura(), do Capítulo 6</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="kw">final</span> <span class="kw">class</span> <span class="cn">P</span>ost</span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">// No Capítulo 13, estas constantes viram um enum</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="dt">string</span> <span class="cn">RASCUNHO</span> <span class="op">=</span> <span class="st">&#39;rascunho&#39;</span><span class="ot">;</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">const</span> <span class="dt">string</span> <span class="cn">PUBLICADO</span> <span class="op">=</span> <span class="st">&#39;publicado&#39;</span><span class="ot">;</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">string</span> <span class="va">$titulo</span> {</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a>        set(<span class="dt">string</span> <span class="va">$valor</span>) {</span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>            <span class="va">$valor</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="va">$valor</span>)<span class="ot">;</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> (<span class="va">$valor</span> <span class="op">===</span> <span class="st">&#39;&#39;</span> <span class="op">||</span> <span class="fu">mb_strlen</span>(<span class="va">$valor</span>) <span class="op">&gt;</span> <span class="dv">200</span>) {</span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>                <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;O título deve ter de 1 a 200 caracteres.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;titulo <span class="op">=</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">string</span> <span class="va">$conteudo</span> {</span>
+<span id="cb21-26"><a href="#cb21-26" aria-hidden="true" tabindex="-1"></a>        set(<span class="dt">string</span> <span class="va">$valor</span>) {</span>
+<span id="cb21-27"><a href="#cb21-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> (<span class="fu">trim</span>(<span class="va">$valor</span>) <span class="op">===</span> <span class="st">&#39;&#39;</span>) {</span>
+<span id="cb21-28"><a href="#cb21-28" aria-hidden="true" tabindex="-1"></a>                <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">InvalidArgumentException</span>(<span class="st">&#39;O post precisa de conteúdo.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-29"><a href="#cb21-29" aria-hidden="true" tabindex="-1"></a>            }</span>
+<span id="cb21-30"><a href="#cb21-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-31"><a href="#cb21-31" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;conteudo <span class="op">=</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb21-32"><a href="#cb21-32" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb21-33"><a href="#cb21-33" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-34"><a href="#cb21-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-35"><a href="#cb21-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">string</span> <span class="va">$slug</span><span class="ot">;</span></span>
+<span id="cb21-36"><a href="#cb21-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="dt">string</span> <span class="va">$status</span> <span class="op">=</span> <span class="kw">self</span>::<span class="cn">RASCUNHO</span><span class="ot">;</span></span>
+<span id="cb21-37"><a href="#cb21-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="ot">?</span><span class="bu">DateTimeImmutable</span> <span class="va">$publicadoEm</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb21-38"><a href="#cb21-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">private</span>(set) <span class="ot">?</span><span class="dt">int</span> <span class="va">$id</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb21-39"><a href="#cb21-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-40"><a href="#cb21-40" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Propriedades virtuais: calculadas a partir do conteúdo, a cada leitura</span></span>
+<span id="cb21-41"><a href="#cb21-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">string</span> <span class="va">$resumo</span> {</span>
+<span id="cb21-42"><a href="#cb21-42" aria-hidden="true" tabindex="-1"></a>        get =&gt; resumirTexto(<span class="va">$this</span>-&gt;conteudo<span class="ot">,</span> <span class="dv">120</span>)<span class="ot">;</span></span>
+<span id="cb21-43"><a href="#cb21-43" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-44"><a href="#cb21-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-45"><a href="#cb21-45" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> <span class="va">$minutosDeLeitura</span> {</span>
+<span id="cb21-46"><a href="#cb21-46" aria-hidden="true" tabindex="-1"></a>        get =&gt; tempoDeLeitura(<span class="va">$this</span>-&gt;conteudo)<span class="ot">;</span></span>
+<span id="cb21-47"><a href="#cb21-47" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-48"><a href="#cb21-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-49"><a href="#cb21-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">bool</span> <span class="va">$estaPublicado</span> {</span>
+<span id="cb21-50"><a href="#cb21-50" aria-hidden="true" tabindex="-1"></a>        get =&gt; <span class="va">$this</span>-&gt;status <span class="op">===</span> <span class="kw">self</span>::<span class="cn">PUBLICADO</span><span class="ot">;</span></span>
+<span id="cb21-51"><a href="#cb21-51" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-52"><a href="#cb21-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-53"><a href="#cb21-53" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(</span>
+<span id="cb21-54"><a href="#cb21-54" aria-hidden="true" tabindex="-1"></a>        <span class="dt">string</span> <span class="va">$titulo</span><span class="ot">,</span></span>
+<span id="cb21-55"><a href="#cb21-55" aria-hidden="true" tabindex="-1"></a>        <span class="dt">string</span> <span class="va">$conteudo</span><span class="ot">,</span></span>
+<span id="cb21-56"><a href="#cb21-56" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">readonly</span> <span class="dt">int</span> <span class="va">$autorId</span><span class="ot">,</span></span>
+<span id="cb21-57"><a href="#cb21-57" aria-hidden="true" tabindex="-1"></a>        <span class="ot">?</span><span class="dt">string</span> <span class="va">$slug</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">,</span></span>
+<span id="cb21-58"><a href="#cb21-58" aria-hidden="true" tabindex="-1"></a>    ) {</span>
+<span id="cb21-59"><a href="#cb21-59" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;titulo <span class="op">=</span> <span class="va">$titulo</span><span class="ot">;</span></span>
+<span id="cb21-60"><a href="#cb21-60" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;conteudo <span class="op">=</span> <span class="va">$conteudo</span><span class="ot">;</span></span>
+<span id="cb21-61"><a href="#cb21-61" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;slug <span class="op">=</span> <span class="va">$slug</span> <span class="op">??</span> gerarSlug(<span class="va">$titulo</span>)<span class="ot">;</span></span>
+<span id="cb21-62"><a href="#cb21-62" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-63"><a href="#cb21-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-64"><a href="#cb21-64" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb21-65"><a href="#cb21-65" aria-hidden="true" tabindex="-1"></a><span class="co">     * Recria um post que já existe, a partir de uma linha da tabela posts.</span></span>
+<span id="cb21-66"><a href="#cb21-66" aria-hidden="true" tabindex="-1"></a><span class="co">     */</span></span>
+<span id="cb21-67"><a href="#cb21-67" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">function</span> reconstituir(<span class="dt">array</span> <span class="va">$linha</span>)<span class="ot">:</span> <span class="kw">self</span></span>
+<span id="cb21-68"><a href="#cb21-68" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb21-69"><a href="#cb21-69" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span> <span class="op">=</span> <span class="kw">new</span> <span class="kw">self</span>(<span class="va">$linha</span>[<span class="st">&#39;titulo&#39;</span>]<span class="ot">,</span> <span class="va">$linha</span>[<span class="st">&#39;conteudo&#39;</span>]<span class="ot">,</span> <span class="va">$linha</span>[<span class="st">&#39;autor_id&#39;</span>]<span class="ot">,</span> <span class="va">$linha</span>[<span class="st">&#39;slug&#39;</span>])<span class="ot">;</span></span>
+<span id="cb21-70"><a href="#cb21-70" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span>-&gt;status <span class="op">=</span> <span class="va">$linha</span>[<span class="st">&#39;status&#39;</span>]<span class="ot">;</span></span>
+<span id="cb21-71"><a href="#cb21-71" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span>-&gt;publicadoEm <span class="op">=</span> <span class="va">$linha</span>[<span class="st">&#39;publicado_em&#39;</span>] <span class="op">!==</span> <span class="kw">null</span> <span class="ot">?</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="va">$linha</span>[<span class="st">&#39;publicado_em&#39;</span>]) <span class="ot">:</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb21-72"><a href="#cb21-72" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span>-&gt;id <span class="op">=</span> <span class="va">$linha</span>[<span class="st">&#39;id&#39;</span>]<span class="ot">;</span></span>
+<span id="cb21-73"><a href="#cb21-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-74"><a href="#cb21-74" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$post</span><span class="ot">;</span></span>
+<span id="cb21-75"><a href="#cb21-75" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-76"><a href="#cb21-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-77"><a href="#cb21-77" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> editar(<span class="dt">string</span> <span class="va">$titulo</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$conteudo</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb21-78"><a href="#cb21-78" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb21-79"><a href="#cb21-79" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;titulo <span class="op">=</span> <span class="va">$titulo</span><span class="ot">;</span></span>
+<span id="cb21-80"><a href="#cb21-80" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;conteudo <span class="op">=</span> <span class="va">$conteudo</span><span class="ot">;</span></span>
+<span id="cb21-81"><a href="#cb21-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-82"><a href="#cb21-82" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Enquanto é rascunho, o endereço acompanha o título.</span></span>
+<span id="cb21-83"><a href="#cb21-83" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Depois de publicado, o slug não muda, para não quebrar links.</span></span>
+<span id="cb21-84"><a href="#cb21-84" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="va">$this</span>-&gt;estaPublicado) {</span>
+<span id="cb21-85"><a href="#cb21-85" aria-hidden="true" tabindex="-1"></a>            <span class="va">$this</span>-&gt;slug <span class="op">=</span> gerarSlug(<span class="va">$titulo</span>)<span class="ot">;</span></span>
+<span id="cb21-86"><a href="#cb21-86" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb21-87"><a href="#cb21-87" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-88"><a href="#cb21-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-89"><a href="#cb21-89" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> publicar(<span class="bu">DateTimeImmutable</span> <span class="va">$agora</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb21-90"><a href="#cb21-90" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb21-91"><a href="#cb21-91" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$this</span>-&gt;estaPublicado) {</span>
+<span id="cb21-92"><a href="#cb21-92" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span><span class="ot">;</span> <span class="co">// publicar duas vezes não muda a data original</span></span>
+<span id="cb21-93"><a href="#cb21-93" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb21-94"><a href="#cb21-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-95"><a href="#cb21-95" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;status <span class="op">=</span> <span class="kw">self</span>::<span class="cn">PUBLICADO</span><span class="ot">;</span></span>
+<span id="cb21-96"><a href="#cb21-96" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;publicadoEm <span class="op">=</span> <span class="va">$agora</span><span class="ot">;</span></span>
+<span id="cb21-97"><a href="#cb21-97" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-98"><a href="#cb21-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-99"><a href="#cb21-99" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> voltarParaRascunho()<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb21-100"><a href="#cb21-100" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb21-101"><a href="#cb21-101" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;status <span class="op">=</span> <span class="kw">self</span>::<span class="cn">RASCUNHO</span><span class="ot">;</span></span>
+<span id="cb21-102"><a href="#cb21-102" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;publicadoEm <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb21-103"><a href="#cb21-103" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-104"><a href="#cb21-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-105"><a href="#cb21-105" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> atribuirId(<span class="dt">int</span> <span class="va">$id</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb21-106"><a href="#cb21-106" aria-hidden="true" tabindex="-1"></a>    {</span>
+<span id="cb21-107"><a href="#cb21-107" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$this</span>-&gt;id <span class="op">!==</span> <span class="kw">null</span>) {</span>
+<span id="cb21-108"><a href="#cb21-108" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">LogicException</span>(<span class="st">&#39;Este post já tem id.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-109"><a href="#cb21-109" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb21-110"><a href="#cb21-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-111"><a href="#cb21-111" aria-hidden="true" tabindex="-1"></a>        <span class="va">$this</span>-&gt;id <span class="op">=</span> <span class="va">$id</span><span class="ot">;</span></span>
+<span id="cb21-112"><a href="#cb21-112" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-113"><a href="#cb21-113" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Os pontos principais:</p>
+<ul>
+<li><code>$resumo</code>, <code>$minutosDeLeitura</code> e <code>$estaPublicado</code> são <strong>propriedades virtuais</strong>. Elas nunca ficam desatualizadas, porque são calculadas a partir do conteúdo e do status a cada leitura.</li>
+<li>O status só muda por <code>publicar()</code> e <code>voltarParaRascunho()</code>. Assim, um post publicado sempre tem data de publicação, a mesma regra que o <code>CHECK</code> da tabela <code>posts</code> garante no banco, no Capítulo 9.</li>
+<li><code>publicar()</code> recebe a data como parâmetro, pela mesma razão do Capítulo 11: o comportamento não depende do relógio, e os testes do Capítulo 16 ficam simples.</li>
+<li>O status ainda é um texto, com duas constantes. No Capítulo 13, ele vira um <strong>enum</strong>, um tipo feito para listas fixas de valores.</li>
+</ul>
+<p>A Figura 12.6 resume o ciclo de vida de um post.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap12/ciclo-do-post.png" alt="Figura 12.6 – O ciclo de vida de um post" />
+<figcaption aria-hidden="true">Figura 12.6 – O ciclo de vida de um post</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<h3 id="testando-as-entidades">Testando as entidades</h3>
+<p>O arquivo <code>demo.php</code> cria usuários e um post, publica, edita e tenta quebrar as regras:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="co">// As entidades do blog em ação, ainda sem banco de dados.</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Uso: docker compose exec php php cap12/projeto/demo.php</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/Usuario.php&#39;</span><span class="ot">;</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/Post.php&#39;</span><span class="ot">;</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="co">// 1. Usuários</span></span>
+<span id="cb22-12"><a href="#cb22-12" aria-hidden="true" tabindex="-1"></a><span class="va">$maria</span> <span class="op">=</span> <span class="cn">U</span>suario::cadastrar(<span class="st">&#39;Maria Silva&#39;</span><span class="ot">,</span> <span class="st">&#39; MARIA@Exemplo.com &#39;</span><span class="ot">,</span> <span class="st">&#39;segredo123&#39;</span><span class="ot">,</span> <span class="cn">U</span>suario::<span class="cn">PAPEL_ADMIN</span>)<span class="ot">;</span></span>
+<span id="cb22-13"><a href="#cb22-13" aria-hidden="true" tabindex="-1"></a><span class="va">$joao</span> <span class="op">=</span> <span class="cn">U</span>suario::cadastrar(<span class="st">&#39;João Pereira&#39;</span><span class="ot">,</span> <span class="st">&#39;joao@exemplo.com&#39;</span><span class="ot">,</span> <span class="st">&#39;outrasenha&#39;</span>)<span class="ot">;</span></span>
+<span id="cb22-14"><a href="#cb22-14" aria-hidden="true" tabindex="-1"></a><span class="va">$maria</span>-&gt;atribuirId(<span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb22-15"><a href="#cb22-15" aria-hidden="true" tabindex="-1"></a><span class="va">$joao</span>-&gt;atribuirId(<span class="dv">2</span>)<span class="ot">;</span></span>
+<span id="cb22-16"><a href="#cb22-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-17"><a href="#cb22-17" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$maria</span>-&gt;nome}<span class="st"> &lt;</span>{<span class="va">$maria</span>-&gt;email}<span class="st">&gt;, admin? &quot;</span> <span class="op">.</span> (<span class="va">$maria</span>-&gt;ehAdmin <span class="ot">?</span> <span class="st">&#39;sim&#39;</span> <span class="ot">:</span> <span class="st">&#39;não&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$joao</span>-&gt;nome}<span class="st"> &lt;</span>{<span class="va">$joao</span>-&gt;email}<span class="st">&gt;, admin? &quot;</span> <span class="op">.</span> (<span class="va">$joao</span>-&gt;ehAdmin <span class="ot">?</span> <span class="st">&#39;sim&#39;</span> <span class="ot">:</span> <span class="st">&#39;não&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-19"><a href="#cb22-19" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Senha da Maria confere? &#39;</span> <span class="op">.</span> (<span class="va">$maria</span>-&gt;confereSenha(<span class="st">&#39;segredo123&#39;</span>) <span class="ot">?</span> <span class="st">&#39;sim&#39;</span> <span class="ot">:</span> <span class="st">&#39;não&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-20"><a href="#cb22-20" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="va">$maria</span>)<span class="ot">;</span> <span class="co">// o __debugInfo() esconde o hash da senha</span></span>
+<span id="cb22-21"><a href="#cb22-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-22"><a href="#cb22-22" aria-hidden="true" tabindex="-1"></a><span class="co">// 2. Um post nasce como rascunho</span></span>
+<span id="cb22-23"><a href="#cb22-23" aria-hidden="true" tabindex="-1"></a><span class="va">$post</span> <span class="op">=</span> <span class="kw">new</span> <span class="cn">P</span>ost(</span>
+<span id="cb22-24"><a href="#cb22-24" aria-hidden="true" tabindex="-1"></a>    titulo<span class="ot">:</span> <span class="st">&#39;Property hooks na prática&#39;</span><span class="ot">,</span></span>
+<span id="cb22-25"><a href="#cb22-25" aria-hidden="true" tabindex="-1"></a>    conteudo<span class="ot">:</span> <span class="fu">str_repeat</span>(<span class="st">&#39;Os property hooks do PHP 8.4 validam valores na hora da escrita. &#39;</span><span class="ot">,</span> <span class="dv">40</span>)<span class="ot">,</span></span>
+<span id="cb22-26"><a href="#cb22-26" aria-hidden="true" tabindex="-1"></a>    autorId<span class="ot">:</span> <span class="va">$joao</span>-&gt;id<span class="ot">,</span></span>
+<span id="cb22-27"><a href="#cb22-27" aria-hidden="true" tabindex="-1"></a>)<span class="ot">;</span></span>
+<span id="cb22-28"><a href="#cb22-28" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n\&quot;</span>{<span class="va">$post</span>-&gt;titulo}<span class="sc">\&quot;</span><span class="st"> → /</span>{<span class="va">$post</span>-&gt;slug}<span class="st"> (</span>{<span class="va">$post</span>-&gt;status}<span class="st">, </span>{<span class="va">$post</span>-&gt;minutosDeLeitura}<span class="st"> min de leitura)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-29"><a href="#cb22-29" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Resumo: </span>{<span class="va">$post</span>-&gt;resumo}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-30"><a href="#cb22-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-31"><a href="#cb22-31" aria-hidden="true" tabindex="-1"></a><span class="co">// 3. Enquanto é rascunho, o slug acompanha o título</span></span>
+<span id="cb22-32"><a href="#cb22-32" aria-hidden="true" tabindex="-1"></a><span class="va">$post</span>-&gt;editar(<span class="st">&#39;Property hooks e visibilidade assimétrica&#39;</span><span class="ot">,</span> <span class="va">$post</span>-&gt;conteudo)<span class="ot">;</span></span>
+<span id="cb22-33"><a href="#cb22-33" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Editado: /</span>{<span class="va">$post</span>-&gt;slug}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-34"><a href="#cb22-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-35"><a href="#cb22-35" aria-hidden="true" tabindex="-1"></a><span class="co">// 4. Publicado, o slug fica fixo</span></span>
+<span id="cb22-36"><a href="#cb22-36" aria-hidden="true" tabindex="-1"></a><span class="va">$post</span>-&gt;publicar(<span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-06 09:00&#39;</span>))<span class="ot">;</span></span>
+<span id="cb22-37"><a href="#cb22-37" aria-hidden="true" tabindex="-1"></a><span class="va">$post</span>-&gt;editar(<span class="st">&#39;Property hooks e visibilidade assimétrica no PHP 8.4&#39;</span><span class="ot">,</span> <span class="va">$post</span>-&gt;conteudo)<span class="ot">;</span></span>
+<span id="cb22-38"><a href="#cb22-38" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Publicado em </span>{<span class="va">$post</span>-&gt;publicadoEm-&gt;format(<span class="st">&#39;d/m/Y H:i&#39;</span>)}<span class="st">: </span><span class="sc">\&quot;</span>{<span class="va">$post</span>-&gt;titulo}<span class="sc">\&quot;</span><span class="st"> → /</span>{<span class="va">$post</span>-&gt;slug}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-39"><a href="#cb22-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-40"><a href="#cb22-40" aria-hidden="true" tabindex="-1"></a><span class="co">// 5. As regras não deixam o objeto ficar inválido</span></span>
+<span id="cb22-41"><a href="#cb22-41" aria-hidden="true" tabindex="-1"></a><span class="va">$tentativas</span> <span class="op">=</span> [</span>
+<span id="cb22-42"><a href="#cb22-42" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;título vazio&#39;</span> =&gt; <span class="kw">fn</span> () =&gt; <span class="va">$post</span>-&gt;editar(<span class="st">&#39;   &#39;</span><span class="ot">,</span> <span class="st">&#39;Texto&#39;</span>)<span class="ot">,</span></span>
+<span id="cb22-43"><a href="#cb22-43" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;mudar o status direto&#39;</span> =&gt; <span class="kw">fn</span> () =&gt; <span class="va">$post</span>-&gt;status <span class="op">=</span> <span class="cn">P</span>ost::<span class="cn">RASCUNHO</span><span class="ot">,</span></span>
+<span id="cb22-44"><a href="#cb22-44" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;papel inexistente&#39;</span> =&gt; <span class="kw">fn</span> () =&gt; <span class="cn">U</span>suario::cadastrar(<span class="st">&#39;Ana&#39;</span><span class="ot">,</span> <span class="st">&#39;ana@exemplo.com&#39;</span><span class="ot">,</span> <span class="st">&#39;senha-boa-123&#39;</span><span class="ot">,</span> <span class="st">&#39;superusuario&#39;</span>)<span class="ot">,</span></span>
+<span id="cb22-45"><a href="#cb22-45" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;senha curta&#39;</span> =&gt; <span class="kw">fn</span> () =&gt; <span class="cn">U</span>suario::cadastrar(<span class="st">&#39;Ana&#39;</span><span class="ot">,</span> <span class="st">&#39;ana@exemplo.com&#39;</span><span class="ot">,</span> <span class="st">&#39;123&#39;</span>)<span class="ot">,</span></span>
+<span id="cb22-46"><a href="#cb22-46" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;id duas vezes&#39;</span> =&gt; <span class="kw">function</span> () <span class="kw">use</span> (<span class="va">$post</span>)<span class="ot">:</span> <span class="dt">void</span> {</span>
+<span id="cb22-47"><a href="#cb22-47" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span>-&gt;atribuirId(<span class="dv">7</span>)<span class="ot">;</span></span>
+<span id="cb22-48"><a href="#cb22-48" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span>-&gt;atribuirId(<span class="dv">8</span>)<span class="ot">;</span></span>
+<span id="cb22-49"><a href="#cb22-49" aria-hidden="true" tabindex="-1"></a>    }<span class="ot">,</span></span>
+<span id="cb22-50"><a href="#cb22-50" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb22-51"><a href="#cb22-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-52"><a href="#cb22-52" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-53"><a href="#cb22-53" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$tentativas</span> <span class="kw">as</span> <span class="va">$descricao</span> =&gt; <span class="va">$tentativa</span>) {</span>
+<span id="cb22-54"><a href="#cb22-54" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> {</span>
+<span id="cb22-55"><a href="#cb22-55" aria-hidden="true" tabindex="-1"></a>        <span class="va">$tentativa</span>()<span class="ot">;</span></span>
+<span id="cb22-56"><a href="#cb22-56" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">catch</span> (<span class="bu">InvalidArgumentException</span> <span class="op">|</span> <span class="bu">LogicException</span> <span class="op">|</span> <span class="bu">Error</span> <span class="va">$erro</span>) {</span>
+<span id="cb22-57"><a href="#cb22-57" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> mb_str_pad(<span class="va">$descricao</span><span class="ot">,</span> <span class="dv">22</span>) <span class="op">.</span> <span class="st">&quot;→ </span>{<span class="va">$erro</span>-&gt;getMessage()}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb22-58"><a href="#cb22-58" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb22-59"><a href="#cb22-59" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>O resultado está na Figura 12.7.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap12/terminal-demo.png" alt="Figura 12.7 – As entidades do blog em ação" />
+<figcaption aria-hidden="true">Figura 12.7 – As entidades do blog em ação</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<h3 id="carregando-do-banco-de-dados">Carregando do banco de dados</h3>
+<p>Por fim, o arquivo <code>bin/carregar-do-banco.php</code> junta este capítulo ao Capítulo 10: ele lê as linhas das tabelas <code>usuarios</code> e <code>posts</code> com PDO e transforma cada uma em um objeto, com <code>reconstituir()</code>:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Carrega os usuários e os posts do banco do blog (Capítulo 9) como objetos.</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Uso: docker compose exec php php cap12/projeto/bin/carregar-do-banco.php</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../src/conexao.php&#39;</span><span class="ot">;</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../src/Usuario.php&#39;</span><span class="ot">;</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../src/Post.php&#39;</span><span class="ot">;</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a><span class="va">$pdo</span> <span class="op">=</span> conectar()<span class="ot">;</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="co">// Cada linha vira um objeto; array_map com um callable de primeira classe (Capítulo 6)</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="va">$usuarios</span> <span class="op">=</span> <span class="fu">array_map</span>(</span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>    <span class="cn">U</span>suario::reconstituir(...)<span class="ot">,</span></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>    <span class="va">$pdo</span>-&gt;query(<span class="st">&#39;SELECT id, nome, email, papel, senha_hash FROM usuarios ORDER BY id&#39;</span>)-&gt;fetchAll()<span class="ot">,</span></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>)<span class="ot">;</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a><span class="va">$autores</span> <span class="op">=</span> <span class="fu">array_column</span>(<span class="fu">array_map</span>(<span class="kw">fn</span> (<span class="cn">U</span>suario <span class="va">$u</span>) =&gt; [<span class="va">$u</span>-&gt;id<span class="ot">,</span> <span class="va">$u</span>]<span class="ot">,</span> <span class="va">$usuarios</span>)<span class="ot">,</span> <span class="dv">1</span><span class="ot">,</span> <span class="dv">0</span>)<span class="ot">;</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a><span class="va">$posts</span> <span class="op">=</span> <span class="fu">array_map</span>(</span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a>    <span class="cn">P</span>ost::reconstituir(...)<span class="ot">,</span></span>
+<span id="cb23-23"><a href="#cb23-23" aria-hidden="true" tabindex="-1"></a>    <span class="va">$pdo</span>-&gt;query(<span class="st">&#39;SELECT * FROM posts ORDER BY publicado_em DESC NULLS LAST&#39;</span>)-&gt;fetchAll()<span class="ot">,</span></span>
+<span id="cb23-24"><a href="#cb23-24" aria-hidden="true" tabindex="-1"></a>)<span class="ot">;</span></span>
+<span id="cb23-25"><a href="#cb23-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-26"><a href="#cb23-26" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$posts</span> <span class="kw">as</span> <span class="va">$post</span>) {</span>
+<span id="cb23-27"><a href="#cb23-27" aria-hidden="true" tabindex="-1"></a>    <span class="va">$situacao</span> <span class="op">=</span> <span class="va">$post</span>-&gt;estaPublicado <span class="ot">?</span> <span class="va">$post</span>-&gt;publicadoEm-&gt;format(<span class="st">&#39;d/m/Y&#39;</span>) <span class="ot">:</span> <span class="st">&#39;rascunho&#39;</span><span class="ot">;</span></span>
+<span id="cb23-28"><a href="#cb23-28" aria-hidden="true" tabindex="-1"></a>    <span class="fu">printf</span>(</span>
+<span id="cb23-29"><a href="#cb23-29" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;%-10s %s, por %s (%d min)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span></span>
+<span id="cb23-30"><a href="#cb23-30" aria-hidden="true" tabindex="-1"></a>        <span class="va">$situacao</span><span class="ot">,</span></span>
+<span id="cb23-31"><a href="#cb23-31" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span>-&gt;titulo<span class="ot">,</span></span>
+<span id="cb23-32"><a href="#cb23-32" aria-hidden="true" tabindex="-1"></a>        <span class="va">$autores</span>[<span class="va">$post</span>-&gt;autorId]-&gt;nome<span class="ot">,</span></span>
+<span id="cb23-33"><a href="#cb23-33" aria-hidden="true" tabindex="-1"></a>        <span class="va">$post</span>-&gt;minutosDeLeitura<span class="ot">,</span></span>
+<span id="cb23-34"><a href="#cb23-34" aria-hidden="true" tabindex="-1"></a>    )<span class="ot">;</span></span>
+<span id="cb23-35"><a href="#cb23-35" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-36"><a href="#cb23-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-37"><a href="#cb23-37" aria-hidden="true" tabindex="-1"></a><span class="va">$publicados</span> <span class="op">=</span> <span class="fu">array_filter</span>(<span class="va">$posts</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="cn">P</span>ost <span class="va">$post</span>)<span class="ot">:</span> <span class="dt">bool</span> =&gt; <span class="va">$post</span>-&gt;estaPublicado)<span class="ot">;</span></span>
+<span id="cb23-38"><a href="#cb23-38" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span> <span class="op">.</span> <span class="fu">count</span>(<span class="va">$publicados</span>) <span class="op">.</span> <span class="st">&#39; de &#39;</span> <span class="op">.</span> <span class="fu">count</span>(<span class="va">$posts</span>) <span class="op">.</span> <span class="st">&quot; posts publicados.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>O resultado, com os dados de exemplo do Capítulo 9, está na Figura 12.8.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap12/terminal-banco.png" alt="Figura 12.8 – Os posts do banco transformados em objetos" />
+<figcaption aria-hidden="true">Figura 12.8 – Os posts do banco transformados em objetos</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p><code>Post::reconstituir(...)</code> é um <em>callable</em> de primeira classe, como no Capítulo 6: o <code>array_map</code> chama o construtor nomeado para cada linha. A partir daqui, o resto do programa trabalha com objetos, com propriedades tipadas e regras garantidas, e não mais com arrays soltos. Esse caminho, linha do banco para objeto e objeto para linha do banco, é o trabalho do padrão <strong>Repository</strong>, que o blog vai usar a partir do Capítulo 18.</p>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>Propriedades tipadas sem valor padrão começam não inicializadas. Declare todas as propriedades: as dinâmicas são obsoletas desde o PHP 8.2.</li>
+<li>O operador nullsafe <code>?-&gt;</code> (8.0) interrompe a cadeia em <code>null</code>. Desde o 8.4, <code>new Classe()-&gt;metodo()</code> dispensa os parênteses em volta do <code>new</code>.</li>
+<li>A promoção de propriedades (8.0) declara e preenche propriedades direto nos parâmetros do construtor.</li>
+<li>Membros estáticos e constantes pertencem à classe e são acessados com <code>self::</code> ou <code>Classe::</code>. Constantes podem ter tipo desde o 8.3. Construtores nomeados, com construtor privado, controlam como os objetos nascem.</li>
+<li><code>readonly</code> (8.1) e <code>readonly class</code> (8.2) criam objetos imutáveis. O <code>clone</code> com array (8.5) facilita os <em>withers</em>, e o 8.6 permite valores padrão em propriedades <code>readonly</code>.</li>
+<li><em>Getters</em> e <em>setters</em> são comuns em código antigo, mas geram muito código e pouco encapsulamento.</li>
+<li>A visibilidade assimétrica (<code>public private(set)</code>, 8.4) permite ler de fora e alterar só por dentro.</li>
+<li>Property hooks (8.4) rodam código na leitura (<code>get</code>) e na escrita (<code>set</code>) de uma propriedade. Propriedades só com <code>get</code> são virtuais.</li>
+<li>Métodos mágicos (<code>__toString</code>, <code>__invoke</code>, <code>__clone</code>, <code>__get</code>, <code>__set</code>, <code>__debugInfo</code>) são chamados pelo PHP em situações específicas.</li>
+<li><code>==</code> compara valores; <code>===</code> compara a identidade.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li><p>Reescreva a classe abaixo sem <em>getters</em> e <em>setters</em>, usando property hooks, visibilidade assimétrica e <code>readonly</code>. O estoque só pode mudar pelos métodos <code>darEntrada()</code> e <code>darSaida()</code>, e a saída não pode deixar o estoque negativo. Acrescente uma propriedade virtual <code>$disponivel</code>.</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> <span class="cn">P</span>roduto</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">string</span> <span class="va">$codigo</span><span class="ot">;</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">;</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">int</span> <span class="va">$precoEmCentavos</span><span class="ot">;</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">int</span> <span class="va">$estoque</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> <span class="bu">__construct</span>(<span class="dt">string</span> <span class="va">$codigo</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="dt">int</span> <span class="va">$precoEmCentavos</span>) { <span class="co">/* ... */</span> }</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> getCodigo()<span class="ot">:</span> <span class="dt">string</span> { <span class="cf">return</span> <span class="va">$this</span>-&gt;codigo<span class="ot">;</span> }</span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> getNome()<span class="ot">:</span> <span class="dt">string</span> { <span class="cf">return</span> <span class="va">$this</span>-&gt;nome<span class="ot">;</span> }</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> setNome(<span class="dt">string</span> <span class="va">$nome</span>)<span class="ot">:</span> <span class="dt">void</span> { <span class="co">/* não pode ser vazio */</span> }</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> getPrecoEmCentavos()<span class="ot">:</span> <span class="dt">int</span> { <span class="cf">return</span> <span class="va">$this</span>-&gt;precoEmCentavos<span class="ot">;</span> }</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> setPrecoEmCentavos(<span class="dt">int</span> <span class="va">$preco</span>)<span class="ot">:</span> <span class="dt">void</span> { <span class="co">/* não pode ser negativo */</span> }</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> getEstoque()<span class="ot">:</span> <span class="dt">int</span> { <span class="cf">return</span> <span class="va">$this</span>-&gt;estoque<span class="ot">;</span> }</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">function</span> setEstoque(<span class="dt">int</span> <span class="va">$estoque</span>)<span class="ot">:</span> <span class="dt">void</span> { <span class="va">$this</span>-&gt;estoque <span class="op">=</span> <span class="va">$estoque</span><span class="ot">;</span> }</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div></li>
+<li><p>Crie a classe imutável <code>Dinheiro</code>, que guarda o valor em centavos, com os construtores nomeados <code>Dinheiro::centavos(1990)</code> e <code>Dinheiro::reais('19,90')</code>, os métodos <code>somar()</code>, <code>multiplicar()</code> e <code>igualA()</code>, que devolvem objetos novos ou um <code>bool</code>, e um <code>__toString()</code> que mostre <code>R$ 19,90</code>.</p></li>
+<li><p>Crie a entidade <code>Comentario</code> do blog, com o id do post, o nome e o e-mail do autor, o texto (obrigatório, até 2.000 caracteres) e a situação de aprovação, que só muda pelos métodos <code>aprovar()</code> e <code>reprovar()</code>. Acrescente uma propriedade virtual com o texto pronto para ser exibido no HTML, com o escape do Capítulo 7.</p></li>
+<li><p>Crie a classe imutável <code>Slug</code>, que só aceita letras minúsculas sem acento, números e hifens entre as palavras, com um construtor nomeado <code>Slug::aPartirDoTexto()</code>, que usa o <code>gerarSlug()</code> do Capítulo 6, e um método <code>comSufixo()</code>, que devolve um novo slug, como <code>meu-post-2</code>.</p></li>
+<li><p>Desafio: acrescente tags ao <code>Post</code>. Elas devem ser lidas de fora, mas só alteradas pelos métodos <code>adicionarTag()</code>, que ignora tags repetidas (comparando pelo slug, para que “PHP” e “php” sejam a mesma tag) e aceita no máximo cinco, <code>removerTag()</code> e <code>temTag()</code>.</p></li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap12/respostas</code> do repositório.</p>
+<h2 id="referências">Referências</h2>
+<p>EVANS, E. <strong>Domain-Driven Design</strong>: atacando as complexidades no coração do software. 3. ed. Rio de Janeiro: Alta Books, 2016.</p>
+<p>PHP GROUP. <strong>PHP 8.5 released!</strong> [<em>S. l.</em>], 20 nov. 2025. Disponível em: https://www.php.net/releases/8.5/pt_BR.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Migrating from PHP 8.3.x to PHP 8.4.x</strong>: new features. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/migration84.new-features.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Visibility</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.visibility.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Static keyword</strong>. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.static.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Property hooks</strong>. Manual do PHP. [<em>S. l.</em>], 2026d. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.property-hooks.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Magic methods</strong>. Manual do PHP. [<em>S. l.</em>], 2026e. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.magic.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Constructors and destructors</strong>. Manual do PHP. [<em>S. l.</em>], 2026f. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.decon.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Properties</strong>. Manual do PHP. [<em>S. l.</em>], 2026g. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.properties.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>PHP 8.6 released!</strong> [<em>S. l.</em>], 19 nov. 2026h. Disponível em: https://www.php.net/releases/8.6/pt_BR.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Object cloning</strong>. Manual do PHP. [<em>S. l.</em>], 2026i. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.cloning.php. Acesso em: 6 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="11-introducao-a-poo.html"><small>← Anterior</small>Cap. 11: Introdução à POO: pensando em objetos</a><span></span></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

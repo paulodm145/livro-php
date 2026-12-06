@@ -25,6 +25,18 @@ node capturar-telas.mjs navegador http://localhost:8000 ../figuras/cap07/tela-co
 node capturar-telas.mjs html ../figuras/fontes/cap09/joins.html ../figuras/cap09/joins.png - 1100
 ```
 
+## Site do livro
+
+A pasta `site/` tem a versão do livro em HTML puro: página inicial com o sumário, um arquivo por capítulo, modo claro e escuro, botão de copiar código e animações passo a passo dos diagramas de fluxo. Não precisa de PHP nem de banco de dados, e todos os links são relativos: basta copiar o conteúdo da pasta `site/` para qualquer pasta de um servidor web (por exemplo, `meublog.com/livro/`).
+
+Para gerar o site de novo depois de alterar ou acrescentar capítulos (requer Python 3.10+ e Pandoc 3):
+
+```bash
+python3 ferramentas/gerar-site.py
+```
+
+O sumário da página inicial vem de `ferramentas/site/sumario.json`; o visual, de `ferramentas/site/assets/`. Os diagramas de sequência do Mermaid (`figuras/fontes/capNN/*.mmd`) viram animações automaticamente.
+
 ## Como usar o código
 
 1. Instale o Docker (Capítulo 1).

@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 6: Funções · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#por-que-criar-funções" id="toc-por-que-criar-funções">6.1 Por que criar funções</a></li>
+<li><a href="#criando-e-chamando-funções" id="toc-criando-e-chamando-funções">6.2 Criando e chamando funções</a></li>
+<li><a href="#parâmetros" id="toc-parâmetros">6.3 Parâmetros</a></li>
+<li><a href="#escopo-onde-cada-variável-existe" id="toc-escopo-onde-cada-variável-existe">6.4 Escopo: onde cada variável existe</a></li>
+<li><a href="#por-valor-ou-por-referência" id="toc-por-valor-ou-por-referência">6.5 Por valor ou por referência</a></li>
+<li><a href="#funções-anônimas-e-closures" id="toc-funções-anônimas-e-closures">6.6 Funções anônimas e closures</a></li>
+<li><a href="#callables-de-primeira-classe" id="toc-callables-de-primeira-classe">6.7 Callables de primeira classe</a></li>
+<li><a href="#o-operador-pipe" id="toc-o-operador-pipe">6.8 O operador pipe</a></li>
+<li><a href="#aplicação-parcial-de-funções" id="toc-aplicação-parcial-de-funções">6.9 Aplicação parcial de funções</a></li>
+<li><a href="#recursão" id="toc-recursão">6.10 Recursão</a></li>
+<li><a href="#funções-que-nunca-retornam-never" id="toc-funções-que-nunca-retornam-never">6.11 Funções que nunca retornam: <code>never</code></a></li>
+<li><a href="#organizando-funções-em-arquivos" id="toc-organizando-funções-em-arquivos">6.12 Organizando funções em arquivos</a></li>
+<li><a href="#projeto-prático-biblioteca-de-utilitários" id="toc-projeto-prático-biblioteca-de-utilitários">6.13 Projeto prático: biblioteca de utilitários</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 6</p><h1>Funções</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap06" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>criar as suas próprias funções, com parâmetros e retorno tipados;</li>
+<li>usar valores padrão, argumentos nomeados, union types e parâmetros variádicos;</li>
+<li>entender o escopo das variáveis e a diferença entre passar por valor e por referência;</li>
+<li>escrever closures e arrow functions e passar funções como argumento;</li>
+<li>usar a sintaxe de callable de primeira classe, o operador pipe do PHP 8.5 e a aplicação parcial do PHP 8.6;</li>
+<li>resolver problemas com recursão;</li>
+<li>construir uma biblioteca de funções utilitárias que o blog vai usar.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 3 a 5.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap06</code> do repositório do livro. Rode os exemplos com <code>docker compose exec php php cap06/exemplos/nome-do-arquivo.php</code>.</p>
+<h2 id="por-que-criar-funções">6.1 Por que criar funções</h2>
+<p>Você já usou dezenas de funções prontas do PHP, como <code>count()</code>, <code>trim()</code> e <code>array_map()</code>. Cada uma resolve um problema específico, tem um nome que diz o que faz e pode ser usada quantas vezes você quiser, sem que você precise saber como ela foi escrita por dentro.</p>
+<p>Criar as suas próprias funções traz as mesmas vantagens para o seu código:</p>
+<ul>
+<li><strong>Evitar repetição.</strong> Um trecho escrito uma vez pode ser chamado de vários lugares. Se ele tiver um erro, você corrige em um lugar só.</li>
+<li><strong>Dar nome às ideias.</strong> <code>calcularFrete($pedido)</code> diz o que acontece. Vinte linhas de contas soltas, não.</li>
+<li><strong>Dividir para conquistar.</strong> Um problema grande vira vários problemas pequenos, cada um em uma função fácil de entender e de testar.</li>
+</ul>
+<h2 id="criando-e-chamando-funções">6.2 Criando e chamando funções</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Definindo uma função</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> saudar(<span class="dt">string</span> <span class="va">$nome</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;Olá, </span><span class="va">$nome</span><span class="st">!&quot;</span><span class="ot">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Chamando a função</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> saudar(<span class="st">&#39;Ana&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>    <span class="co">// Olá, Ana!</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> saudar(<span class="st">&#39;Bruno&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Olá, Bruno!</span></span></code></pre></div>
+<p>Veja as partes de uma função:</p>
+<ul>
+<li><code>function</code> é a palavra que inicia a definição.</li>
+<li><code>saudar</code> é o <strong>nome</strong>. Use um verbo que descreva a ação, em <em>camelCase</em>.</li>
+<li><code>(string $nome)</code> é a lista de <strong>parâmetros</strong>: os valores que a função recebe. Cada um tem um tipo e um nome.</li>
+<li><code>: string</code> é o <strong>tipo de retorno</strong>: o tipo do valor que a função devolve.</li>
+<li>Entre as chaves fica o <strong>corpo</strong>, com o código que a função executa.</li>
+<li><code>return</code> devolve o resultado para quem chamou.</li>
+</ul>
+<p>Quando você chama <code>saudar('Ana')</code>, o valor <code>'Ana'</code> é chamado de <strong>argumento</strong>. Ele é entregue ao parâmetro <code>$nome</code>, e o corpo da função roda com esse valor. A Figura 6.1 mostra esse caminho.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap06/anatomia-funcao.png" alt="Figura 6.1 – Do argumento ao valor de retorno" />
+<figcaption aria-hidden="true">Figura 6.1 – Do argumento ao valor de retorno</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Uma função que não devolve nada usa o tipo de retorno <code>void</code>:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> mostrarLinha(<span class="dt">int</span> <span class="va">$tamanho</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="fu">str_repeat</span>(<span class="st">&#39;-&#39;</span><span class="ot">,</span> <span class="va">$tamanho</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>mostrarLinha(<span class="dv">20</span>)<span class="ot">;</span>  <span class="co">// --------------------</span></span></code></pre></div>
+<p>E o <code>return</code> encerra a função imediatamente, mesmo no meio do corpo:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> ehPar(<span class="dt">int</span> <span class="va">$numero</span>)<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$numero</span> <span class="op">%</span> <span class="dv">2</span> <span class="op">===</span> <span class="dv">0</span>) {</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> sempre declare o tipo de cada parâmetro e o tipo de retorno. Junto com o <code>declare(strict_types=1)</code>, os tipos funcionam como um contrato: quem chama a função sabe o que precisa passar e o que vai receber, e o PHP avisa na hora quando o contrato é quebrado (PHP GROUP, 2026a).</p>
+</aside>
+<h2 id="parâmetros">6.3 Parâmetros</h2>
+<h3 id="valores-padrão">Valores padrão</h3>
+<p>Um parâmetro pode ter um valor padrão, usado quando o argumento não é informado. Parâmetros com valor padrão ficam sempre no fim da lista:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> calcularPrecoFinal(<span class="dt">float</span> <span class="va">$preco</span><span class="ot">,</span> <span class="dt">float</span> <span class="va">$desconto</span> <span class="op">=</span> <span class="fl">0.0</span><span class="ot">,</span> <span class="dt">float</span> <span class="va">$frete</span> <span class="op">=</span> <span class="fl">15.0</span>)<span class="ot">:</span> <span class="dt">float</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$preco</span> <span class="op">-</span> <span class="va">$preco</span> <span class="op">*</span> <span class="va">$desconto</span> <span class="op">+</span> <span class="va">$frete</span><span class="ot">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> calcularPrecoFinal(<span class="fl">100.0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>       <span class="co">// 115</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> calcularPrecoFinal(<span class="fl">100.0</span><span class="ot">,</span> <span class="fl">0.1</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 105</span></span></code></pre></div>
+<h3 id="argumentos-nomeados">Argumentos nomeados</h3>
+<p>E se você quiser informar o frete, mas manter o desconto padrão? Com argumentos posicionais, seria preciso repetir o <code>0.0</code> do desconto. Com <strong>argumentos nomeados</strong>, você diz o nome do parâmetro e pula o resto:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> calcularPrecoFinal(<span class="fl">100.0</span><span class="ot">,</span> frete<span class="ot">:</span> <span class="fl">0.0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>                           <span class="co">// 100</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> calcularPrecoFinal(frete<span class="ot">:</span> <span class="fl">0.0</span><span class="ot">,</span> preco<span class="ot">:</span> <span class="fl">100.0</span><span class="ot">,</span> desconto<span class="ot">:</span> <span class="fl">0.2</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>     <span class="co">// 80</span></span></code></pre></div>
+<p>Com nomes, a ordem não importa, e a chamada fica autoexplicativa. Compare <code>calcularPrecoFinal(100.0, 0.0, 0.0)</code> com <code>calcularPrecoFinal(100.0, frete: 0.0)</code>: no segundo caso, ninguém precisa abrir a função para saber o que aquele zero significa.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.0:</strong> os argumentos nomeados surgiram no PHP 8.0. Eles funcionam com as suas funções e com as funções do próprio PHP, como <code>number_format(num: 1234.5, decimals: 2)</code>.</p>
+</aside>
+<h3 id="tipos-que-aceitam-null">Tipos que aceitam <code>null</code></h3>
+<p>Um <code>?</code> antes do tipo indica que o parâmetro também aceita <code>null</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> apresentar(<span class="dt">string</span> <span class="va">$nome</span><span class="ot">,</span> <span class="ot">?</span><span class="dt">string</span> <span class="va">$apelido</span> <span class="op">=</span> <span class="kw">null</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$apelido</span> <span class="op">===</span> <span class="kw">null</span> <span class="ot">?</span> <span class="va">$nome</span> <span class="ot">:</span> <span class="st">&quot;</span><span class="va">$nome</span><span class="st"> (</span><span class="va">$apelido</span><span class="st">)&quot;</span><span class="ot">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> apresentar(<span class="st">&#39;Carlos&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>          <span class="co">// Carlos</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> apresentar(<span class="st">&#39;Carlos&#39;</span><span class="ot">,</span> <span class="st">&#39;Cadu&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Carlos (Cadu)</span></span></code></pre></div>
+<h3 id="union-types">Union types</h3>
+<p>Quando um parâmetro aceita mais de um tipo, separe-os com <code>|</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> dobrar(<span class="dt">int</span><span class="op">|</span><span class="dt">float</span> <span class="va">$numero</span>)<span class="ot">:</span> <span class="dt">int</span><span class="op">|</span><span class="dt">float</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$numero</span> <span class="op">*</span> <span class="dv">2</span><span class="ot">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(dobrar(<span class="dv">4</span>)<span class="ot">,</span> dobrar(<span class="fl">2.5</span>))<span class="ot">;</span>  <span class="co">// int(8) float(5)</span></span></code></pre></div>
+<p>Com <code>strict_types</code> ligado, passar um tipo que não está na lista gera um erro claro:</p>
+<pre class="text"><code>TypeError: dobrar(): Argument #1 ($numero) must be of type int|float, string given</code></pre>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.0:</strong> os union types (<code>int|float</code>) surgiram no PHP 8.0. O tipo especial <code>mixed</code>, que aceita qualquer valor, também. Use <code>mixed</code> só quando a função realmente aceitar qualquer coisa: quanto mais específico o tipo, mais o PHP consegue proteger você.</p>
+</aside>
+<h3 id="parâmetros-variádicos">Parâmetros variádicos</h3>
+<p>Um parâmetro com <code>...</code> na frente recebe <strong>quantos argumentos forem passados</strong>, reunidos em um array:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> somar(<span class="dt">int</span><span class="op">|</span><span class="dt">float</span> ...<span class="va">$numeros</span>)<span class="ot">:</span> <span class="dt">int</span><span class="op">|</span><span class="dt">float</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">array_sum</span>(<span class="va">$numeros</span>)<span class="ot">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> somar(<span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>           <span class="co">// 3</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> somar(<span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">,</span> <span class="dv">4</span><span class="ot">,</span> <span class="dv">5</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 15</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> somar() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>               <span class="co">// 0</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co">// Espalhando um array como argumentos</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="va">$valores</span> <span class="op">=</span> [<span class="dv">10</span><span class="ot">,</span> <span class="dv">20</span><span class="ot">,</span> <span class="dv">30</span>]<span class="ot">;</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> somar(...<span class="va">$valores</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>    <span class="co">// 60</span></span></code></pre></div>
+<p>O mesmo <code>...</code> aparece em dois papéis: na <strong>definição</strong>, ele junta os argumentos em um array; na <strong>chamada</strong>, ele espalha um array em argumentos, como o spread do Capítulo 5. O parâmetro variádico fica sempre por último:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> montarFrase(<span class="dt">string</span> <span class="va">$separador</span><span class="ot">,</span> <span class="dt">string</span> ...<span class="va">$palavras</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">implode</span>(<span class="va">$separador</span><span class="ot">,</span> <span class="va">$palavras</span>)<span class="ot">;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> montarFrase(<span class="st">&#39; &gt; &#39;</span><span class="ot">,</span> <span class="st">&#39;Início&#39;</span><span class="ot">,</span> <span class="st">&#39;Blog&#39;</span><span class="ot">,</span> <span class="st">&#39;PHP&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Início &gt; Blog &gt; PHP</span></span></code></pre></div>
+<h2 id="escopo-onde-cada-variável-existe">6.4 Escopo: onde cada variável existe</h2>
+<p>Uma função tem o seu próprio <strong>escopo</strong>: as variáveis de fora não existem dentro dela, e as de dentro não existem fora.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="va">$mensagem</span> <span class="op">=</span> <span class="st">&#39;Sou global&#39;</span><span class="ot">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> tentarLer()<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// $mensagem não existe aqui dentro</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">isset</span>(<span class="va">$mensagem</span>) <span class="ot">?</span> <span class="st">&#39;Achei&#39;</span> <span class="ot">:</span> <span class="st">&#39;Não achei&#39;</span><span class="ot">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> tentarLer() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Não achei</span></span></code></pre></div>
+<p>Isso não é uma limitação, é uma proteção. Se as funções enxergassem todas as variáveis do programa, qualquer função poderia alterar qualquer valor, e seria impossível saber de onde veio uma mudança. O jeito certo de entregar um valor a uma função é passá-lo como argumento:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> ler(<span class="dt">string</span> <span class="va">$mensagem</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;Recebi: </span><span class="va">$mensagem</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> ler(<span class="va">$mensagem</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Recebi: Sou global</span></span></code></pre></div>
+<p>A Figura 6.2 mostra a fronteira entre os dois escopos: os dados entram pelos parâmetros e saem pelo <code>return</code>.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap06/escopo.png" alt="Figura 6.2 – O escopo global e o escopo de uma função" />
+<figcaption aria-hidden="true">Figura 6.2 – O escopo global e o escopo de uma função</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> o PHP tem a palavra <code>global</code>, que traz uma variável de fora para dentro da função. Evite-a. Uma função que depende de variáveis globais esconde as suas dependências e fica difícil de testar e de reutilizar. Tudo o que a função precisa deve entrar pelos parâmetros, e tudo o que ela produz deve sair pelo <code>return</code>.</p>
+</aside>
+<h3 id="variáveis-estáticas">Variáveis estáticas</h3>
+<p>Uma variável <code>static</code> dentro de uma função guarda o valor entre uma chamada e outra:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> proximoNumero()<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">static</span> <span class="va">$contador</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">$contador</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$contador</span><span class="ot">;</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> proximoNumero() <span class="op">.</span> <span class="st">&#39; &#39;</span> <span class="op">.</span> proximoNumero() <span class="op">.</span> <span class="st">&#39; &#39;</span> <span class="op">.</span> proximoNumero() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 1 2 3</span></span></code></pre></div>
+<h2 id="por-valor-ou-por-referência">6.5 Por valor ou por referência</h2>
+<p>Por padrão, um argumento é passado <strong>por valor</strong>: a função recebe uma cópia, e o original não muda. Com <code>&amp;</code> antes do parâmetro, ele é passado <strong>por referência</strong>, e a função altera a variável original:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Por valor: a função recebe uma cópia</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> aumentarCopia(<span class="dt">array</span> <span class="va">$precos</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">foreach</span> (<span class="va">$precos</span> <span class="kw">as</span> <span class="va">$i</span> =&gt; <span class="va">$preco</span>) {</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">$precos</span>[<span class="va">$i</span>] <span class="op">=</span> <span class="va">$preco</span> <span class="op">*</span> <span class="fl">1.1</span><span class="ot">;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$precos</span><span class="ot">;</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="co">// Por referência: a função altera o original</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> aumentarOriginal(<span class="dt">array</span> <span class="op">&amp;</span><span class="va">$precos</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">foreach</span> (<span class="va">$precos</span> <span class="kw">as</span> <span class="va">$i</span> =&gt; <span class="va">$preco</span>) {</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>        <span class="va">$precos</span>[<span class="va">$i</span>] <span class="op">=</span> <span class="va">$preco</span> <span class="op">*</span> <span class="fl">1.1</span><span class="ot">;</span></span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a><span class="va">$precos</span> <span class="op">=</span> [<span class="fl">100.0</span><span class="ot">,</span> <span class="fl">200.0</span>]<span class="ot">;</span></span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a><span class="va">$novos</span> <span class="op">=</span> aumentarCopia(<span class="va">$precos</span>)<span class="ot">;</span></span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="va">$precos</span>) <span class="op">.</span> <span class="st">&#39; | &#39;</span> <span class="op">.</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="va">$novos</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 100, 200 | 110, 220</span></span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>aumentarOriginal(<span class="va">$precos</span>)<span class="ot">;</span></span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="va">$precos</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 110, 220</span></span></code></pre></div>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> prefira a primeira forma, que devolve um resultado novo. Uma função que altera os próprios argumentos surpreende quem a usa. Funções como <code>sort()</code> trabalham por referência por motivos históricos, mas, no seu código, use <code>&amp;</code> só quando houver um ganho claro.</p>
+</aside>
+<h2 id="funções-anônimas-e-closures">6.6 Funções anônimas e closures</h2>
+<p>Uma função não precisa ter nome. Uma <strong>função anônima</strong> pode ser guardada em uma variável e chamada por ela:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="va">$dobrar</span> <span class="op">=</span> <span class="kw">function</span> (<span class="dt">int</span> <span class="va">$n</span>)<span class="ot">:</span> <span class="dt">int</span> {</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$n</span> <span class="op">*</span> <span class="dv">2</span><span class="ot">;</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>}<span class="ot">;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$dobrar</span>(<span class="dv">5</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 10</span></span></code></pre></div>
+<p>Repare no ponto e vírgula depois da chave: a função anônima é um <strong>valor</strong>, atribuído a uma variável como qualquer outro.</p>
+<p>Funções anônimas também têm o seu próprio escopo. Para usar uma variável de fora, declare-a com <code>use</code>:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="va">$taxa</span> <span class="op">=</span> <span class="fl">0.1</span><span class="ot">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="va">$comTaxa</span> <span class="op">=</span> <span class="kw">function</span> (<span class="dt">float</span> <span class="va">$valor</span>) <span class="kw">use</span> (<span class="va">$taxa</span>)<span class="ot">:</span> <span class="dt">float</span> {</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$valor</span> <span class="op">+</span> <span class="va">$valor</span> <span class="op">*</span> <span class="va">$taxa</span><span class="ot">;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>}<span class="ot">;</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$comTaxa</span>(<span class="fl">100.0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 110</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="va">$taxa</span> <span class="op">=</span> <span class="fl">0.5</span><span class="ot">;</span></span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$comTaxa</span>(<span class="fl">100.0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 110, e não 150</span></span></code></pre></div>
+<p>O <code>use</code> copia o valor <strong>no momento em que a função é criada</strong>. Mudar <code>$taxa</code> depois não afeta a função. Uma função que carrega consigo valores do lugar onde foi criada se chama <strong>closure</strong> (fechamento). No PHP, toda função anônima é um objeto da classe <code>Closure</code> (PHP GROUP, 2026b).</p>
+<h3 id="arrow-functions">Arrow functions</h3>
+<p>Você já usou as <strong>arrow functions</strong> no Capítulo 5. Elas são uma forma curta de escrever funções anônimas de uma linha só:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="va">$desconto</span> <span class="op">=</span> <span class="fl">0.2</span><span class="ot">;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="va">$comDesconto</span> <span class="op">=</span> <span class="kw">fn</span> (<span class="dt">float</span> <span class="va">$valor</span>)<span class="ot">:</span> <span class="dt">float</span> =&gt; <span class="va">$valor</span> <span class="op">-</span> <span class="va">$valor</span> <span class="op">*</span> <span class="va">$desconto</span><span class="ot">;</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$comDesconto</span>(<span class="fl">100.0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 80</span></span></code></pre></div>
+<p>As diferenças em relação à forma longa são três:</p>
+<ul>
+<li>usam <code>fn</code> em vez de <code>function</code>;</li>
+<li>têm uma única expressão depois de <code>=&gt;</code>, que é devolvida automaticamente, sem <code>return</code>;</li>
+<li><strong>capturam sozinhas</strong> as variáveis de fora, sem precisar de <code>use</code>.</li>
+</ul>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th><code>function () use (...) { }</code></th>
+<th><code>fn () =&gt; ...</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tamanho do corpo</td>
+<td>Quantas linhas quiser</td>
+<td>Uma expressão</td>
+</tr>
+<tr class="even">
+<td><code>return</code></td>
+<td>Obrigatório</td>
+<td>Automático</td>
+</tr>
+<tr class="odd">
+<td>Variáveis de fora</td>
+<td>Só as listadas no <code>use</code></td>
+<td>Todas, automaticamente</td>
+</tr>
+<tr class="even">
+<td>Quando usar</td>
+<td>Lógica com várias etapas</td>
+<td>Regras curtas, como em <code>array_map()</code> e <code>array_filter()</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="funções-como-argumento-e-como-resultado">Funções como argumento e como resultado</h3>
+<p>Como funções são valores, elas podem ser passadas para outras funções. O tipo <code>callable</code> indica um parâmetro que recebe “algo que pode ser chamado”:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> aplicarEmTodos(<span class="dt">array</span> <span class="va">$itens</span><span class="ot">,</span> <span class="kw">callable</span> <span class="va">$regra</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">$resultado</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">foreach</span> (<span class="va">$itens</span> <span class="kw">as</span> <span class="va">$item</span>) {</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>        <span class="va">$resultado</span>[] <span class="op">=</span> <span class="va">$regra</span>(<span class="va">$item</span>)<span class="ot">;</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$resultado</span><span class="ot">;</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(aplicarEmTodos([<span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="dv">3</span>]<span class="ot">,</span> <span class="va">$dobrar</span>))<span class="ot">;</span>  <span class="co">// [2, 4, 6]</span></span></code></pre></div>
+<p>Essa é exatamente a ideia por trás de <code>array_map()</code>: uma função que recebe outra função.</p>
+<p>Uma função também pode <strong>criar e devolver</strong> outra função:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> criarMultiplicador(<span class="dt">int</span> <span class="va">$fator</span>)<span class="ot">:</span> <span class="bu">Closure</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">fn</span> (<span class="dt">int</span> <span class="va">$n</span>)<span class="ot">:</span> <span class="dt">int</span> =&gt; <span class="va">$n</span> <span class="op">*</span> <span class="va">$fator</span><span class="ot">;</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="va">$triplicar</span> <span class="op">=</span> criarMultiplicador(<span class="dv">3</span>)<span class="ot">;</span></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a><span class="va">$decuplicar</span> <span class="op">=</span> criarMultiplicador(<span class="dv">10</span>)<span class="ot">;</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$triplicar</span>(<span class="dv">7</span>) <span class="op">.</span> <span class="st">&#39; &#39;</span> <span class="op">.</span> <span class="va">$decuplicar</span>(<span class="dv">7</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 21 70</span></span></code></pre></div>
+<p>Cada chamada de <code>criarMultiplicador()</code> produz uma função nova, que “lembra” o seu próprio <code>$fator</code>. Esse tipo de função, que cria outras, se chama <strong>fábrica</strong>, e você vai reencontrar essa ideia no padrão Factory, no Capítulo 18.</p>
+<h2 id="callables-de-primeira-classe">6.7 Callables de primeira classe</h2>
+<p>Muitas vezes, a regra que você quer passar para <code>array_map()</code> já existe como função. Em vez de escrever <code>fn (string $s) =&gt; trim($s)</code>, use a sintaxe <code>nomeDaFuncao(...)</code>:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="va">$tamanho</span> <span class="op">=</span> <span class="fu">strlen</span>(...)<span class="ot">;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$tamanho</span>(<span class="st">&#39;PHP&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 3</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="va">$nomes</span> <span class="op">=</span> [<span class="st">&#39;  ana &#39;</span><span class="ot">,</span> <span class="st">&#39; bruno&#39;</span><span class="ot">,</span> <span class="st">&#39;carla  &#39;</span>]<span class="ot">;</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="va">$limpos</span> <span class="op">=</span> <span class="fu">array_map</span>(<span class="fu">trim</span>(...)<span class="ot">,</span> <span class="va">$nomes</span>)<span class="ot">;</span>               <span class="co">// [&#39;ana&#39;, &#39;bruno&#39;, &#39;carla&#39;]</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="va">$maiusculos</span> <span class="op">=</span> <span class="fu">array_map</span>(<span class="fu">mb_strtoupper</span>(...)<span class="ot">,</span> <span class="va">$limpos</span>)<span class="ot">;</span> <span class="co">// [&#39;ANA&#39;, &#39;BRUNO&#39;, &#39;CARLA&#39;]</span></span></code></pre></div>
+<p>O <code>(...)</code> depois do nome não chama a função: ele cria uma <code>Closure</code> que aponta para ela. Funciona com as funções do PHP e com as suas:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> ehMaiorDeIdade(<span class="dt">int</span> <span class="va">$idade</span>)<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$idade</span> <span class="op">&gt;=</span> <span class="dv">18</span><span class="ot">;</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="va">$idades</span> <span class="op">=</span> [<span class="dv">12</span><span class="ot">,</span> <span class="dv">18</span><span class="ot">,</span> <span class="dv">25</span><span class="ot">,</span> <span class="dv">16</span><span class="ot">,</span> <span class="dv">40</span>]<span class="ot">;</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="fu">array_values</span>(<span class="fu">array_filter</span>(<span class="va">$idades</span><span class="ot">,</span> ehMaiorDeIdade(...))))<span class="ot">;</span>  <span class="co">// [18, 25, 40]</span></span></code></pre></div>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.1:</strong> a sintaxe de callable de primeira classe surgiu no PHP 8.1 (PHP GROUP, 2026c). Em códigos antigos, você vai ver a forma com o nome da função em uma string, como <code>array_map('trim', $nomes)</code>. Ela ainda funciona, mas a forma nova é verificada pelo PHP e reconhecida pelos editores de código.</p>
+</aside>
+<h2 id="o-operador-pipe">6.8 O operador pipe</h2>
+<p>Quando você aplica várias funções em sequência, o código fica aninhado e precisa ser lido de dentro para fora:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="va">$titulo</span> <span class="op">=</span> <span class="st">&#39;   Aprendendo PHP Moderno   &#39;</span><span class="ot">;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="va">$resultado</span> <span class="op">=</span> <span class="fu">mb_strtoupper</span>(<span class="fu">trim</span>(<span class="va">$titulo</span>))<span class="ot">;</span></span></code></pre></div>
+<p>Para entender essa linha, você começa pelo meio: primeiro o <code>trim()</code>, depois o <code>mb_strtoupper()</code>. Com três ou quatro funções, fica confuso. O <strong>operador pipe</strong> (<code>|&gt;</code>) resolve isso: ele passa o valor da esquerda como argumento para a função da direita, e as etapas ficam na ordem em que acontecem:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="va">$resultado</span> <span class="op">=</span> <span class="va">$titulo</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> <span class="fu">trim</span>(...)</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> <span class="fu">mb_strtoupper</span>(...)<span class="ot">;</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$resultado</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// APRENDENDO PHP MODERNO</span></span></code></pre></div>
+<p>Leia como uma linha de montagem: pegue o título, tire os espaços, passe para maiúsculas (Figura 6.3).</p>
+<figure>
+<img loading="lazy" src="../figuras/cap06/pipe.png" alt="Figura 6.3 – O valor passando pelas etapas do pipe" />
+<figcaption aria-hidden="true">Figura 6.3 – O valor passando pelas etapas do pipe</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O lado direito do pipe precisa ser uma função que recebe <strong>um único argumento</strong>. Quando a etapa precisa de mais informação, use uma arrow function, <strong>sempre entre parênteses</strong>:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="va">$tags</span> <span class="op">=</span> <span class="st">&#39; PHP, docker ,php,  Postgres &#39;</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> (<span class="kw">fn</span> (<span class="dt">string</span> <span class="va">$s</span>) =&gt; <span class="fu">explode</span>(<span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="va">$s</span>))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> (<span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$partes</span>) =&gt; <span class="fu">array_map</span>(<span class="fu">trim</span>(...)<span class="ot">,</span> <span class="va">$partes</span>))</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> (<span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$partes</span>) =&gt; <span class="fu">array_map</span>(<span class="fu">mb_strtolower</span>(...)<span class="ot">,</span> <span class="va">$partes</span>))</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> <span class="fu">array_unique</span>(...)<span class="ot">;</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="va">$tags</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// php, docker, postgres</span></span></code></pre></div>
+<p>É o mesmo tratamento de tags do Capítulo 5, mas agora cada etapa ocupa uma linha, na ordem natural.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.5:</strong> o operador pipe surgiu no PHP 8.5 (GARFIELD, 2025). Os parênteses em volta da arrow function são obrigatórios. Sem eles, a arrow function “engoliria” o resto da cadeia.</p>
+</aside>
+<h2 id="aplicação-parcial-de-funções">6.9 Aplicação parcial de funções</h2>
+<p>Os parênteses e as arrow functions do exemplo anterior existem só para encaixar funções de vários parâmetros no pipe. O PHP 8.6 trouxe uma solução mais direta: a <strong>aplicação parcial</strong>. Você chama a função com alguns argumentos já preenchidos e coloca um <code>?</code> no lugar do que fica em aberto. O resultado é uma nova função, que recebe só o que faltou:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="va">$emReais</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="ot">?,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$emReais</span>(<span class="fl">1234.5</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 1.234,50</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$emReais</span>(<span class="dv">99</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>      <span class="co">// 99,00</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="va">$trocarEspacos</span> <span class="op">=</span> <span class="fu">str_replace</span>(<span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="st">&#39;-&#39;</span><span class="ot">,</span> <span class="ot">?</span>)<span class="ot">;</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$trocarEspacos</span>(<span class="st">&#39;aprendendo php moderno&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// aprendendo-php-moderno</span></span></code></pre></div>
+<p><code>number_format(?, 2, ',', '.')</code> não chama a função: ele cria uma <code>Closure</code> que espera um número e, quando recebe, chama <code>number_format()</code> com esse número e os outros três argumentos já fixados.</p>
+<p>A aplicação parcial combina com os argumentos nomeados:</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> precoFinal(<span class="dt">float</span> <span class="va">$preco</span><span class="ot">,</span> <span class="dt">float</span> <span class="va">$desconto</span> <span class="op">=</span> <span class="fl">0.0</span><span class="ot">,</span> <span class="dt">float</span> <span class="va">$frete</span> <span class="op">=</span> <span class="fl">15.0</span>)<span class="ot">:</span> <span class="dt">float</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$preco</span> <span class="op">-</span> <span class="va">$preco</span> <span class="op">*</span> <span class="va">$desconto</span> <span class="op">+</span> <span class="va">$frete</span><span class="ot">;</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="va">$freteGratis</span> <span class="op">=</span> precoFinal(<span class="ot">?,</span> frete<span class="ot">:</span> <span class="fl">0.0</span>)<span class="ot">;</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$freteGratis</span>(<span class="fl">200.0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 200</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a><span class="va">$blackFriday</span> <span class="op">=</span> precoFinal(<span class="ot">?,</span> desconto<span class="ot">:</span> <span class="fl">0.3</span><span class="ot">,</span> frete<span class="ot">:</span> <span class="fl">0.0</span>)<span class="ot">;</span></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$blackFriday</span>(<span class="fl">200.0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 140</span></span></code></pre></div>
+<p>E o <code>...</code> deixa <strong>todos</strong> os argumentos restantes em aberto:</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="va">$juntarComHifen</span> <span class="op">=</span> <span class="fu">implode</span>(<span class="st">&#39;-&#39;</span><span class="ot">,</span> ...)<span class="ot">;</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$juntarComHifen</span>([<span class="st">&#39;a&#39;</span><span class="ot">,</span> <span class="st">&#39;b&#39;</span><span class="ot">,</span> <span class="st">&#39;c&#39;</span>]) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// a-b-c</span></span></code></pre></div>
+<p>Onde a aplicação parcial brilha de verdade é no pipe. Com ela, as etapas que precisavam de arrow functions entre parênteses ficam limpas:</p>
+<div class="sourceCode" id="cb28"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="va">$slug</span> <span class="op">=</span> <span class="st">&#39;  Aprendendo PHP Moderno  &#39;</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> <span class="fu">trim</span>(...)</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> <span class="fu">mb_strtolower</span>(...)</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> <span class="fu">str_replace</span>(<span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="st">&#39;-&#39;</span><span class="ot">,</span> <span class="ot">?</span>)<span class="ot">;</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$slug</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// aprendendo-php-moderno</span></span></code></pre></div>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.6:</strong> a aplicação parcial de funções é a principal novidade de sintaxe do PHP 8.6 (GARFIELD; LE BLANC, 2025). O <code>?</code> marca exatamente um argumento em aberto, e o <code>...</code> marca todos os que sobraram (PHP GROUP, 2026d).</p>
+</aside>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Forma</th>
+<th>Exemplo</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Chamada normal</td>
+<td><code>trim($texto)</code></td>
+<td>O valor</td>
+</tr>
+<tr class="even">
+<td>Callable de primeira classe (8.1)</td>
+<td><code>trim(...)</code></td>
+<td>Uma <code>Closure</code> que recebe todos os argumentos</td>
+</tr>
+<tr class="odd">
+<td>Aplicação parcial (8.6)</td>
+<td><code>str_replace(' ', '-', ?)</code></td>
+<td>Uma <code>Closure</code> que recebe só os que ficaram em aberto</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="recursão">6.10 Recursão</h2>
+<p>Uma função <strong>recursiva</strong> chama a si mesma. O exemplo clássico é o fatorial, em que 5! = 5 × 4 × 3 × 2 × 1:</p>
+<div class="sourceCode" id="cb29"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> fatorial(<span class="dt">int</span> <span class="va">$n</span>)<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$n</span> <span class="op">&lt;=</span> <span class="dv">1</span>) {</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="dv">1</span><span class="ot">;</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$n</span> <span class="op">*</span> fatorial(<span class="va">$n</span> <span class="op">-</span> <span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> fatorial(<span class="dv">5</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 120</span></span></code></pre></div>
+<p>Toda função recursiva tem duas partes: o <strong>caso base</strong>, que para a recursão (<code>$n &lt;= 1</code>), e o <strong>caso recursivo</strong>, que resolve um pedaço do problema e chama a função para o resto. Sem o caso base, a função chamaria a si mesma para sempre, até o PHP esgotar a memória.</p>
+<p>A Figura 6.4 mostra as chamadas de <code>fatorial(5)</code>. Cada chamada espera a seguinte terminar. Quando o caso base é alcançado, os resultados voltam, multiplicando-se pelo caminho.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap06/recursao-fatorial.png" alt="Figura 6.4 – As chamadas recursivas de fatorial(5)" />
+<figcaption aria-hidden="true">Figura 6.4 – As chamadas recursivas de fatorial(5)</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;Programa&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;fatorial(5)&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;fatorial(4)&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;fatorial(3)&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;fatorial(2)&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;fatorial(1)&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;chama&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 2, &quot;volta&quot;: false, &quot;texto&quot;: &quot;5 * fatorial(4)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 3, &quot;volta&quot;: false, &quot;texto&quot;: &quot;4 * fatorial(3)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 3, &quot;para&quot;: 4, &quot;volta&quot;: false, &quot;texto&quot;: &quot;3 * fatorial(2)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 4, &quot;para&quot;: 5, &quot;volta&quot;: false, &quot;texto&quot;: &quot;2 * fatorial(1)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 5, &quot;para&quot;: 5, &quot;texto&quot;: &quot;caso base: devolve 1&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 5, &quot;para&quot;: 4, &quot;volta&quot;: true, &quot;texto&quot;: &quot;1&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 4, &quot;para&quot;: 3, &quot;volta&quot;: true, &quot;texto&quot;: &quot;2 * 1 = 2&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 3, &quot;para&quot;: 2, &quot;volta&quot;: true, &quot;texto&quot;: &quot;3 * 2 = 6&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 1, &quot;volta&quot;: true, &quot;texto&quot;: &quot;4 * 6 = 24&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 1, &quot;para&quot;: 0, &quot;volta&quot;: true, &quot;texto&quot;: &quot;5 * 24 = 120&quot;, &quot;bloco&quot;: null}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O fatorial é didático, mas um <code>for</code> resolveria. A recursão mostra o seu valor com estruturas que têm níveis dentro de níveis, como pastas, comentários com respostas ou categorias com subcategorias:</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="va">$categorias</span> <span class="op">=</span> [</span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Programação&#39;</span><span class="ot">,</span> <span class="st">&#39;filhas&#39;</span> =&gt; [</span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>        [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;PHP&#39;</span><span class="ot">,</span> <span class="st">&#39;filhas&#39;</span> =&gt; [</span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>            [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Laravel&#39;</span><span class="ot">,</span> <span class="st">&#39;filhas&#39;</span> =&gt; []]<span class="ot">,</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>            [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Symfony&#39;</span><span class="ot">,</span> <span class="st">&#39;filhas&#39;</span> =&gt; []]<span class="ot">,</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>        ]]<span class="ot">,</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a>        [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;JavaScript&#39;</span><span class="ot">,</span> <span class="st">&#39;filhas&#39;</span> =&gt; []]<span class="ot">,</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a>    ]]<span class="ot">,</span></span>
+<span id="cb30-11"><a href="#cb30-11" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Banco de dados&#39;</span><span class="ot">,</span> <span class="st">&#39;filhas&#39;</span> =&gt; [</span>
+<span id="cb30-12"><a href="#cb30-12" aria-hidden="true" tabindex="-1"></a>        [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;PostgreSQL&#39;</span><span class="ot">,</span> <span class="st">&#39;filhas&#39;</span> =&gt; []]<span class="ot">,</span></span>
+<span id="cb30-13"><a href="#cb30-13" aria-hidden="true" tabindex="-1"></a>    ]]<span class="ot">,</span></span>
+<span id="cb30-14"><a href="#cb30-14" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb30-15"><a href="#cb30-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-16"><a href="#cb30-16" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> mostrarArvore(<span class="dt">array</span> <span class="va">$categorias</span><span class="ot">,</span> <span class="dt">int</span> <span class="va">$nivel</span> <span class="op">=</span> <span class="dv">0</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb30-17"><a href="#cb30-17" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb30-18"><a href="#cb30-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">foreach</span> (<span class="va">$categorias</span> <span class="kw">as</span> <span class="va">$categoria</span>) {</span>
+<span id="cb30-19"><a href="#cb30-19" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="fu">str_repeat</span>(<span class="st">&#39;  &#39;</span><span class="ot">,</span> <span class="va">$nivel</span>) <span class="op">.</span> <span class="st">&#39;- &#39;</span> <span class="op">.</span> <span class="va">$categoria</span>[<span class="st">&#39;nome&#39;</span>] <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb30-20"><a href="#cb30-20" aria-hidden="true" tabindex="-1"></a>        mostrarArvore(<span class="va">$categoria</span>[<span class="st">&#39;filhas&#39;</span>]<span class="ot">,</span> <span class="va">$nivel</span> <span class="op">+</span> <span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb30-21"><a href="#cb30-21" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb30-22"><a href="#cb30-22" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb30-23"><a href="#cb30-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-24"><a href="#cb30-24" aria-hidden="true" tabindex="-1"></a>mostrarArvore(<span class="va">$categorias</span>)<span class="ot">;</span></span></code></pre></div>
+<pre class="text"><code>- Programação
+  - PHP
+    - Laravel
+    - Symfony
+  - JavaScript
+- Banco de dados
+  - PostgreSQL</code></pre>
+<p>A função não sabe quantos níveis a árvore tem, e nem precisa: ela mostra um nível e delega os filhos a si mesma. Aqui, o caso base é implícito: quando a lista de filhas está vazia, o <code>foreach</code> não roda, e a função termina.</p>
+<h2 id="funções-que-nunca-retornam-never">6.11 Funções que nunca retornam: <code>never</code></h2>
+<p>O tipo de retorno <code>never</code> indica uma função que <strong>nunca termina normalmente</strong>: ela sempre encerra o programa ou lança um erro.</p>
+<div class="sourceCode" id="cb32"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> encerrarComErro(<span class="dt">string</span> <span class="va">$mensagem</span>)<span class="ot">:</span> <span class="dt">never</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">fwrite</span>(<span class="cn">STDERR</span><span class="ot">,</span> <span class="st">&quot;Erro: </span><span class="va">$mensagem</span><span class="sc">\n</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">exit</span>(<span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a><span class="va">$arquivo</span> <span class="op">=</span> <span class="st">&#39;config.ini&#39;</span><span class="ot">;</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="op">!</span><span class="fu">file_exists</span>(<span class="va">$arquivo</span>)) {</span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a>    encerrarComErro(<span class="st">&quot;o arquivo </span><span class="va">$arquivo</span><span class="st"> não existe.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>O <code>never</code>, do PHP 8.1, documenta essa intenção e permite que o PHP e as ferramentas de análise de código, como o PHPStan do Capítulo 20, saibam que nada depois daquela chamada vai rodar. <code>STDERR</code> é o canal de erros do terminal, separado da saída normal.</p>
+<h2 id="organizando-funções-em-arquivos">6.12 Organizando funções em arquivos</h2>
+<p>Conforme o número de funções cresce, faz sentido guardá-las em arquivos separados e carregá-las onde forem necessárias. Para isso, use <code>require_once</code>:</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/utilitarios.php&#39;</span><span class="ot">;</span></span></code></pre></div>
+<ul>
+<li><code>require_once</code> carrega o arquivo uma única vez, mesmo que a linha seja executada de novo. Se o arquivo não existir, o programa para com um erro.</li>
+<li><code>__DIR__</code> é uma constante com a pasta do arquivo atual. Usá-la garante que o caminho funcione de qualquer lugar de onde o script for chamado.</li>
+</ul>
+<p>Existe também o <code>include</code>, que só mostra um aviso quando o arquivo não existe, e o programa continua. Para código, prefira sempre <code>require_once</code>: se uma função não foi carregada, é melhor parar logo. No Capítulo 15, o Composer vai fazer esse carregamento automaticamente, e você não vai mais precisar escrever <code>require_once</code>.</p>
+<h2 id="projeto-prático-biblioteca-de-utilitários">6.13 Projeto prático: biblioteca de utilitários</h2>
+<p>Agora você vai criar cinco funções que o blog da Parte 6 vai usar:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Função</th>
+<th>O que faz</th>
+<th>Exemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gerarSlug()</code></td>
+<td>Cria o trecho amigável da URL de um post</td>
+<td><code>'Ação &amp; Reação'</code> → <code>'acao-reacao'</code></td>
+</tr>
+<tr class="even">
+<td><code>resumirTexto()</code></td>
+<td>Corta um texto sem quebrar palavras, para listagens</td>
+<td><code>'Uma frase um pouco maior...'</code> → <code>'Uma frase um pouco...'</code></td>
+</tr>
+<tr class="odd">
+<td><code>tempoDeLeitura()</code></td>
+<td>Estima os minutos de leitura de um post</td>
+<td>450 palavras → <code>3</code></td>
+</tr>
+<tr class="even">
+<td><code>formatarData()</code></td>
+<td>Escreve datas em português</td>
+<td><code>'5 de dezembro de 2026'</code></td>
+</tr>
+<tr class="odd">
+<td><code>formatarMoeda()</code></td>
+<td>Formata valores em reais</td>
+<td><code>1234.5</code> → <code>'R$ 1.234,50'</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="o-arquivo-de-funções">O arquivo de funções</h3>
+<p>Crie <code>cap06/projeto/src/utilitarios.php</code>:</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a><span class="co"> * Transforma um texto em um &quot;slug&quot;, o trecho de URL amigável.</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="co"> * Exemplo: &quot;Olá, Mundo do PHP!&quot; vira &quot;ola-mundo-do-php&quot;.</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> gerarSlug(<span class="dt">string</span> <span class="va">$texto</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$separador</span> <span class="op">=</span> <span class="st">&#39;-&#39;</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Remove acentos e passa para minúsculas: &quot;Ação&quot; vira &quot;acao&quot;</span></span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">$semAcentos</span> <span class="op">=</span> <span class="fu">transliterator_transliterate</span>(<span class="st">&#39;Any-Latin; Latin-ASCII; Lower()&#39;</span><span class="ot">,</span> <span class="va">$texto</span>)<span class="ot">;</span></span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Troca tudo o que não for letra ou número pelo separador</span></span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">$slug</span> <span class="op">=</span> <span class="fu">preg_replace</span>(<span class="st">&#39;/[^a-z0-9]+/&#39;</span><span class="ot">,</span> <span class="va">$separador</span><span class="ot">,</span> <span class="va">$semAcentos</span>)<span class="ot">;</span></span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-17"><a href="#cb34-17" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Remove separadores sobrando no início e no fim</span></span>
+<span id="cb34-18"><a href="#cb34-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">trim</span>(<span class="va">$slug</span><span class="ot">,</span> <span class="va">$separador</span>)<span class="ot">;</span></span>
+<span id="cb34-19"><a href="#cb34-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb34-20"><a href="#cb34-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-21"><a href="#cb34-21" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb34-22"><a href="#cb34-22" aria-hidden="true" tabindex="-1"></a><span class="co"> * Corta um texto em um limite de caracteres sem quebrar palavras no meio.</span></span>
+<span id="cb34-23"><a href="#cb34-23" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb34-24"><a href="#cb34-24" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> resumirTexto(<span class="dt">string</span> <span class="va">$texto</span><span class="ot">,</span> <span class="dt">int</span> <span class="va">$limite</span> <span class="op">=</span> <span class="dv">160</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$sufixo</span> <span class="op">=</span> <span class="st">&#39;...&#39;</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb34-25"><a href="#cb34-25" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb34-26"><a href="#cb34-26" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Remove tags HTML e junta espaços e quebras de linha repetidos</span></span>
+<span id="cb34-27"><a href="#cb34-27" aria-hidden="true" tabindex="-1"></a>    <span class="va">$limpo</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="fu">preg_replace</span>(<span class="st">&#39;/\s+/&#39;</span><span class="ot">,</span> <span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="fu">strip_tags</span>(<span class="va">$texto</span>)))<span class="ot">;</span></span>
+<span id="cb34-28"><a href="#cb34-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-29"><a href="#cb34-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">mb_strlen</span>(<span class="va">$limpo</span>) <span class="op">&lt;=</span> <span class="va">$limite</span>) {</span>
+<span id="cb34-30"><a href="#cb34-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">$limpo</span><span class="ot">;</span></span>
+<span id="cb34-31"><a href="#cb34-31" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb34-32"><a href="#cb34-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-33"><a href="#cb34-33" aria-hidden="true" tabindex="-1"></a>    <span class="va">$cortado</span> <span class="op">=</span> <span class="fu">mb_substr</span>(<span class="va">$limpo</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">,</span> <span class="va">$limite</span>)<span class="ot">;</span></span>
+<span id="cb34-34"><a href="#cb34-34" aria-hidden="true" tabindex="-1"></a>    <span class="va">$ultimoEspaco</span> <span class="op">=</span> <span class="fu">mb_strrpos</span>(<span class="va">$cortado</span><span class="ot">,</span> <span class="st">&#39; &#39;</span>)<span class="ot">;</span></span>
+<span id="cb34-35"><a href="#cb34-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-36"><a href="#cb34-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$ultimoEspaco</span> <span class="op">!==</span> <span class="kw">false</span>) {</span>
+<span id="cb34-37"><a href="#cb34-37" aria-hidden="true" tabindex="-1"></a>        <span class="va">$cortado</span> <span class="op">=</span> <span class="fu">mb_substr</span>(<span class="va">$cortado</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">,</span> <span class="va">$ultimoEspaco</span>)<span class="ot">;</span></span>
+<span id="cb34-38"><a href="#cb34-38" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb34-39"><a href="#cb34-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-40"><a href="#cb34-40" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Tira pontuação solta no fim antes de acrescentar o sufixo</span></span>
+<span id="cb34-41"><a href="#cb34-41" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">rtrim</span>(<span class="va">$cortado</span><span class="ot">,</span> <span class="st">&#39; .,;:!?-&#39;</span>) <span class="op">.</span> <span class="va">$sufixo</span><span class="ot">;</span></span>
+<span id="cb34-42"><a href="#cb34-42" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb34-43"><a href="#cb34-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-44"><a href="#cb34-44" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb34-45"><a href="#cb34-45" aria-hidden="true" tabindex="-1"></a><span class="co"> * Estima o tempo de leitura de um texto, em minutos (no mínimo 1).</span></span>
+<span id="cb34-46"><a href="#cb34-46" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb34-47"><a href="#cb34-47" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> tempoDeLeitura(<span class="dt">string</span> <span class="va">$texto</span><span class="ot">,</span> <span class="dt">int</span> <span class="va">$palavrasPorMinuto</span> <span class="op">=</span> <span class="dv">200</span>)<span class="ot">:</span> <span class="dt">int</span></span>
+<span id="cb34-48"><a href="#cb34-48" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb34-49"><a href="#cb34-49" aria-hidden="true" tabindex="-1"></a>    <span class="va">$palavras</span> <span class="op">=</span> <span class="fu">preg_split</span>(<span class="st">&#39;/\s+/&#39;</span><span class="ot">,</span> <span class="fu">trim</span>(<span class="fu">strip_tags</span>(<span class="va">$texto</span>))<span class="ot">,</span> flags<span class="ot">:</span> <span class="cn">PREG_SPLIT_NO_EMPTY</span>)<span class="ot">;</span></span>
+<span id="cb34-50"><a href="#cb34-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-51"><a href="#cb34-51" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">max</span>(<span class="dv">1</span><span class="ot">,</span> (<span class="dt">int</span>) <span class="fu">ceil</span>(<span class="fu">count</span>(<span class="va">$palavras</span>) <span class="op">/</span> <span class="va">$palavrasPorMinuto</span>))<span class="ot">;</span></span>
+<span id="cb34-52"><a href="#cb34-52" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb34-53"><a href="#cb34-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-54"><a href="#cb34-54" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb34-55"><a href="#cb34-55" aria-hidden="true" tabindex="-1"></a><span class="co"> * Formata uma data por extenso em português.</span></span>
+<span id="cb34-56"><a href="#cb34-56" aria-hidden="true" tabindex="-1"></a><span class="co"> * O padrão segue a notação da biblioteca ICU: &quot;d &#39;de&#39; MMMM &#39;de&#39; y&quot; gera &quot;5 de dezembro de 2026&quot;.</span></span>
+<span id="cb34-57"><a href="#cb34-57" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb34-58"><a href="#cb34-58" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> formatarData(<span class="bu">DateTimeInterface</span> <span class="va">$data</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$padrao</span> <span class="op">=</span> <span class="st">&quot;d &#39;de&#39; MMMM &#39;de&#39; y&quot;</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb34-59"><a href="#cb34-59" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb34-60"><a href="#cb34-60" aria-hidden="true" tabindex="-1"></a>    <span class="va">$formatador</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">IntlDateFormatter</span>(</span>
+<span id="cb34-61"><a href="#cb34-61" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;pt_BR&#39;</span><span class="ot">,</span></span>
+<span id="cb34-62"><a href="#cb34-62" aria-hidden="true" tabindex="-1"></a>        <span class="bu">IntlDateFormatter</span>::<span class="cn">NONE</span><span class="ot">,</span></span>
+<span id="cb34-63"><a href="#cb34-63" aria-hidden="true" tabindex="-1"></a>        <span class="bu">IntlDateFormatter</span>::<span class="cn">NONE</span><span class="ot">,</span></span>
+<span id="cb34-64"><a href="#cb34-64" aria-hidden="true" tabindex="-1"></a>        <span class="va">$data</span>-&gt;getTimezone()<span class="ot">,</span></span>
+<span id="cb34-65"><a href="#cb34-65" aria-hidden="true" tabindex="-1"></a>        pattern<span class="ot">:</span> <span class="va">$padrao</span><span class="ot">,</span></span>
+<span id="cb34-66"><a href="#cb34-66" aria-hidden="true" tabindex="-1"></a>    )<span class="ot">;</span></span>
+<span id="cb34-67"><a href="#cb34-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-68"><a href="#cb34-68" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$formatador</span>-&gt;format(<span class="va">$data</span>)<span class="ot">;</span></span>
+<span id="cb34-69"><a href="#cb34-69" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb34-70"><a href="#cb34-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-71"><a href="#cb34-71" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb34-72"><a href="#cb34-72" aria-hidden="true" tabindex="-1"></a><span class="co"> * Formata um valor como moeda brasileira: 1234.5 vira &quot;R$ 1.234,50&quot;.</span></span>
+<span id="cb34-73"><a href="#cb34-73" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb34-74"><a href="#cb34-74" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> formatarMoeda(<span class="dt">float</span> <span class="va">$valor</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb34-75"><a href="#cb34-75" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb34-76"><a href="#cb34-76" aria-hidden="true" tabindex="-1"></a>    <span class="va">$formatador</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">NumberFormatter</span>(<span class="st">&#39;pt_BR&#39;</span><span class="ot">,</span> <span class="bu">NumberFormatter</span>::<span class="cn">CURRENCY</span>)<span class="ot">;</span></span>
+<span id="cb34-77"><a href="#cb34-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-78"><a href="#cb34-78" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$formatador</span>-&gt;formatCurrency(<span class="va">$valor</span><span class="ot">,</span> <span class="st">&#39;BRL&#39;</span>)<span class="ot">;</span></span>
+<span id="cb34-79"><a href="#cb34-79" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Algumas funções usam recursos que ainda não foram explicados em detalhes:</p>
+<ul>
+<li><code>transliterator_transliterate()</code>, <code>IntlDateFormatter</code> e <code>NumberFormatter</code> vêm da extensão <code>intl</code>, instalada no Capítulo 2. Ela conhece as regras de cada idioma, como os nomes dos meses em português e o formato da nossa moeda (PHP GROUP, 2026e).</li>
+<li><code>preg_replace()</code> e <code>preg_split()</code> usam <strong>expressões regulares</strong>, padrões para encontrar trechos de texto. <code>/[^a-z0-9]+/</code> significa “um ou mais caracteres que não sejam letras de a a z nem algarismos”, e <code>/\s+/</code> significa “um ou mais espaços, tabulações ou quebras de linha”. Você vai ver expressões regulares com mais calma no Capítulo 8.</li>
+<li><code>DateTimeInterface</code> é o tipo das datas no PHP. Datas são o assunto do Capítulo 8.</li>
+<li>Os comentários que começam com <code>/**</code> são <strong>DocBlocks</strong>, um padrão de documentação que os editores mostram quando você passa o mouse sobre a função.</li>
+</ul>
+<p>Repare que nenhuma função usa <code>echo</code>. Todas recebem dados pelos parâmetros e devolvem o resultado pelo <code>return</code>. Por isso, elas servem tanto para o terminal quanto para uma página web ou para uma API, e podem ser testadas com facilidade.</p>
+<h3 id="usando-as-funções">Usando as funções</h3>
+<p>Crie <code>cap06/projeto/demo.php</code>:</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/utilitarios.php&#39;</span><span class="ot">;</span></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a><span class="va">$titulo</span> <span class="op">=</span> <span class="st">&#39;Ação &amp; Reação: 10 dicas de PHP 8.6!&#39;</span><span class="ot">;</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a><span class="va">$conteudo</span> <span class="op">=</span> <span class="ss">&lt;&lt;&lt;HTML</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&lt;</span><span class="kw">p</span><span class="dt">&gt;</span>O PHP 8.6 chegou com <span class="dt">&lt;</span><span class="kw">strong</span><span class="dt">&gt;</span>aplicação parcial de funções<span class="dt">&lt;/</span><span class="kw">strong</span><span class="dt">&gt;</span>, um recurso que</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>    combina muito bem com o operador pipe do PHP 8.5.<span class="dt">&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&lt;</span><span class="kw">p</span><span class="dt">&gt;</span>Neste post, você vai ver exemplos práticos de cada novidade e entender quando</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>    vale a pena usá-las no dia a dia.<span class="dt">&lt;/</span><span class="kw">p</span><span class="dt">&gt;</span></span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a><span class="ss">    HTML</span>;</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a><span class="va">$publicadoEm</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-05 14:30&#39;</span><span class="ot">,</span> <span class="kw">new</span> <span class="bu">DateTimeZone</span>(<span class="st">&#39;America/Sao_Paulo&#39;</span>))<span class="ot">;</span></span>
+<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-16"><a href="#cb35-16" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Slug: &#39;</span> <span class="op">.</span> gerarSlug(<span class="va">$titulo</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb35-17"><a href="#cb35-17" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Resumo: &#39;</span> <span class="op">.</span> resumirTexto(<span class="va">$conteudo</span><span class="ot">,</span> <span class="dv">80</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb35-18"><a href="#cb35-18" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Leitura: &#39;</span> <span class="op">.</span> tempoDeLeitura(<span class="va">$conteudo</span>) <span class="op">.</span> <span class="st">&quot; min</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb35-19"><a href="#cb35-19" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Publicado em: &#39;</span> <span class="op">.</span> formatarData(<span class="va">$publicadoEm</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb35-20"><a href="#cb35-20" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Data curta: &#39;</span> <span class="op">.</span> formatarData(<span class="va">$publicadoEm</span><span class="ot">,</span> <span class="st">&#39;dd/MM/yyyy HH:mm&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb35-21"><a href="#cb35-21" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Dia da semana: &#39;</span> <span class="op">.</span> formatarData(<span class="va">$publicadoEm</span><span class="ot">,</span> <span class="st">&#39;EEEE&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb35-22"><a href="#cb35-22" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Preço do curso: &#39;</span> <span class="op">.</span> formatarMoeda(<span class="fl">1234.5</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb35-23"><a href="#cb35-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-24"><a href="#cb35-24" aria-hidden="true" tabindex="-1"></a><span class="co">// As funções combinam bem com o pipe e a aplicação parcial</span></span>
+<span id="cb35-25"><a href="#cb35-25" aria-hidden="true" tabindex="-1"></a><span class="va">$urlDoPost</span> <span class="op">=</span> <span class="va">$titulo</span></span>
+<span id="cb35-26"><a href="#cb35-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> gerarSlug(...)</span>
+<span id="cb35-27"><a href="#cb35-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">|&gt;</span> <span class="fu">sprintf</span>(<span class="st">&#39;https://meublog.dev/posts/%s&#39;</span><span class="ot">,</span> <span class="ot">?</span>)<span class="ot">;</span></span>
+<span id="cb35-28"><a href="#cb35-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-29"><a href="#cb35-29" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;URL: </span><span class="va">$urlDoPost</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Slug: acao-reacao-10-dicas-de-php-8-6
+Resumo: O PHP 8.6 chegou com aplicação parcial de funções, um recurso que combina muito...
+Leitura: 1 min
+Publicado em: 5 de dezembro de 2026
+Data curta: 05/12/2026 14:30
+Dia da semana: sábado
+Preço do curso: R$ 1.234,50
+URL: https://meublog.dev/posts/acao-reacao-10-dicas-de-php-8-6</code></pre>
+<h3 id="verificando-as-funções">Verificando as funções</h3>
+<p>Como saber se as funções continuam certas depois de uma alteração? Escrevendo verificações automáticas. Crie <code>cap06/projeto/testes.php</code>:</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/src/utilitarios.php&#39;</span><span class="ot">;</span></span>
+<span id="cb37-6"><a href="#cb37-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-7"><a href="#cb37-7" aria-hidden="true" tabindex="-1"></a><span class="co">// Um verificador simples: compara o resultado com o esperado e mostra OK ou FALHOU</span></span>
+<span id="cb37-8"><a href="#cb37-8" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> verificar(<span class="dt">string</span> <span class="va">$descricao</span><span class="ot">,</span> <span class="dt">mixed</span> <span class="va">$obtido</span><span class="ot">,</span> <span class="dt">mixed</span> <span class="va">$esperado</span>)<span class="ot">:</span> <span class="dt">bool</span></span>
+<span id="cb37-9"><a href="#cb37-9" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb37-10"><a href="#cb37-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">$passou</span> <span class="op">=</span> <span class="va">$obtido</span> <span class="op">===</span> <span class="va">$esperado</span><span class="ot">;</span></span>
+<span id="cb37-11"><a href="#cb37-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">$marca</span> <span class="op">=</span> <span class="va">$passou</span> <span class="ot">?</span> <span class="st">&#39;OK     &#39;</span> <span class="ot">:</span> <span class="st">&#39;FALHOU &#39;</span><span class="ot">;</span></span>
+<span id="cb37-12"><a href="#cb37-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-13"><a href="#cb37-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="va">$marca</span> <span class="op">.</span> <span class="va">$descricao</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb37-14"><a href="#cb37-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-15"><a href="#cb37-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span><span class="va">$passou</span>) {</span>
+<span id="cb37-16"><a href="#cb37-16" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&#39;       esperado: &#39;</span> <span class="op">.</span> <span class="fu">var_export</span>(<span class="va">$esperado</span><span class="ot">,</span> <span class="kw">true</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb37-17"><a href="#cb37-17" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&#39;       obtido:   &#39;</span> <span class="op">.</span> <span class="fu">var_export</span>(<span class="va">$obtido</span><span class="ot">,</span> <span class="kw">true</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb37-18"><a href="#cb37-18" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb37-19"><a href="#cb37-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-20"><a href="#cb37-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$passou</span><span class="ot">;</span></span>
+<span id="cb37-21"><a href="#cb37-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb37-22"><a href="#cb37-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-23"><a href="#cb37-23" aria-hidden="true" tabindex="-1"></a><span class="va">$resultados</span> <span class="op">=</span> [</span>
+<span id="cb37-24"><a href="#cb37-24" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;slug simples&#39;</span><span class="ot">,</span> gerarSlug(<span class="st">&#39;Olá Mundo&#39;</span>)<span class="ot">,</span> <span class="st">&#39;ola-mundo&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-25"><a href="#cb37-25" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;slug com pontuação&#39;</span><span class="ot">,</span> gerarSlug(<span class="st">&#39;PHP 8.6: o que mudou?&#39;</span>)<span class="ot">,</span> <span class="st">&#39;php-8-6-o-que-mudou&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-26"><a href="#cb37-26" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;slug com acentos&#39;</span><span class="ot">,</span> gerarSlug(<span class="st">&#39;Ação, Reação e Coração&#39;</span>)<span class="ot">,</span> <span class="st">&#39;acao-reacao-e-coracao&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-27"><a href="#cb37-27" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;slug com separador&#39;</span><span class="ot">,</span> gerarSlug(<span class="st">&#39;Meu Post&#39;</span><span class="ot">,</span> <span class="st">&#39;_&#39;</span>)<span class="ot">,</span> <span class="st">&#39;meu_post&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-28"><a href="#cb37-28" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;slug sem sobras&#39;</span><span class="ot">,</span> gerarSlug(<span class="st">&#39;  --Olá!--  &#39;</span>)<span class="ot">,</span> <span class="st">&#39;ola&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-29"><a href="#cb37-29" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;resumo curto fica igual&#39;</span><span class="ot">,</span> resumirTexto(<span class="st">&#39;Texto curto&#39;</span><span class="ot">,</span> <span class="dv">50</span>)<span class="ot">,</span> <span class="st">&#39;Texto curto&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-30"><a href="#cb37-30" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;resumo não corta palavra&#39;</span><span class="ot">,</span> resumirTexto(<span class="st">&#39;Uma frase um pouco maior que o limite&#39;</span><span class="ot">,</span> <span class="dv">20</span>)<span class="ot">,</span> <span class="st">&#39;Uma frase um pouco...&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-31"><a href="#cb37-31" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;resumo remove HTML&#39;</span><span class="ot">,</span> resumirTexto(<span class="st">&#39;&lt;p&gt;Olá &lt;b&gt;mundo&lt;/b&gt;&lt;/p&gt;&#39;</span>)<span class="ot">,</span> <span class="st">&#39;Olá mundo&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-32"><a href="#cb37-32" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;leitura mínima de 1 minuto&#39;</span><span class="ot">,</span> tempoDeLeitura(<span class="st">&#39;poucas palavras&#39;</span>)<span class="ot">,</span> <span class="dv">1</span>)<span class="ot">,</span></span>
+<span id="cb37-33"><a href="#cb37-33" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;leitura de 450 palavras&#39;</span><span class="ot">,</span> tempoDeLeitura(<span class="fu">str_repeat</span>(<span class="st">&#39;palavra &#39;</span><span class="ot">,</span> <span class="dv">450</span>))<span class="ot">,</span> <span class="dv">3</span>)<span class="ot">,</span></span>
+<span id="cb37-34"><a href="#cb37-34" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;data por extenso&#39;</span><span class="ot">,</span> formatarData(<span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-01-15&#39;</span>))<span class="ot">,</span> <span class="st">&#39;15 de janeiro de 2026&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-35"><a href="#cb37-35" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;data em outro padrão&#39;</span><span class="ot">,</span> formatarData(<span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-01-15&#39;</span>)<span class="ot">,</span> <span class="st">&#39;dd/MM/yyyy&#39;</span>)<span class="ot">,</span> <span class="st">&#39;15/01/2026&#39;</span>)<span class="ot">,</span></span>
+<span id="cb37-36"><a href="#cb37-36" aria-hidden="true" tabindex="-1"></a>    verificar(<span class="st">&#39;moeda&#39;</span><span class="ot">,</span> formatarMoeda(<span class="fl">1234.5</span>)<span class="ot">,</span> <span class="st">&quot;R$</span><span class="sc">\u{a0}</span><span class="st">1.234,50&quot;</span>)<span class="ot">,</span></span>
+<span id="cb37-37"><a href="#cb37-37" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb37-38"><a href="#cb37-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-39"><a href="#cb37-39" aria-hidden="true" tabindex="-1"></a><span class="va">$total</span> <span class="op">=</span> <span class="fu">count</span>(<span class="va">$resultados</span>)<span class="ot">;</span></span>
+<span id="cb37-40"><a href="#cb37-40" aria-hidden="true" tabindex="-1"></a><span class="va">$aprovados</span> <span class="op">=</span> <span class="fu">count</span>(<span class="fu">array_filter</span>(<span class="va">$resultados</span>))<span class="ot">;</span></span>
+<span id="cb37-41"><a href="#cb37-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-42"><a href="#cb37-42" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="va">$aprovados</span><span class="st"> de </span><span class="va">$total</span><span class="st"> verificações passaram.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb37-43"><a href="#cb37-43" aria-hidden="true" tabindex="-1"></a><span class="cf">exit</span>(<span class="va">$aprovados</span> <span class="op">===</span> <span class="va">$total</span> <span class="ot">?</span> <span class="dv">0</span> <span class="ot">:</span> <span class="dv">1</span>)<span class="ot">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb38"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap06/projeto/testes.php</span></code></pre></div>
+<pre class="text"><code>OK     slug simples
+OK     slug com pontuação
+...
+OK     moeda
+
+13 de 13 verificações passaram.</code></pre>
+<p>Experimente quebrar uma função de propósito, por exemplo, trocando o separador padrão de <code>gerarSlug()</code> para <code>'_'</code>, e rode as verificações de novo. As linhas com <code>FALHOU</code> mostram exatamente o que mudou. No Capítulo 16, você vai trocar este verificador caseiro pelo PHPUnit, a ferramenta profissional de testes do PHP, mas a ideia é a mesma.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> repare no teste da moeda. O espaço entre <code>R$</code> e o número não é um espaço comum, mas um <strong>espaço não separável</strong> (<code>\u{a0}</code>), que impede a quebra de linha entre o símbolo e o valor. Se você comparar o resultado com <code>'R$ 1.234,50'</code> digitado no teclado, a verificação falha. Detalhes assim são o motivo de existirem testes.</p>
+</aside>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>Funções têm nome, parâmetros, tipo de retorno e corpo. Declare sempre os tipos.</li>
+<li>Valores padrão, argumentos nomeados, <code>?tipo</code> e union types deixam as funções flexíveis e as chamadas legíveis.</li>
+<li>Parâmetros variádicos (<code>...$itens</code>) recebem quantos argumentos forem passados.</li>
+<li>Cada função tem o seu próprio escopo. Entregue os dados por parâmetros e evite <code>global</code>.</li>
+<li>Closures e arrow functions são funções anônimas. Arrow functions capturam as variáveis de fora sozinhas.</li>
+<li><code>nomeDaFuncao(...)</code> cria uma <code>Closure</code> a partir de uma função existente (PHP 8.1).</li>
+<li>O pipe <code>|&gt;</code> (PHP 8.5) encadeia funções na ordem em que são aplicadas. Arrow functions no pipe vão entre parênteses.</li>
+<li>A aplicação parcial (PHP 8.6) fixa alguns argumentos e deixa outros em aberto com <code>?</code> e <code>...</code>.</li>
+<li>Funções recursivas chamam a si mesmas e precisam de um caso base.</li>
+<li><code>require_once __DIR__ . '/arquivo.php'</code> carrega funções de outro arquivo.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Escreva <code>calcularMedia(float ...$notas): float</code>, que devolve a média das notas recebidas, ou <code>0.0</code> se nenhuma for passada. Teste com <code>calcularMedia(7.5, 8.0, 9.0)</code> e com um array espalhado.</li>
+<li>Escreva <code>formatarTelefone(string $telefone): string</code>, que recebe só os algarismos de um telefone e devolve no formato <code>(27) 99999-8888</code> para celulares (11 dígitos) ou <code>(27) 3333-4444</code> para fixos (10 dígitos). Se o número tiver outro tamanho, devolva-o como veio. Dica: remova o que não for algarismo com <code>preg_replace('/\D/', '', $telefone)</code> e use <code>match</code> com <code>strlen()</code>.</li>
+<li>Escreva <code>criarContador(int $inicio = 0): Closure</code>, que devolve uma função. Cada vez que essa função for chamada, ela deve devolver o próximo número: 1, 2, 3… Crie dois contadores independentes e mostre que um não interfere no outro. Dica: use <code>use (&amp;$valor)</code>.</li>
+<li>Use o operador pipe para transformar <code>'   OLÁ, MUNDO DO PHP   '</code> em <code>'Olá, mundo do php'</code>. Dica: a função <code>mb_ucfirst()</code>, do PHP 8.4, passa a primeira letra para maiúscula.</li>
+<li>Desafio: acrescente duas funções à biblioteca de utilitários: <code>iniciais(string $nome): string</code>, que devolve <code>'PRB'</code> para <code>'Paulo Roberto Bolsanello'</code>, e <code>pluralizar(int $quantidade, string $singular, string $plural): string</code>, que devolve <code>'1 comentário'</code> ou <code>'5 comentários'</code>. Use <code>pluralizar()</code> junto com <code>tempoDeLeitura()</code> para mostrar “2 minutos de leitura”.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap06/respostas</code> do repositório.</p>
+<h2 id="referências">Referências</h2>
+<p>GARFIELD, Larry. <strong>Pipe operator v3</strong>. PHP RFC. [<em>S. l.</em>], 2025. Disponível em: https://wiki.php.net/rfc/pipe-operator-v3. Acesso em: 5 dez. 2026.</p>
+<p>GARFIELD, Larry; LE BLANC, Arnaud. <strong>Partial Function Application v2</strong>. PHP RFC. [<em>S. l.</em>], 2025. Disponível em: https://wiki.php.net/rfc/partial_function_application_v2. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Funções definidas pelo usuário</strong>. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/functions.user-defined.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Funções anônimas</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/functions.anonymous.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Sintaxe de callable de primeira classe</strong>. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/functions.first_class_callable_syntax.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Partial function application</strong>. PHP Manual. [<em>S. l.</em>], 2026d. Disponível em: https://www.php.net/manual/en/functions.partial-application.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Internationalization Functions (intl)</strong>. Manual do PHP. [<em>S. l.</em>], 2026e. Disponível em: https://www.php.net/manual/pt_BR/book.intl.php. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="05-arrays.html"><small>← Anterior</small>Cap. 5: Arrays</a><a class="proximo" href="07-php-na-web.html"><small>Próximo →</small>Cap. 7: PHP na web: formulários, sessões e upload</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 4: Controle de fluxo · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#o-que-é-controle-de-fluxo" id="toc-o-que-é-controle-de-fluxo">4.1 O que é controle de fluxo</a></li>
+<li><a href="#decisões-com-if-elseif-e-else" id="toc-decisões-com-if-elseif-e-else">4.2 Decisões com <code>if</code>, <code>elseif</code> e <code>else</code></a></li>
+<li><a href="#escolhendo-um-valor-com-match" id="toc-escolhendo-um-valor-com-match">4.3 Escolhendo um valor com <code>match</code></a></li>
+<li><a href="#o-switch-a-forma-antiga" id="toc-o-switch-a-forma-antiga">4.4 O <code>switch</code>, a forma antiga</a></li>
+<li><a href="#repetindo-com-while-e-do-while" id="toc-repetindo-com-while-e-do-while">4.5 Repetindo com <code>while</code> e <code>do-while</code></a></li>
+<li><a href="#repetindo-um-número-definido-de-vezes-com-for" id="toc-repetindo-um-número-definido-de-vezes-com-for">4.6 Repetindo um número definido de vezes com <code>for</code></a></li>
+<li><a href="#percorrendo-listas-com-foreach" id="toc-percorrendo-listas-com-foreach">4.7 Percorrendo listas com <code>foreach</code></a></li>
+<li><a href="#interrompendo-laços-com-break-e-continue" id="toc-interrompendo-laços-com-break-e-continue">4.8 Interrompendo laços com <code>break</code> e <code>continue</code></a></li>
+<li><a href="#laços-dentro-de-laços" id="toc-laços-dentro-de-laços">4.9 Laços dentro de laços</a></li>
+<li><a href="#projeto-prático-jogo-de-adivinhação" id="toc-projeto-prático-jogo-de-adivinhação">4.10 Projeto prático: jogo de adivinhação</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 4</p><h1>Controle de fluxo</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap04" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>fazer o programa tomar decisões com <code>if</code>, <code>elseif</code> e <code>else</code>;</li>
+<li>escolher entre vários valores com <code>match</code>, a forma moderna, e conhecer o <code>switch</code>, a forma antiga;</li>
+<li>repetir tarefas com <code>while</code>, <code>do-while</code>, <code>for</code> e <code>foreach</code>;</li>
+<li>controlar repetições com <code>break</code> e <code>continue</code>;</li>
+<li>construir um jogo de adivinhação completo no terminal.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulo 3.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap04</code> do repositório do livro. Rode os exemplos com <code>docker compose exec php php cap04/exemplos/nome-do-arquivo.php</code>.</p>
+<h2 id="o-que-é-controle-de-fluxo">4.1 O que é controle de fluxo</h2>
+<p>Até aqui, os seus programas rodaram de cima para baixo, uma linha depois da outra, sempre do mesmo jeito. Programas de verdade precisam fazer duas coisas a mais:</p>
+<ul>
+<li><strong>decidir</strong>: executar um trecho ou outro, conforme uma condição. Por exemplo: se a senha estiver certa, entra; se não, mostra um erro.</li>
+<li><strong>repetir</strong>: executar um trecho várias vezes. Por exemplo: mostrar cada produto de uma lista.</li>
+</ul>
+<p>As instruções que fazem isso se chamam <strong>estruturas de controle de fluxo</strong>, porque controlam o caminho que a execução segue dentro do código (PHP GROUP, 2026a).</p>
+<h2 id="decisões-com-if-elseif-e-else">4.2 Decisões com <code>if</code>, <code>elseif</code> e <code>else</code></h2>
+<p>O <code>if</code> executa um bloco de código só quando uma condição é verdadeira:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="va">$media</span> <span class="op">=</span> <span class="fl">6.5</span><span class="ot">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$media</span> <span class="op">&gt;=</span> <span class="dv">7</span>) {</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Aprovado</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>} <span class="cf">elseif</span> (<span class="va">$media</span> <span class="op">&gt;=</span> <span class="dv">5</span>) {</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Recuperação</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Reprovado</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Recuperação</code></pre>
+<p>O PHP testa as condições na ordem em que aparecem:</p>
+<ol type="1">
+<li><code>$media &gt;= 7</code> é falso, então o primeiro bloco é pulado.</li>
+<li><code>$media &gt;= 5</code> é verdadeiro, então o bloco do <code>elseif</code> é executado.</li>
+<li>Assim que um bloco é executado, todo o resto é ignorado, inclusive o <code>else</code>.</li>
+</ol>
+<p>A Figura 4.1 mostra esse caminho em um <strong>fluxograma</strong>, um desenho em que os losangos são perguntas e as setas mostram o caminho seguido conforme a resposta.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap04/fluxo-if-elseif-else.png" alt="Figura 4.1 – Fluxograma do if, elseif e else" />
+<figcaption aria-hidden="true">Figura 4.1 – Fluxograma do if, elseif e else</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O <code>elseif</code> e o <code>else</code> são opcionais. Você pode ter quantos <code>elseif</code> quiser, mas só um <code>else</code>, sempre no fim.</p>
+<h3 id="condições-combinadas">Condições combinadas</h3>
+<p>Você pode juntar condições com os operadores lógicos do Capítulo 3:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="va">$idade</span> <span class="op">=</span> <span class="dv">17</span><span class="ot">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="va">$autorizadoPelosPais</span> <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$idade</span> <span class="op">&gt;=</span> <span class="dv">18</span> <span class="op">||</span> <span class="va">$autorizadoPelosPais</span>) {</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Pode participar da excursão</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Com <code>||</code> (ou), basta uma das condições ser verdadeira. Com <code>&amp;&amp;</code> (e), as duas precisam ser.</p>
+<h3 id="valores-verdadeiros-e-falsos">Valores verdadeiros e falsos</h3>
+<p>A condição de um <code>if</code> não precisa ser uma comparação. Qualquer valor serve, e o PHP o converte para lógico com as regras que você viu no Capítulo 3:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="va">$nome</span> <span class="op">=</span> <span class="st">&#39;&#39;</span><span class="ot">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="op">!</span><span class="va">$nome</span>) {</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;O nome está vazio</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Como o texto vazio vira <code>false</code>, <code>!$nome</code> é verdadeiro. Esse atalho é comum, mas tome cuidado: o texto <code>'0'</code> também vira <code>false</code>. Quando o valor puder ser <code>'0'</code>, prefira uma comparação explícita, como <code>$nome === ''</code>.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> use sempre chaves <code>{ }</code> nos blocos do <code>if</code>, mesmo quando houver uma linha só. O PHP aceita omitir as chaves, mas isso facilita erros quando alguém acrescenta uma segunda linha depois. O guia de estilo PSR-12 exige as chaves (PHP FRAMEWORK INTEROP GROUP, 2026).</p>
+</aside>
+<h2 id="escolhendo-um-valor-com-match">4.3 Escolhendo um valor com <code>match</code></h2>
+<p>Muitas vezes, você quer escolher um valor conforme outro valor. Com <code>if</code>, isso fica longo e repetitivo. Para esses casos, o PHP 8.0 criou a expressão <code>match</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="va">$codigoStatus</span> <span class="op">=</span> <span class="dv">404</span><span class="ot">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="va">$mensagem</span> <span class="op">=</span> <span class="cf">match</span> (<span class="va">$codigoStatus</span>) {</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="dv">200</span> =&gt; <span class="st">&#39;OK&#39;</span><span class="ot">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="dv">301</span><span class="ot">,</span> <span class="dv">302</span> =&gt; <span class="st">&#39;Redirecionamento&#39;</span><span class="ot">,</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="dv">404</span> =&gt; <span class="st">&#39;Página não encontrada&#39;</span><span class="ot">,</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="dv">500</span> =&gt; <span class="st">&#39;Erro no servidor&#39;</span><span class="ot">,</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">default</span> =&gt; <span class="st">&#39;Status desconhecido&#39;</span><span class="ot">,</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>}<span class="ot">;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$mensagem</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// Página não encontrada</span></span></code></pre></div>
+<p>O <code>match</code> compara o valor entre parênteses com cada opção da esquerda e devolve o valor da direita da primeira opção igual (PHP GROUP, 2026c). Alguns detalhes:</p>
+<ul>
+<li>Uma linha pode ter várias opções separadas por vírgula, como <code>301, 302</code>.</li>
+<li><code>default</code> é usado quando nenhuma opção corresponde.</li>
+<li>O <code>match</code> é uma <strong>expressão</strong>: ele devolve um valor, que pode ser guardado em uma variável, passado para o <code>echo</code> ou usado em uma conta. Por isso, termina com ponto e vírgula depois da chave.</li>
+</ul>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.0:</strong> a expressão <code>match</code> surgiu no PHP 8.0 (TOVILO, 2020). Em códigos mais antigos, você vai encontrar o <code>switch</code> no lugar dela, que você vai ver na seção 4.4.</p>
+</aside>
+<h3 id="match-com-condições"><code>match</code> com condições</h3>
+<p>E quando a escolha depende de faixas de valores, e não de valores exatos? Use <code>match (true)</code>. Cada opção vira uma condição, e vence a primeira condição verdadeira:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="va">$temperatura</span> <span class="op">=</span> <span class="dv">31</span><span class="ot">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="va">$sensacao</span> <span class="op">=</span> <span class="cf">match</span> (<span class="kw">true</span>) {</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">$temperatura</span> <span class="op">&lt;</span> <span class="dv">15</span> =&gt; <span class="st">&#39;Frio&#39;</span><span class="ot">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">$temperatura</span> <span class="op">&lt;</span> <span class="dv">25</span> =&gt; <span class="st">&#39;Agradável&#39;</span><span class="ot">,</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$temperatura</span> <span class="op">&lt;</span> <span class="dv">30</span> =&gt; <span class="st">&#39;Quente&#39;</span><span class="ot">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">default</span> =&gt; <span class="st">&#39;Muito quente&#39;</span><span class="ot">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>}<span class="ot">;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$sensacao</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// Muito quente</span></span></code></pre></div>
+<p>Esse padrão é uma alternativa limpa a uma sequência longa de <code>if</code> e <code>elseif</code> que só servem para escolher um valor.</p>
+<h3 id="match-é-estrito"><code>match</code> é estrito</h3>
+<p>O <code>match</code> compara com <code>===</code>, ou seja, valor e tipo:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="va">$valor</span> <span class="op">=</span> <span class="st">&#39;1&#39;</span><span class="ot">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="cf">match</span> (<span class="va">$valor</span>) {</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="dv">1</span> =&gt; <span class="st">&quot;Inteiro 1</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;1&#39;</span> =&gt; <span class="st">&quot;Texto &#39;1&#39;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>}<span class="ot">;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Texto &#39;1&#39;</span></span></code></pre></div>
+<p>E se nenhuma opção corresponder e não houver <code>default</code>, o PHP lança um erro em vez de seguir em frente com um valor vazio:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="cf">match</span> (<span class="dv">99</span>) {</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="dv">1</span> =&gt; <span class="st">&#39;um&#39;</span><span class="ot">,</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        <span class="dv">2</span> =&gt; <span class="st">&#39;dois&#39;</span><span class="ot">,</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    }<span class="ot">;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (\<span class="bu">UnhandledMatchError</span> <span class="va">$erro</span>) {</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&#39;Erro: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Erro: Unhandled match case 99</span></span></code></pre></div>
+<p>O <code>try</code> e o <code>catch</code> capturam o erro para que o programa possa mostrá-lo. Você vai estudar erros e exceções no Capítulo 14. Por ora, o importante é que o <code>match</code> avisa quando um caso foi esquecido.</p>
+<h2 id="o-switch-a-forma-antiga">4.4 O <code>switch</code>, a forma antiga</h2>
+<p>Antes do <code>match</code>, a forma de escolher entre vários valores era o <code>switch</code>. Ele ainda aparece em muito código, então vale conhecê-lo:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="va">$diaDaSemana</span> <span class="op">=</span> <span class="dv">6</span><span class="ot">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="cf">switch</span> (<span class="va">$diaDaSemana</span>) {</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> <span class="dv">0</span><span class="ot">:</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> <span class="dv">6</span><span class="ot">:</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Fim de semana</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span><span class="ot">;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> <span class="dv">5</span><span class="ot">:</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Sexta-feira!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span><span class="ot">;</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">default</span><span class="ot">:</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Dia útil</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="co">// Fim de semana</span></span></code></pre></div>
+<p>O <code>switch</code> procura o <code>case</code> igual ao valor e começa a executar dali. Ele <strong>não para sozinho</strong>: continua executando os <code>case</code> seguintes até encontrar um <code>break</code>. Veja o que acontece quando o <code>break</code> é esquecido:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="va">$nivel</span> <span class="op">=</span> <span class="dv">1</span><span class="ot">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="cf">switch</span> (<span class="va">$nivel</span>) {</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> <span class="dv">1</span><span class="ot">:</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Acesso ao painel</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> <span class="dv">2</span><span class="ot">:</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Acesso aos relatórios</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">case</span> <span class="dv">3</span><span class="ot">:</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Acesso às configurações</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Acesso ao painel
+Acesso aos relatórios
+Acesso às configurações</code></pre>
+<p>O usuário de nível 1 deveria ver só o painel, mas recebeu acesso a tudo. Esse comportamento, chamado de <em>fall-through</em>, é a causa de muitos bugs.</p>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th></th>
+<th><code>match</code></th>
+<th><code>switch</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Comparação</td>
+<td>Estrita (<code>===</code>)</td>
+<td>Com conversão (<code>==</code>)</td>
+</tr>
+<tr class="even">
+<td>Devolve um valor</td>
+<td>Sim</td>
+<td>Não</td>
+</tr>
+<tr class="odd">
+<td>Precisa de <code>break</code></td>
+<td>Não</td>
+<td>Sim</td>
+</tr>
+<tr class="even">
+<td>Caso não previsto</td>
+<td>Lança erro</td>
+<td>Não faz nada</td>
+</tr>
+<tr class="odd">
+<td>Disponível desde</td>
+<td>PHP 8.0</td>
+<td>Sempre</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> em código novo, prefira o <code>match</code>. Use o <code>switch</code> só quando cada caso precisar executar várias instruções, e não apenas escolher um valor. Mesmo assim, um <code>if</code> costuma ficar mais claro.</p>
+</aside>
+<h2 id="repetindo-com-while-e-do-while">4.5 Repetindo com <code>while</code> e <code>do-while</code></h2>
+<p>O <code>while</code> repete um bloco <strong>enquanto</strong> uma condição for verdadeira:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="va">$contagem</span> <span class="op">=</span> <span class="dv">3</span><span class="ot">;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> (<span class="va">$contagem</span> <span class="op">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="va">$contagem</span><span class="st">...</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">$contagem</span><span class="op">--</span><span class="ot">;</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Fogo!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>3...
+2...
+1...
+Fogo!</code></pre>
+<p>Repare na seta que volta para a pergunta na Figura 4.2: é ela que forma o laço.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap04/fluxo-while.png" alt="Figura 4.2 – Fluxograma do while" />
+<figcaption aria-hidden="true">Figura 4.2 – Fluxograma do while</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>A cada volta, chamada de <strong>iteração</strong>, o PHP testa a condição. Se for verdadeira, executa o bloco e volta ao teste. Quando ficar falsa, segue para a linha depois do laço.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> se a condição nunca ficar falsa, o laço roda para sempre. Esse é o famoso <strong>laço infinito</strong>. No exemplo, a linha <code>$contagem--</code> é o que garante o fim. Sem ela, o programa mostraria “3…” eternamente. Se isso acontecer no terminal, pressione <code>Ctrl+C</code> para interromper.</p>
+</aside>
+<p>O <code>do-while</code> é parecido, mas testa a condição <strong>no fim</strong>. Por isso, o bloco sempre roda pelo menos uma vez:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="va">$tentativas</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="cf">do</span> {</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">$tentativas</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">$dado</span> <span class="op">=</span> <span class="fu">random_int</span>(<span class="dv">1</span><span class="ot">,</span> <span class="dv">6</span>)<span class="ot">;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Tentativa </span><span class="va">$tentativas</span><span class="st">: tirei </span><span class="va">$dado</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>} <span class="cf">while</span> (<span class="va">$dado</span> <span class="op">!==</span> <span class="dv">6</span>)<span class="ot">;</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Consegui um 6 em </span><span class="va">$tentativas</span><span class="st"> tentativa(s)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Um resultado possível:</p>
+<pre class="text"><code>Tentativa 1: tirei 5
+Tentativa 2: tirei 3
+Tentativa 3: tirei 6
+Consegui um 6 em 3 tentativa(s)</code></pre>
+<p>A função <code>random_int(1, 6)</code> sorteia um inteiro de 1 a 6, como um dado. Cada execução dá um resultado diferente. O <code>do-while</code> é a escolha natural aqui: não dá para testar se saiu 6 antes de jogar o dado.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> para sorteios, use <code>random_int()</code>. Ela usa uma fonte de números aleatórios segura do sistema operacional, adequada até para senhas e códigos de verificação (PHP GROUP, 2026b). Funções antigas, como <code>rand()</code>, são previsíveis.</p>
+</aside>
+<h2 id="repetindo-um-número-definido-de-vezes-com-for">4.6 Repetindo um número definido de vezes com <code>for</code></h2>
+<p>Quando você sabe quantas vezes quer repetir, o <code>for</code> é mais prático. Ele junta em uma linha as três partes de uma contagem:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (<span class="va">$i</span> <span class="op">=</span> <span class="dv">1</span><span class="ot">;</span> <span class="va">$i</span> <span class="op">&lt;=</span> <span class="dv">10</span><span class="ot">;</span> <span class="va">$i</span><span class="op">++</span>) {</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;7 x </span><span class="va">$i</span><span class="st"> = &quot;</span> <span class="op">.</span> <span class="dv">7</span> <span class="op">*</span> <span class="va">$i</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>7 x 1 = 7
+7 x 2 = 14
+...
+7 x 10 = 70</code></pre>
+<p>Dentro dos parênteses do <code>for</code>, há três partes separadas por ponto e vírgula:</p>
+<ol type="1">
+<li><code>$i = 1</code>: o <strong>início</strong>, executado uma vez, antes de tudo.</li>
+<li><code>$i &lt;= 10</code>: a <strong>condição</strong>, testada antes de cada volta.</li>
+<li><code>$i++</code>: o <strong>passo</strong>, executado no fim de cada volta.</li>
+</ol>
+<p>O passo pode ser qualquer operação. Este exemplo conta de 2 em 2, de trás para a frente:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (<span class="va">$i</span> <span class="op">=</span> <span class="dv">10</span><span class="ot">;</span> <span class="va">$i</span> <span class="op">&gt;=</span> <span class="dv">0</span><span class="ot">;</span> <span class="va">$i</span> <span class="op">-=</span> <span class="dv">2</span>) {</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="va">$i</span> <span class="op">.</span> <span class="st">&#39; &#39;</span><span class="ot">;</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="co">// 10 8 6 4 2 0</span></span></code></pre></div>
+<p>O nome <code>$i</code> (de “índice”) é uma convenção para contadores de laço. Em laços maiores, prefira nomes que digam o que está sendo contado.</p>
+<h2 id="percorrendo-listas-com-foreach">4.7 Percorrendo listas com <code>foreach</code></h2>
+<p>O <code>foreach</code> percorre cada item de uma lista. Ele é o laço que você mais vai usar em PHP:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="va">$frutas</span> <span class="op">=</span> [<span class="st">&#39;maçã&#39;</span><span class="ot">,</span> <span class="st">&#39;banana&#39;</span><span class="ot">,</span> <span class="st">&#39;uva&#39;</span>]<span class="ot">;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$frutas</span> <span class="kw">as</span> <span class="va">$fruta</span>) {</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Eu gosto de </span><span class="va">$fruta</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Eu gosto de maçã
+Eu gosto de banana
+Eu gosto de uva</code></pre>
+<p>A cada volta, a variável <code>$fruta</code> recebe o próximo item da lista. Quando a lista acaba, o laço termina sozinho, sem contador e sem condição.</p>
+<p>Quando cada item tem um nome, como em uma tabela de preços, o <code>foreach</code> pode receber o nome (a <strong>chave</strong>) e o valor:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="va">$precos</span> <span class="op">=</span> [<span class="st">&#39;café&#39;</span> =&gt; <span class="fl">4.5</span><span class="ot">,</span> <span class="st">&#39;pão de queijo&#39;</span> =&gt; <span class="fl">6.0</span><span class="ot">,</span> <span class="st">&#39;suco&#39;</span> =&gt; <span class="fl">8.0</span>]<span class="ot">;</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$precos</span> <span class="kw">as</span> <span class="va">$produto</span> =&gt; <span class="va">$preco</span>) {</span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="va">$produto</span><span class="st">: R$ &quot;</span> <span class="op">.</span> <span class="fu">number_format</span>(<span class="va">$preco</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>café: R$ 4,50
+pão de queijo: R$ 6,00
+suco: R$ 8,00</code></pre>
+<p>Essas listas são <strong>arrays</strong>, o assunto do Capítulo 5. Lá, você vai ver muitos outros usos do <code>foreach</code>.</p>
+<h3 id="qual-laço-usar">Qual laço usar?</h3>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Situação</th>
+<th>Laço</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Percorrer todos os itens de uma lista</td>
+<td><code>foreach</code></td>
+</tr>
+<tr class="even">
+<td>Repetir um número conhecido de vezes</td>
+<td><code>for</code></td>
+</tr>
+<tr class="odd">
+<td>Repetir até algo acontecer, sem saber quantas vezes</td>
+<td><code>while</code></td>
+</tr>
+<tr class="even">
+<td>Igual ao anterior, mas executando pelo menos uma vez</td>
+<td><code>do-while</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="interrompendo-laços-com-break-e-continue">4.8 Interrompendo laços com <code>break</code> e <code>continue</code></h2>
+<p>Duas instruções mudam o andamento de qualquer laço:</p>
+<ul>
+<li><code>continue</code> pula o resto da volta atual e vai direto para a próxima.</li>
+<li><code>break</code> sai do laço imediatamente.</li>
+</ul>
+<div class="sourceCode" id="cb23"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co">// continue: pula para a próxima volta</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (<span class="va">$i</span> <span class="op">=</span> <span class="dv">1</span><span class="ot">;</span> <span class="va">$i</span> <span class="op">&lt;=</span> <span class="dv">10</span><span class="ot">;</span> <span class="va">$i</span><span class="op">++</span>) {</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$i</span> <span class="op">%</span> <span class="dv">2</span> <span class="op">!==</span> <span class="dv">0</span>) {</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">continue</span><span class="ot">;</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="va">$i</span> <span class="op">.</span> <span class="st">&#39; &#39;</span><span class="ot">;</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a><span class="co">// 2 4 6 8 10</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a><span class="co">// break: sai do laço</span></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="va">$numeros</span> <span class="op">=</span> [<span class="dv">4</span><span class="ot">,</span> <span class="dv">8</span><span class="ot">,</span> <span class="dv">15</span><span class="ot">,</span> <span class="dv">16</span><span class="ot">,</span> <span class="dv">23</span><span class="ot">,</span> <span class="dv">42</span>]<span class="ot">;</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$numeros</span> <span class="kw">as</span> <span class="va">$numero</span>) {</span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$numero</span> <span class="op">&gt;</span> <span class="dv">20</span>) {</span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Primeiro número maior que 20: </span><span class="va">$numero</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span><span class="ot">;</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb23-21"><a href="#cb23-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-22"><a href="#cb23-22" aria-hidden="true" tabindex="-1"></a><span class="co">// Primeiro número maior que 20: 23</span></span></code></pre></div>
+<p>No primeiro laço, o <code>continue</code> pula os números ímpares, então só os pares são mostrados. No segundo, o <code>break</code> para a busca assim que encontra o primeiro número maior que 20. Não faz sentido continuar olhando o 42.</p>
+<h2 id="laços-dentro-de-laços">4.9 Laços dentro de laços</h2>
+<p>Um laço pode ficar dentro de outro. Para cada volta do laço de fora, o de dentro roda completo:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (<span class="va">$tabuada</span> <span class="op">=</span> <span class="dv">1</span><span class="ot">;</span> <span class="va">$tabuada</span> <span class="op">&lt;=</span> <span class="dv">3</span><span class="ot">;</span> <span class="va">$tabuada</span><span class="op">++</span>) {</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Tabuada do </span><span class="va">$tabuada</span><span class="st">: &quot;</span><span class="ot">;</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (<span class="va">$i</span> <span class="op">=</span> <span class="dv">1</span><span class="ot">;</span> <span class="va">$i</span> <span class="op">&lt;=</span> <span class="dv">5</span><span class="ot">;</span> <span class="va">$i</span><span class="op">++</span>) {</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="va">$tabuada</span> <span class="op">*</span> <span class="va">$i</span> <span class="op">.</span> <span class="st">&#39; &#39;</span><span class="ot">;</span></span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Tabuada do 1: 1 2 3 4 5
+Tabuada do 2: 2 4 6 8 10
+Tabuada do 3: 3 6 9 12 15</code></pre>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> laços aninhados multiplicam o trabalho. Dois laços de 1.000 voltas, um dentro do outro, fazem um milhão de voltas. Se os seus dados forem grandes, pense se dá para resolver com um laço só.</p>
+</aside>
+<h2 id="projeto-prático-jogo-de-adivinhação">4.10 Projeto prático: jogo de adivinhação</h2>
+<p>Agora você vai juntar tudo o que viu em um jogo completo. O computador sorteia um número, e o jogador tenta adivinhá-lo. A cada palpite errado, o jogo diz se o número secreto é maior ou menor e se o jogador está perto. O jogo tem três níveis de dificuldade, permite jogar várias partidas e mostra um placar no fim.</p>
+<p>Crie o arquivo <code>cap04/projeto/adivinhacao.php</code>:</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;=============================</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;    JOGO DE ADIVINHAÇÃO</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;=============================</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="va">$partidas</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a><span class="va">$vitorias</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="cf">do</span> {</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1. Escolha da dificuldade</span></span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Escolha a dificuldade:</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;  1 - Fácil   (1 a 50, 10 tentativas)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;  2 - Médio   (1 a 100, 7 tentativas)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;  3 - Difícil (1 a 500, 9 tentativas)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>    <span class="va">$opcao</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&#39;Opção: &#39;</span>))<span class="ot">;</span></span>
+<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>    [<span class="va">$maximo</span><span class="ot">,</span> <span class="va">$limiteTentativas</span>] <span class="op">=</span> <span class="cf">match</span> (<span class="va">$opcao</span>) {</span>
+<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;1&#39;</span> =&gt; [<span class="dv">50</span><span class="ot">,</span> <span class="dv">10</span>]<span class="ot">,</span></span>
+<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;2&#39;</span> =&gt; [<span class="dv">100</span><span class="ot">,</span> <span class="dv">7</span>]<span class="ot">,</span></span>
+<span id="cb26-24"><a href="#cb26-24" aria-hidden="true" tabindex="-1"></a>        <span class="st">&#39;3&#39;</span> =&gt; [<span class="dv">500</span><span class="ot">,</span> <span class="dv">9</span>]<span class="ot">,</span></span>
+<span id="cb26-25"><a href="#cb26-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">default</span> =&gt; [<span class="dv">100</span><span class="ot">,</span> <span class="dv">7</span>]<span class="ot">,</span></span>
+<span id="cb26-26"><a href="#cb26-26" aria-hidden="true" tabindex="-1"></a>    }<span class="ot">;</span></span>
+<span id="cb26-27"><a href="#cb26-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-28"><a href="#cb26-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span><span class="fu">in_array</span>(<span class="va">$opcao</span><span class="ot">,</span> [<span class="st">&#39;1&#39;</span><span class="ot">,</span> <span class="st">&#39;2&#39;</span><span class="ot">,</span> <span class="st">&#39;3&#39;</span>]<span class="ot">,</span> <span class="kw">true</span>)) {</span>
+<span id="cb26-29"><a href="#cb26-29" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Opção inválida. Vamos no nível médio.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-30"><a href="#cb26-30" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-31"><a href="#cb26-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-32"><a href="#cb26-32" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 2. Sorteio do número secreto</span></span>
+<span id="cb26-33"><a href="#cb26-33" aria-hidden="true" tabindex="-1"></a>    <span class="va">$secreto</span> <span class="op">=</span> <span class="fu">random_int</span>(<span class="dv">1</span><span class="ot">,</span> <span class="va">$maximo</span>)<span class="ot">;</span></span>
+<span id="cb26-34"><a href="#cb26-34" aria-hidden="true" tabindex="-1"></a>    <span class="va">$tentativas</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb26-35"><a href="#cb26-35" aria-hidden="true" tabindex="-1"></a>    <span class="va">$acertou</span> <span class="op">=</span> <span class="kw">false</span><span class="ot">;</span></span>
+<span id="cb26-36"><a href="#cb26-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-37"><a href="#cb26-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Pensei em um número de 1 a </span><span class="va">$maximo</span><span class="st">. Você tem </span><span class="va">$limiteTentativas</span><span class="st"> tentativas.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-38"><a href="#cb26-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-39"><a href="#cb26-39" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 3. Laço das tentativas</span></span>
+<span id="cb26-40"><a href="#cb26-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">while</span> (<span class="va">$tentativas</span> <span class="op">&lt;</span> <span class="va">$limiteTentativas</span>) {</span>
+<span id="cb26-41"><a href="#cb26-41" aria-hidden="true" tabindex="-1"></a>        <span class="va">$restantes</span> <span class="op">=</span> <span class="va">$limiteTentativas</span> <span class="op">-</span> <span class="va">$tentativas</span><span class="ot">;</span></span>
+<span id="cb26-42"><a href="#cb26-42" aria-hidden="true" tabindex="-1"></a>        <span class="va">$entrada</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&quot;[</span><span class="va">$restantes</span><span class="st"> restante(s)] Seu palpite: &quot;</span>))<span class="ot">;</span></span>
+<span id="cb26-43"><a href="#cb26-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-44"><a href="#cb26-44" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Entrada inválida não gasta tentativa</span></span>
+<span id="cb26-45"><a href="#cb26-45" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="fu">ctype_digit</span>(<span class="va">$entrada</span>)) {</span>
+<span id="cb26-46"><a href="#cb26-46" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;Digite apenas números inteiros positivos.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-47"><a href="#cb26-47" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span><span class="ot">;</span></span>
+<span id="cb26-48"><a href="#cb26-48" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb26-49"><a href="#cb26-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-50"><a href="#cb26-50" aria-hidden="true" tabindex="-1"></a>        <span class="va">$palpite</span> <span class="op">=</span> (<span class="dt">int</span>) <span class="va">$entrada</span><span class="ot">;</span></span>
+<span id="cb26-51"><a href="#cb26-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-52"><a href="#cb26-52" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$palpite</span> <span class="op">&lt;</span> <span class="dv">1</span> <span class="op">||</span> <span class="va">$palpite</span> <span class="op">&gt;</span> <span class="va">$maximo</span>) {</span>
+<span id="cb26-53"><a href="#cb26-53" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;O número está entre 1 e </span><span class="va">$maximo</span><span class="st">.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-54"><a href="#cb26-54" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span><span class="ot">;</span></span>
+<span id="cb26-55"><a href="#cb26-55" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb26-56"><a href="#cb26-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-57"><a href="#cb26-57" aria-hidden="true" tabindex="-1"></a>        <span class="va">$tentativas</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb26-58"><a href="#cb26-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-59"><a href="#cb26-59" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$palpite</span> <span class="op">===</span> <span class="va">$secreto</span>) {</span>
+<span id="cb26-60"><a href="#cb26-60" aria-hidden="true" tabindex="-1"></a>            <span class="va">$acertou</span> <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb26-61"><a href="#cb26-61" aria-hidden="true" tabindex="-1"></a>            <span class="cf">break</span><span class="ot">;</span></span>
+<span id="cb26-62"><a href="#cb26-62" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb26-63"><a href="#cb26-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-64"><a href="#cb26-64" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 4. Dica de direção e de distância</span></span>
+<span id="cb26-65"><a href="#cb26-65" aria-hidden="true" tabindex="-1"></a>        <span class="va">$direcao</span> <span class="op">=</span> <span class="va">$palpite</span> <span class="op">&lt;</span> <span class="va">$secreto</span> <span class="ot">?</span> <span class="st">&#39;maior&#39;</span> <span class="ot">:</span> <span class="st">&#39;menor&#39;</span><span class="ot">;</span></span>
+<span id="cb26-66"><a href="#cb26-66" aria-hidden="true" tabindex="-1"></a>        <span class="va">$distancia</span> <span class="op">=</span> <span class="fu">abs</span>(<span class="va">$secreto</span> <span class="op">-</span> <span class="va">$palpite</span>)<span class="ot">;</span></span>
+<span id="cb26-67"><a href="#cb26-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-68"><a href="#cb26-68" aria-hidden="true" tabindex="-1"></a>        <span class="va">$temperatura</span> <span class="op">=</span> <span class="cf">match</span> (<span class="kw">true</span>) {</span>
+<span id="cb26-69"><a href="#cb26-69" aria-hidden="true" tabindex="-1"></a>            <span class="va">$distancia</span> <span class="op">&lt;=</span> <span class="dv">3</span> =&gt; <span class="st">&#39;Está fervendo!&#39;</span><span class="ot">,</span></span>
+<span id="cb26-70"><a href="#cb26-70" aria-hidden="true" tabindex="-1"></a>            <span class="va">$distancia</span> <span class="op">&lt;=</span> <span class="dv">10</span> =&gt; <span class="st">&#39;Está quente.&#39;</span><span class="ot">,</span></span>
+<span id="cb26-71"><a href="#cb26-71" aria-hidden="true" tabindex="-1"></a>            <span class="va">$distancia</span> <span class="op">&lt;=</span> <span class="dv">25</span> =&gt; <span class="st">&#39;Está morno.&#39;</span><span class="ot">,</span></span>
+<span id="cb26-72"><a href="#cb26-72" aria-hidden="true" tabindex="-1"></a>            <span class="cf">default</span> =&gt; <span class="st">&#39;Está frio.&#39;</span><span class="ot">,</span></span>
+<span id="cb26-73"><a href="#cb26-73" aria-hidden="true" tabindex="-1"></a>        }<span class="ot">;</span></span>
+<span id="cb26-74"><a href="#cb26-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-75"><a href="#cb26-75" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;O número secreto é </span><span class="va">$direcao</span><span class="st"> que </span><span class="va">$palpite</span><span class="st">. </span><span class="va">$temperatura</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-76"><a href="#cb26-76" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-77"><a href="#cb26-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-78"><a href="#cb26-78" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 5. Resultado da partida</span></span>
+<span id="cb26-79"><a href="#cb26-79" aria-hidden="true" tabindex="-1"></a>    <span class="va">$partidas</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb26-80"><a href="#cb26-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-81"><a href="#cb26-81" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$acertou</span>) {</span>
+<span id="cb26-82"><a href="#cb26-82" aria-hidden="true" tabindex="-1"></a>        <span class="va">$vitorias</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb26-83"><a href="#cb26-83" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Parabéns! Você acertou o número </span><span class="va">$secreto</span><span class="st"> em </span><span class="va">$tentativas</span><span class="st"> tentativa(s).</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-84"><a href="#cb26-84" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb26-85"><a href="#cb26-85" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Suas tentativas acabaram. O número era </span><span class="va">$secreto</span><span class="st">.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-86"><a href="#cb26-86" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-87"><a href="#cb26-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-88"><a href="#cb26-88" aria-hidden="true" tabindex="-1"></a>    <span class="va">$jogarDeNovo</span> <span class="op">=</span> <span class="fu">mb_strtolower</span>(<span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&#39;Jogar de novo? (s/n): &#39;</span>)))<span class="ot">;</span></span>
+<span id="cb26-89"><a href="#cb26-89" aria-hidden="true" tabindex="-1"></a>} <span class="cf">while</span> (<span class="va">$jogarDeNovo</span> <span class="op">===</span> <span class="st">&#39;s&#39;</span>)<span class="ot">;</span></span>
+<span id="cb26-90"><a href="#cb26-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-91"><a href="#cb26-91" aria-hidden="true" tabindex="-1"></a><span class="co">// 6. Placar final</span></span>
+<span id="cb26-92"><a href="#cb26-92" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Você jogou </span><span class="va">$partidas</span><span class="st"> partida(s) e venceu </span><span class="va">$vitorias</span><span class="st">.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb26-93"><a href="#cb26-93" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Até a próxima!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<h3 id="como-o-jogo-funciona">Como o jogo funciona</h3>
+<p>A Figura 4.3 resume a lógica do jogo. Em itálico, a estrutura do PHP responsável por cada parte.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap04/fluxo-adivinhacao.png" alt="Figura 4.3 – Fluxograma do jogo de adivinhação" />
+<figcaption aria-hidden="true">Figura 4.3 – Fluxograma do jogo de adivinhação</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>O jogo usa todas as estruturas deste capítulo:</p>
+<ol type="1">
+<li><strong><code>do-while</code> externo:</strong> cada volta é uma partida. Ele roda pelo menos uma vez e repete enquanto o jogador responder <code>s</code>.</li>
+<li><strong><code>match</code> da dificuldade:</strong> cada opção devolve dois valores ao mesmo tempo, o número máximo e o limite de tentativas. A linha <code>[$maximo, $limiteTentativas] = match (...)</code> guarda cada um na sua variável. Essa técnica, chamada de <strong>desestruturação</strong>, será explicada no Capítulo 5, assim como a função <code>in_array()</code>, que verifica se a opção está na lista de opções válidas.</li>
+<li><strong><code>while</code> das tentativas:</strong> repete enquanto o jogador ainda tiver tentativas.</li>
+<li><strong><code>continue</code> na validação:</strong> se o jogador digitar algo que não seja um número, ou um número fora da faixa, o jogo avisa e pula para a próxima volta <strong>sem contar a tentativa</strong>. A função <code>ctype_digit()</code> verifica se o texto tem só algarismos.</li>
+<li><strong><code>break</code> no acerto:</strong> quando o palpite é igual ao número secreto, não há motivo para continuar perguntando.</li>
+<li><strong><code>match (true)</code> das dicas:</strong> a função <code>abs()</code> calcula a distância entre o palpite e o número secreto, sem sinal, e o <code>match</code> escolhe a “temperatura” conforme essa distância.</li>
+</ol>
+<h3 id="jogando">Jogando</h3>
+<div class="sourceCode" id="cb27"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap04/projeto/adivinhacao.php</span></code></pre></div>
+<p>A Figura 4.4 mostra uma partida no nível difícil. O que o jogador digitou aparece destacado.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap04/terminal-adivinhacao.png" alt="Figura 4.4 – Uma partida do jogo de adivinhação" />
+<figcaption aria-hidden="true">Figura 4.4 – Uma partida do jogo de adivinhação</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> a melhor estratégia para este jogo é sempre chutar o meio da faixa que sobrou: 250, depois 125 ou 375, e assim por diante. Cada palpite corta as possibilidades pela metade. Essa ideia se chama <strong>busca binária</strong>, e é por causa dela que 9 tentativas bastam para qualquer número de 1 a 500, já que 2 elevado a 9 é 512. Você vai reencontrar essa ideia sempre que falar em desempenho de buscas, inclusive nos índices do PostgreSQL, no Capítulo 9.</p>
+</aside>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li><code>if</code>, <code>elseif</code> e <code>else</code> executam blocos diferentes conforme condições. Use sempre chaves.</li>
+<li><code>match</code>, do PHP 8.0, escolhe um valor conforme outro valor. Ele é estrito, não precisa de <code>break</code> e avisa quando um caso não foi previsto. <code>match (true)</code> permite usar condições.</li>
+<li>O <code>switch</code> é a forma antiga. Cuidado com o <code>break</code> esquecido.</li>
+<li><code>while</code> repete enquanto uma condição for verdadeira, e <code>do-while</code> executa pelo menos uma vez.</li>
+<li><code>for</code> repete um número conhecido de vezes, e <code>foreach</code> percorre listas.</li>
+<li><code>continue</code> pula para a próxima volta, e <code>break</code> sai do laço.</li>
+<li>Use <code>random_int()</code> para sorteios.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Calcule o IMC (fórmula do Capítulo 3) e use <code>if</code>, <code>elseif</code> e <code>else</code> para classificá-lo: abaixo de 18,5 é “Abaixo do peso”; abaixo de 25, “Peso normal”; abaixo de 30, “Sobrepeso”; a partir de 30, “Obesidade”.</li>
+<li>Use <code>date('w')</code> e um <code>match</code> para mostrar o nome do dia da semana em português, como “Hoje é sábado”.</li>
+<li>Com um <code>for</code>, calcule a soma de todos os números de 1 a 100 e, no mesmo laço, a soma só dos números pares.</li>
+<li>Escreva o clássico FizzBuzz com um <code>while</code>: mostre os números de 1 a 30, mas troque os múltiplos de 3 por “Fizz”, os de 5 por “Buzz” e os de 3 e 5 ao mesmo tempo por “FizzBuzz”. Dica: use <code>match (true)</code> e teste o caso “FizzBuzz” primeiro.</li>
+<li>Desafio: acrescente ao jogo de adivinhação um <strong>recorde</strong>, o menor número de tentativas em uma vitória. Avise o jogador quando ele bater o recorde e mostre o recorde no placar final. Dica: comece com <code>$recorde = null;</code>.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap04/respostas</code> do repositório.</p>
+<h2 id="referências">Referências</h2>
+<p>PHP FRAMEWORK INTEROP GROUP. <strong>PSR-12</strong>: Extended Coding Style. [<em>S. l.</em>], 2026. Disponível em: https://www.php-fig.org/psr/psr-12/. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Estruturas de controle</strong>. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/language.control-structures.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>random_int</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/function.random-int.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>match</strong>. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/control-structures.match.php. Acesso em: 5 dez. 2026.</p>
+<p>TOVILO, Ilija. <strong>Match expression v2</strong>. PHP RFC. [<em>S. l.</em>], 2020. Disponível em: https://wiki.php.net/rfc/match_expression_v2. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="03-variaveis-tipos-operadores.html"><small>← Anterior</small>Cap. 3: Variáveis, tipos e operadores</a><a class="proximo" href="05-arrays.html"><small>Próximo →</small>Cap. 5: Arrays</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

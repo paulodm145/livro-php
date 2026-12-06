@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="assets/livro.js" defer></script>
+</head>
+<body class="pagina-capa">
+<header class="topo">
+  <a class="marca" href="index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><main>
+<section class="capa">
+  <div class="capa-texto">
+    <p class="sobretitulo">PHP 8.6 · Docker · PostgreSQL</p>
+    <h1>PHP Moderno do Zero</h1>
+    <p class="subtitulo">Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas</p>
+    <p class="autor">Paulo Roberto Bolsanello</p>
+    <p class="botoes"><a class="botao" href="capitulos/00-introducao.html">Começar a leitura</a>
+      <a class="botao secundario" href="#sumario">Ver o sumário</a></p>
+    <p class="andamento"><span style="--p:0.444"></span>12 de 27 capítulos publicados</p>
+  </div>
+  <pre class="capa-codigo" aria-hidden="true"><code><span class="kw">&lt;?php</span>
+
+<span class="kw">declare</span>(strict_types=<span class="dv">1</span>);
+
+<span class="va">$leitor</span> = <span class="kw">new</span> <span class="dt">Leitor</span>(nome: <span class="st">'Você'</span>);
+<span class="va">$livro</span>
+    |&gt; <span class="fu">ler</span>(...)
+    |&gt; <span class="fu">praticar</span>(...)
+    |&gt; <span class="fu">construirUmBlog</span>(...);
+
+<span class="kw">echo</span> <span class="st">"Bem-vindo ao PHP moderno!"</span>;<span class="cursor">▌</span></code></pre>
+</section>
+<section class="sumario" id="sumario">
+  <h2>Sumário</h2>
+  <p class="abertura"><a href="capitulos/00-introducao.html">Introdução</a><a href="capitulos/00-sobre-o-autor.html">Sobre o autor</a></p>
+  <div class="partes"><section class="parte"><h3>Parte 1: Fundamentos da linguagem</h3><ol><li class="publicado"><a href="capitulos/01-primeiros-passos.html"><span class="num">1</span><span><strong>Primeiros passos com PHP</strong><small>Projeto: Página pessoal dinâmica com data e saudação</small></span></a></li><li class="publicado"><a href="capitulos/02-ambiente-docker.html"><span class="num">2</span><span><strong>Ambiente de desenvolvimento com Docker</strong><small>Projeto: Ambiente com Nginx, PHP 8.6 e PostgreSQL</small></span></a></li><li class="publicado"><a href="capitulos/03-variaveis-tipos-operadores.html"><span class="num">3</span><span><strong>Variáveis, tipos e operadores</strong><small>Projeto: Conversor de unidades no terminal</small></span></a></li><li class="publicado"><a href="capitulos/04-controle-de-fluxo.html"><span class="num">4</span><span><strong>Controle de fluxo</strong><small>Projeto: Jogo de adivinhação no terminal</small></span></a></li><li class="publicado"><a href="capitulos/05-arrays.html"><span class="num">5</span><span><strong>Arrays</strong><small>Projeto: Lista de tarefas em memória</small></span></a></li><li class="publicado"><a href="capitulos/06-funcoes.html"><span class="num">6</span><span><strong>Funções</strong><small>Projeto: Biblioteca de utilitários</small></span></a></li><li class="publicado"><a href="capitulos/07-php-na-web.html"><span class="num">7</span><span><strong>PHP na web: formulários, sessões e upload</strong><small>Projeto: Formulário de contato com anexo</small></span></a></li><li class="publicado"><a href="capitulos/08-textos-datas-arquivos-json.html"><span class="num">8</span><span><strong>Textos, datas, arquivos e JSON</strong><small>Projeto: Mensagens do contato em JSON e CSV</small></span></a></li></ol></section><section class="parte"><h3>Parte 2: Banco de dados com PostgreSQL</h3><ol><li class="publicado"><a href="capitulos/09-sql-e-postgresql.html"><span class="num">9</span><span><strong>SQL e PostgreSQL</strong><small>Projeto: Banco de dados do blog</small></span></a></li><li class="publicado"><a href="capitulos/10-php-e-postgresql-com-pdo.html"><span class="num">10</span><span><strong>PHP e PostgreSQL com PDO</strong><small>Projeto: Agenda de contatos</small></span></a></li></ol></section><section class="parte"><h3>Parte 3: Programação orientada a objetos em PHP</h3><ol><li class="publicado"><a href="capitulos/11-introducao-a-poo.html"><span class="num">11</span><span><strong>Introdução à POO: pensando em objetos</strong><small>Projeto: Modelagem de uma biblioteca</small></span></a></li><li class="publicado"><a href="capitulos/12-classes-e-objetos.html"><span class="num">12</span><span><strong>Classes e objetos</strong><small>Projeto: Entidades Post e Usuario do blog</small></span></a></li><li class="em-breve"><div><span class="num">13</span><span><strong>Herança, interfaces, traits e enums</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">14</span><span><strong>Exceções e tratamento de erros</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">15</span><span><strong>Namespaces, Composer e PSRs</strong><small>Em breve</small></span></div></li></ol></section><section class="parte"><h3>Parte 4: Qualidade e segurança</h3><ol><li class="em-breve"><div><span class="num">16</span><span><strong>Testes automatizados com PHPUnit</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">17</span><span><strong>Clean code e SOLID</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">18</span><span><strong>Design patterns úteis em PHP</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">19</span><span><strong>Segurança em PHP</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">20</span><span><strong>Ferramentas de qualidade</strong><small>Em breve</small></span></div></li></ol></section><section class="parte"><h3>Parte 5: Integrações</h3><ol><li class="em-breve"><div><span class="num">21</span><span><strong>Arquivos na nuvem com S3</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">22</span><span><strong>IA com PHP: integrando LLMs via API</strong><small>Em breve</small></span></div></li></ol></section><section class="parte"><h3>Parte 6: Projeto final, um blog em PHP puro</h3><ol><li class="em-breve"><div><span class="num">23</span><span><strong>Arquitetura do blog: MVC com repositórios e serviços</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">24</span><span><strong>Autenticação e área administrativa</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">25</span><span><strong>Posts, categorias, tags e comentários</strong><small>Em breve</small></span></div></li><li class="em-breve"><div><span class="num">26</span><span><strong>Testes, segurança e deploy</strong><small>Em breve</small></span></div></li></ol></section><section class="parte"><h3>Parte 7: Projeto multi-tenant</h3><ol><li class="em-breve"><div><span class="num">27</span><span><strong>Gerenciador de tarefas multi-tenant</strong><small>Em breve</small></span></div></li></ol></section></div>
+</section></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

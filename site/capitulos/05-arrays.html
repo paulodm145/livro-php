@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 5: Arrays · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#o-que-é-um-array" id="toc-o-que-é-um-array">5.1 O que é um array</a></li>
+<li><a href="#criando-arrays" id="toc-criando-arrays">5.2 Criando arrays</a></li>
+<li><a href="#adicionando-alterando-e-removendo-itens" id="toc-adicionando-alterando-e-removendo-itens">5.3 Adicionando, alterando e removendo itens</a></li>
+<li><a href="#chaves-que-podem-não-existir" id="toc-chaves-que-podem-não-existir">5.4 Chaves que podem não existir</a></li>
+<li><a href="#arrays-dentro-de-arrays" id="toc-arrays-dentro-de-arrays">5.5 Arrays dentro de arrays</a></li>
+<li><a href="#desestruturação" id="toc-desestruturação">5.6 Desestruturação</a></li>
+<li><a href="#o-operador-spread" id="toc-o-operador-spread">5.7 O operador spread</a></li>
+<li><a href="#funções-anônimas-curtas-um-aperitivo" id="toc-funções-anônimas-curtas-um-aperitivo">5.8 Funções anônimas curtas: um aperitivo</a></li>
+<li><a href="#buscando-itens" id="toc-buscando-itens">5.9 Buscando itens</a></li>
+<li><a href="#transformando-arrays-map-filter-e-reduce" id="toc-transformando-arrays-map-filter-e-reduce">5.10 Transformando arrays: <code>map</code>, <code>filter</code> e <code>reduce</code></a></li>
+<li><a href="#combinando-e-fatiando" id="toc-combinando-e-fatiando">5.11 Combinando e fatiando</a></li>
+<li><a href="#ordenando" id="toc-ordenando">5.12 Ordenando</a></li>
+<li><a href="#arrays-e-textos" id="toc-arrays-e-textos">5.13 Arrays e textos</a></li>
+<li><a href="#alterando-itens-dentro-do-foreach" id="toc-alterando-itens-dentro-do-foreach">5.14 Alterando itens dentro do <code>foreach</code></a></li>
+<li><a href="#guia-rápido-das-funções-de-array" id="toc-guia-rápido-das-funções-de-array">5.15 Guia rápido das funções de array</a></li>
+<li><a href="#projeto-prático-lista-de-tarefas-no-terminal" id="toc-projeto-prático-lista-de-tarefas-no-terminal">5.16 Projeto prático: lista de tarefas no terminal</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 5</p><h1>Arrays</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap05" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>criar arrays indexados, associativos e multidimensionais;</li>
+<li>adicionar, alterar, remover e verificar itens com segurança;</li>
+<li>usar desestruturação e o operador spread;</li>
+<li>buscar itens com <code>in_array()</code>, <code>array_search()</code> e as funções novas do PHP 8.4, como <code>array_find()</code> e <code>array_any()</code>;</li>
+<li>transformar dados com <code>array_map()</code>, <code>array_filter()</code>, <code>array_reduce()</code> e <code>array_column()</code>;</li>
+<li>combinar, fatiar e ordenar arrays, inclusive em português, com acentos;</li>
+<li>construir uma lista de tarefas completa no terminal.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 3 e 4.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap05</code> do repositório do livro. Rode os exemplos com <code>docker compose exec php php cap05/exemplos/nome-do-arquivo.php</code>.</p>
+<h2 id="o-que-é-um-array">5.1 O que é um array</h2>
+<p>Até aqui, cada variável guardou um único valor. Mas os programas lidam o tempo todo com <strong>coleções</strong>: a lista de produtos de uma loja, os posts de um blog, as notas de uma turma. Para isso, o PHP tem o <strong>array</strong>, uma variável que guarda vários valores, cada um identificado por uma <strong>chave</strong> (PHP GROUP, 2026a).</p>
+<p>O array é, de longe, a estrutura mais usada do PHP. Os dados que vêm de um formulário chegam como array. As linhas de uma consulta ao banco de dados chegam como arrays. As configurações de um projeto costumam ser arrays. Dominar os arrays e as suas funções é o que separa quem escreve PHP com dificuldade de quem escreve PHP com fluência.</p>
+<h2 id="criando-arrays">5.2 Criando arrays</h2>
+<p>Existem dois tipos principais de array, e a diferença está nas chaves:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Array indexado: as chaves são 0, 1, 2...</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="va">$cores</span> <span class="op">=</span> [<span class="st">&#39;vermelho&#39;</span><span class="ot">,</span> <span class="st">&#39;verde&#39;</span><span class="ot">,</span> <span class="st">&#39;azul&#39;</span>]<span class="ot">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$cores</span>[<span class="dv">0</span>] <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>      <span class="co">// vermelho</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$cores</span>[<span class="dv">2</span>] <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>      <span class="co">// azul</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">count</span>(<span class="va">$cores</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 3</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co">// Array associativo: você escolhe as chaves</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="va">$livro</span> <span class="op">=</span> [</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;titulo&#39;</span> =&gt; <span class="st">&#39;PHP Moderno&#39;</span><span class="ot">,</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;paginas&#39;</span> =&gt; <span class="dv">420</span><span class="ot">,</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;disponivel&#39;</span> =&gt; <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$livro</span>[<span class="st">&#39;titulo&#39;</span>] <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// PHP Moderno</span></span></code></pre></div>
+<ul>
+<li>Em um <strong>array indexado</strong>, o PHP numera os itens automaticamente, <strong>começando do zero</strong>. O primeiro item é <code>$cores[0]</code>, e o último, em uma lista de três, é <code>$cores[2]</code>.</li>
+<li>Em um <strong>array associativo</strong>, cada valor tem um nome, como <code>'titulo'</code>. Ele funciona como uma ficha, em que cada campo tem um rótulo.</li>
+</ul>
+<p>A Figura 5.1 mostra os dois arrays do exemplo: cada valor fica guardado junto da sua chave.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap05/arrays-indexado-associativo.png" alt="Figura 5.1 – Um array indexado e um array associativo" />
+<figcaption aria-hidden="true">Figura 5.1 – Um array indexado e um array associativo</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>A função <code>count()</code> devolve o número de itens. Para ver o conteúdo inteiro de um array, use <code>print_r()</code>, mais fácil de ler, ou <code>var_dump()</code>, que também mostra os tipos:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="va">$cores</span>)<span class="ot">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$livro</span>)<span class="ot">;</span></span></code></pre></div>
+<pre class="text"><code>Array
+(
+    [0] =&gt; vermelho
+    [1] =&gt; verde
+    [2] =&gt; azul
+)
+array(3) {
+  [&quot;titulo&quot;]=&gt;
+  string(11) &quot;PHP Moderno&quot;
+  [&quot;paginas&quot;]=&gt;
+  int(420)
+  [&quot;disponivel&quot;]=&gt;
+  bool(true)
+}</code></pre>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> escreva arrays com colchetes, <code>[]</code>. Você vai encontrar a forma antiga, <code>array('a', 'b')</code>, em códigos mais velhos. Ela funciona, mas a forma curta é o padrão moderno. Quando um array ocupar várias linhas, deixe uma vírgula também depois do último item, como no exemplo do <code>$livro</code>. Assim, acrescentar um item no futuro mexe em uma linha só.</p>
+</aside>
+<h2 id="adicionando-alterando-e-removendo-itens">5.3 Adicionando, alterando e removendo itens</h2>
+<div class="sourceCode" id="cb4"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="va">$compras</span> <span class="op">=</span> [<span class="st">&#39;arroz&#39;</span><span class="ot">,</span> <span class="st">&#39;feijão&#39;</span>]<span class="ot">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co">// Adicionando no fim</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="va">$compras</span>[] <span class="op">=</span> <span class="st">&#39;café&#39;</span><span class="ot">;</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="fu">array_push</span>(<span class="va">$compras</span><span class="ot">,</span> <span class="st">&#39;leite&#39;</span><span class="ot">,</span> <span class="st">&#39;pão&#39;</span>)<span class="ot">;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Adicionando no início</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="fu">array_unshift</span>(<span class="va">$compras</span><span class="ot">,</span> <span class="st">&#39;açúcar&#39;</span>)<span class="ot">;</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="co">// Alterando um item</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="va">$compras</span>[<span class="dv">1</span>] <span class="op">=</span> <span class="st">&#39;arroz integral&#39;</span><span class="ot">;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="va">$compras</span>)<span class="ot">;</span></span></code></pre></div>
+<pre class="text"><code>Array
+(
+    [0] =&gt; açúcar
+    [1] =&gt; arroz integral
+    [2] =&gt; feijão
+    [3] =&gt; café
+    [4] =&gt; leite
+    [5] =&gt; pão
+)</code></pre>
+<p>A forma <code>$compras[] = 'café'</code> acrescenta um item no fim. É a mais comum e a mais rápida. <code>array_push()</code> faz o mesmo e aceita vários itens de uma vez. <code>array_unshift()</code> acrescenta no início e renumera todos os outros.</p>
+<p>Para remover itens:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Removendo do fim e do início</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="va">$ultimo</span> <span class="op">=</span> <span class="fu">array_pop</span>(<span class="va">$compras</span>)<span class="ot">;</span>      <span class="co">// remove e devolve &#39;pão&#39;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="va">$primeiro</span> <span class="op">=</span> <span class="fu">array_shift</span>(<span class="va">$compras</span>)<span class="ot">;</span>  <span class="co">// remove e devolve &#39;açúcar&#39;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Removidos: </span><span class="va">$primeiro</span><span class="st"> e </span><span class="va">$ultimo</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co">// Removendo pela chave</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">unset</span>(<span class="va">$compras</span>[<span class="dv">1</span>])<span class="ot">;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="va">$compras</span>)<span class="ot">;</span></span></code></pre></div>
+<pre class="text"><code>Removidos: açúcar e pão
+Array
+(
+    [0] =&gt; arroz integral
+    [2] =&gt; café
+    [3] =&gt; leite
+)</code></pre>
+<p>Repare no detalhe: depois do <code>unset()</code>, a chave 1 sumiu, e as outras <strong>não foram renumeradas</strong>. O array ficou com as chaves 0, 2 e 3. Se você precisar da numeração em sequência de novo, use <code>array_values()</code>, que devolve uma cópia com as chaves refeitas:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="va">$compras</span> <span class="op">=</span> <span class="fu">array_values</span>(<span class="va">$compras</span>)<span class="ot">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co">// [0 =&gt; &#39;arroz integral&#39;, 1 =&gt; &#39;café&#39;, 2 =&gt; &#39;leite&#39;]</span></span></code></pre></div>
+<h2 id="chaves-que-podem-não-existir">5.4 Chaves que podem não existir</h2>
+<p>Ler uma chave que não existe é um dos erros mais comuns em PHP. O resultado é um aviso (<code>Warning: Undefined array key</code>) e o valor <code>null</code>. Há três ferramentas para lidar com isso:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="va">$usuario</span> <span class="op">=</span> [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Bia&#39;</span><span class="ot">,</span> <span class="st">&#39;email&#39;</span> =&gt; <span class="st">&#39;bia@exemplo.com&#39;</span><span class="ot">,</span> <span class="st">&#39;telefone&#39;</span> =&gt; <span class="kw">null</span>]<span class="ot">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co">// Valor padrão com ??</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> (<span class="va">$usuario</span>[<span class="st">&#39;cidade&#39;</span>] <span class="op">??</span> <span class="st">&#39;Cidade não informada&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co">// isset: a chave existe e o valor não é null</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="kw">isset</span>(<span class="va">$usuario</span>[<span class="st">&#39;email&#39;</span>]))<span class="ot">;</span>     <span class="co">// bool(true)</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="kw">isset</span>(<span class="va">$usuario</span>[<span class="st">&#39;telefone&#39;</span>]))<span class="ot">;</span>  <span class="co">// bool(false)</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co">// array_key_exists: a chave existe, mesmo com valor null</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">array_key_exists</span>(<span class="st">&#39;telefone&#39;</span><span class="ot">,</span> <span class="va">$usuario</span>))<span class="ot">;</span>  <span class="co">// bool(true)</span></span></code></pre></div>
+<ul>
+<li><code>??</code> é o jeito mais curto de ler uma chave com valor padrão. Use-o sempre que a chave puder faltar.</li>
+<li><code>isset()</code> responde se a chave existe <strong>e</strong> tem um valor diferente de <code>null</code>.</li>
+<li><code>array_key_exists()</code> responde só se a chave existe, mesmo que o valor seja <code>null</code>.</li>
+</ul>
+<p>A diferença entre os dois últimos aparece no <code>'telefone'</code>: a chave existe, mas vale <code>null</code>.</p>
+<h3 id="primeiro-e-último">Primeiro e último</h3>
+<div class="sourceCode" id="cb10"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">array_key_first</span>(<span class="va">$usuario</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// nome</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">array_key_last</span>(<span class="va">$usuario</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// telefone</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> array_first(<span class="va">$usuario</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>      <span class="co">// Bia</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(array_last(<span class="va">$usuario</span>))<span class="ot">;</span>         <span class="co">// NULL</span></span></code></pre></div>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.5:</strong> as funções <code>array_first()</code> e <code>array_last()</code>, que devolvem o primeiro e o último <strong>valor</strong>, surgiram no PHP 8.5 (PHP.WATCH, 2026a). Antes, era preciso combinar <code>array_key_first()</code> com o acesso pela chave, ou usar funções como <code>reset()</code> e <code>end()</code>, que mexem no ponteiro interno do array.</p>
+</aside>
+<h3 id="lista-ou-não">Lista ou não?</h3>
+<p>Um array é uma <strong>lista</strong> quando as chaves são exatamente 0, 1, 2 e assim por diante, sem buracos. A função <code>array_is_list()</code>, do PHP 8.1, faz essa verificação:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">array_is_list</span>([<span class="st">&#39;a&#39;</span><span class="ot">,</span> <span class="st">&#39;b&#39;</span><span class="ot">,</span> <span class="st">&#39;c&#39;</span>]))<span class="ot">;</span>         <span class="co">// bool(true)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">array_is_list</span>([<span class="dv">1</span> =&gt; <span class="st">&#39;a&#39;</span><span class="ot">,</span> <span class="dv">2</span> =&gt; <span class="st">&#39;b&#39;</span>]))<span class="ot">;</span>    <span class="co">// bool(false)</span></span></code></pre></div>
+<p>Essa distinção vai importar no Capítulo 8, porque uma lista vira um array em JSON, e um array associativo vira um objeto.</p>
+<h2 id="arrays-dentro-de-arrays">5.5 Arrays dentro de arrays</h2>
+<p>Um item de um array pode ser outro array. É assim que se representa uma tabela, em que cada linha é um registro:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="va">$produtos</span> <span class="op">=</span> [</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">1</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Teclado&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fl">150.0</span><span class="ot">,</span> <span class="st">&#39;categoria&#39;</span> =&gt; <span class="st">&#39;Periféricos&#39;</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span> =&gt; <span class="dv">12</span>]<span class="ot">,</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Monitor&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fl">899.9</span><span class="ot">,</span> <span class="st">&#39;categoria&#39;</span> =&gt; <span class="st">&#39;Monitores&#39;</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span> =&gt; <span class="dv">0</span>]<span class="ot">,</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">3</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Mouse&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fl">79.9</span><span class="ot">,</span> <span class="st">&#39;categoria&#39;</span> =&gt; <span class="st">&#39;Periféricos&#39;</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span> =&gt; <span class="dv">30</span>]<span class="ot">,</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">4</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Webcam&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fl">249.0</span><span class="ot">,</span> <span class="st">&#39;categoria&#39;</span> =&gt; <span class="st">&#39;Periféricos&#39;</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span> =&gt; <span class="dv">5</span>]<span class="ot">,</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$produtos</span>[<span class="dv">1</span>][<span class="st">&#39;nome&#39;</span>] <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Monitor</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$produtos</span> <span class="kw">as</span> <span class="va">$produto</span>) {</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">$preco</span> <span class="op">=</span> <span class="fu">number_format</span>(<span class="va">$produto</span>[<span class="st">&#39;preco&#39;</span>]<span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">;</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span>{<span class="va">$produto</span>[<span class="st">&#39;nome&#39;</span>]}<span class="st">: R$ </span><span class="va">$preco</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<pre class="text"><code>Monitor
+Teclado: R$ 150,00
+Monitor: R$ 899,90
+Mouse: R$ 79,90
+Webcam: R$ 249,00</code></pre>
+<p>Para chegar a um valor, encadeie as chaves: <code>$produtos[1]['nome']</code> significa “no item 1, a chave <code>nome</code>”. Esse formato, uma <strong>lista de arrays associativos</strong>, é exatamente o que você vai receber do banco de dados no Capítulo 10. Por isso, a maioria dos exemplos deste capítulo usa essa lista de produtos.</p>
+<p>Um array dentro de um array também representa uma grade, como um tabuleiro:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="va">$tabuleiro</span> <span class="op">=</span> [</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;X&#39;</span><span class="ot">,</span> <span class="st">&#39;O&#39;</span><span class="ot">,</span> <span class="st">&#39;X&#39;</span>]<span class="ot">,</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="st">&#39;X&#39;</span><span class="ot">,</span> <span class="st">&#39;O&#39;</span>]<span class="ot">,</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;O&#39;</span><span class="ot">,</span> <span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="st">&#39;X&#39;</span>]<span class="ot">,</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Centro: </span>{<span class="va">$tabuleiro</span>[<span class="dv">1</span>][<span class="dv">1</span>]}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Centro: X</span></span></code></pre></div>
+<h2 id="desestruturação">5.6 Desestruturação</h2>
+<p><strong>Desestruturar</strong> é tirar valores de um array e guardá-los em variáveis, em uma única linha:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Desestruturando uma lista</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="va">$coordenadas</span> <span class="op">=</span> [<span class="op">-</span><span class="fl">20.3155</span><span class="ot">,</span> <span class="op">-</span><span class="fl">40.3128</span>]<span class="ot">;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>[<span class="va">$latitude</span><span class="ot">,</span> <span class="va">$longitude</span>] <span class="op">=</span> <span class="va">$coordenadas</span><span class="ot">;</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Lat: </span><span class="va">$latitude</span><span class="st">, Long: </span><span class="va">$longitude</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="co">// Pulando posições</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>[<span class="ot">,</span> <span class="ot">,</span> <span class="va">$terceiro</span>] <span class="op">=</span> [<span class="st">&#39;ouro&#39;</span><span class="ot">,</span> <span class="st">&#39;prata&#39;</span><span class="ot">,</span> <span class="st">&#39;bronze&#39;</span>]<span class="ot">;</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$terceiro</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// bronze</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="co">// Desestruturando pelas chaves</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="va">$pessoa</span> <span class="op">=</span> [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Caio&#39;</span><span class="ot">,</span> <span class="st">&#39;idade&#39;</span> =&gt; <span class="dv">34</span><span class="ot">,</span> <span class="st">&#39;cidade&#39;</span> =&gt; <span class="st">&#39;Vila Velha&#39;</span>]<span class="ot">;</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>[<span class="st">&#39;nome&#39;</span> =&gt; <span class="va">$nome</span><span class="ot">,</span> <span class="st">&#39;cidade&#39;</span> =&gt; <span class="va">$cidade</span>] <span class="op">=</span> <span class="va">$pessoa</span><span class="ot">;</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="va">$nome</span><span class="st"> mora em </span><span class="va">$cidade</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Caio mora em Vila Velha</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a><span class="co">// Trocando dois valores sem variável auxiliar</span></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a><span class="va">$a</span> <span class="op">=</span> <span class="dv">1</span><span class="ot">;</span></span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a><span class="va">$b</span> <span class="op">=</span> <span class="dv">2</span><span class="ot">;</span></span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>[<span class="va">$a</span><span class="ot">,</span> <span class="va">$b</span>] <span class="op">=</span> [<span class="va">$b</span><span class="ot">,</span> <span class="va">$a</span>]<span class="ot">;</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;a = </span><span class="va">$a</span><span class="st">, b = </span><span class="va">$b</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// a = 2, b = 1</span></span></code></pre></div>
+<p>A desestruturação também funciona dentro do <code>foreach</code>, o que deixa laços sobre listas de arrays bem mais legíveis:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="va">$pontos</span> <span class="op">=</span> [[<span class="dv">0</span><span class="ot">,</span> <span class="dv">0</span>]<span class="ot">,</span> [<span class="dv">3</span><span class="ot">,</span> <span class="dv">4</span>]<span class="ot">,</span> [<span class="dv">6</span><span class="ot">,</span> <span class="dv">8</span>]]<span class="ot">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$pontos</span> <span class="kw">as</span> [<span class="va">$x</span><span class="ot">,</span> <span class="va">$y</span>]) {</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;Ponto (</span><span class="va">$x</span><span class="st">, </span><span class="va">$y</span><span class="st">)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Você já usou desestruturação no jogo do Capítulo 4, para receber os dois valores devolvidos pelo <code>match</code> da dificuldade.</p>
+<h2 id="o-operador-spread">5.7 O operador spread</h2>
+<p>O operador <code>...</code> (chamado de <strong>spread</strong>, “espalhar”) abre um array dentro de outro:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="va">$frutas</span> <span class="op">=</span> [<span class="st">&#39;maçã&#39;</span><span class="ot">,</span> <span class="st">&#39;banana&#39;</span>]<span class="ot">;</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="va">$verduras</span> <span class="op">=</span> [<span class="st">&#39;alface&#39;</span><span class="ot">,</span> <span class="st">&#39;couve&#39;</span>]<span class="ot">;</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="va">$feira</span> <span class="op">=</span> [...<span class="va">$frutas</span><span class="ot">,</span> <span class="st">&#39;tomate&#39;</span><span class="ot">,</span> ...<span class="va">$verduras</span>]<span class="ot">;</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;maçã&#39;, &#39;banana&#39;, &#39;tomate&#39;, &#39;alface&#39;, &#39;couve&#39;]</span></span></code></pre></div>
+<p>Com arrays associativos, ele é ótimo para combinar configurações. Quando a mesma chave aparece duas vezes, <strong>vence a última</strong>:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="va">$padrao</span> <span class="op">=</span> [<span class="st">&#39;tema&#39;</span> =&gt; <span class="st">&#39;claro&#39;</span><span class="ot">,</span> <span class="st">&#39;idioma&#39;</span> =&gt; <span class="st">&#39;pt-BR&#39;</span><span class="ot">,</span> <span class="st">&#39;itensPorPagina&#39;</span> =&gt; <span class="dv">10</span>]<span class="ot">;</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="va">$escolhas</span> <span class="op">=</span> [<span class="st">&#39;tema&#39;</span> =&gt; <span class="st">&#39;escuro&#39;</span>]<span class="ot">;</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="va">$configuracao</span> <span class="op">=</span> [...<span class="va">$padrao</span><span class="ot">,</span> ...<span class="va">$escolhas</span>]<span class="ot">;</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;tema&#39; =&gt; &#39;escuro&#39;, &#39;idioma&#39; =&gt; &#39;pt-BR&#39;, &#39;itensPorPagina&#39; =&gt; 10]</span></span></code></pre></div>
+<p>A função <code>array_merge($padrao, $escolhas)</code> dá o mesmo resultado. Já o operador <code>+</code> funciona ao contrário: ele mantém o valor do array da <strong>esquerda</strong> e só acrescenta as chaves que faltam. Por isso, <code>$escolhas + $padrao</code> também chega ao mesmo resultado.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.1:</strong> até o PHP 8.0, o spread só aceitava arrays com chaves numéricas. Desde o PHP 8.1, ele também funciona com chaves de texto (PHP GROUP, 2026a).</p>
+</aside>
+<h2 id="funções-anônimas-curtas-um-aperitivo">5.8 Funções anônimas curtas: um aperitivo</h2>
+<p>Muitas funções de array recebem uma <strong>regra</strong> que diz o que fazer com cada item. Essa regra é escrita como uma pequena função sem nome, uma <strong>arrow function</strong>:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="va">$p</span>[<span class="st">&#39;preco&#39;</span>] <span class="op">&gt;</span> <span class="dv">500</span></span></code></pre></div>
+<p>Leia assim: “dado um produto <code>$p</code>, responda se o preço dele é maior que 500”. A palavra <code>fn</code> abre a função, entre parênteses vem o item que ela recebe e, depois da seta <code>=&gt;</code>, o resultado que ela devolve. No Capítulo 6, você vai estudar funções a fundo. Para este capítulo, basta ler as arrow functions dessa forma.</p>
+<h2 id="buscando-itens">5.9 Buscando itens</h2>
+<div class="sourceCode" id="cb20"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="va">$numeros</span> <span class="op">=</span> [<span class="dv">10</span><span class="ot">,</span> <span class="dv">25</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">,</span> <span class="dv">42</span><span class="ot">,</span> <span class="dv">7</span><span class="ot">,</span> <span class="dv">18</span>]<span class="ot">;</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="co">// Existe?</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">in_array</span>(<span class="dv">42</span><span class="ot">,</span> <span class="va">$numeros</span><span class="ot">,</span> <span class="kw">true</span>))<span class="ot">;</span>    <span class="co">// bool(true)</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">in_array</span>(<span class="st">&#39;42&#39;</span><span class="ot">,</span> <span class="va">$numeros</span><span class="ot">,</span> <span class="kw">true</span>))<span class="ot">;</span>  <span class="co">// bool(false)</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Em que posição?</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">array_search</span>(<span class="dv">3</span><span class="ot">,</span> <span class="va">$numeros</span><span class="ot">,</span> <span class="kw">true</span>))<span class="ot">;</span>   <span class="co">// int(2)</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="fu">array_search</span>(<span class="dv">99</span><span class="ot">,</span> <span class="va">$numeros</span><span class="ot">,</span> <span class="kw">true</span>))<span class="ot">;</span>  <span class="co">// bool(false)</span></span></code></pre></div>
+<ul>
+<li><code>in_array()</code> responde se um valor está no array.</li>
+<li><code>array_search()</code> devolve a chave do valor, ou <code>false</code> se ele não existir.</li>
+</ul>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> passe sempre <code>true</code> como terceiro argumento de <code>in_array()</code> e <code>array_search()</code>. Ele liga a comparação estrita (<code>===</code>). Sem ele, o PHP compara com <code>==</code>, e <code>in_array('42', $numeros)</code> daria <code>true</code>, misturando texto e número. E atenção ao resultado de <code>array_search()</code>: a chave encontrada pode ser <code>0</code>, que também é “falsa”. Compare sempre com <code>=== false</code>.</p>
+</aside>
+<h3 id="buscando-com-uma-condição-as-funções-do-php-8.4">Buscando com uma condição: as funções do PHP 8.4</h3>
+<p>E se você não sabe o valor exato, mas sabe a <strong>condição</strong>? Por exemplo: “o primeiro produto com preço acima de 500”. O PHP 8.4 trouxe quatro funções para isso (PHP.WATCH, 2026b):</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="va">$produtos</span> <span class="op">=</span> [</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Teclado&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fl">150.0</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span> =&gt; <span class="dv">12</span>]<span class="ot">,</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Monitor&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fl">899.9</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span> =&gt; <span class="dv">0</span>]<span class="ot">,</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;nome&#39;</span> =&gt; <span class="st">&#39;Mouse&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fl">79.9</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span> =&gt; <span class="dv">30</span>]<span class="ot">,</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a><span class="co">// O primeiro item que atende à condição</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="va">$caro</span> <span class="op">=</span> array_find(<span class="va">$produtos</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="va">$p</span>[<span class="st">&#39;preco&#39;</span>] <span class="op">&gt;</span> <span class="dv">500</span>)<span class="ot">;</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$caro</span>[<span class="st">&#39;nome&#39;</span>] <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// Monitor</span></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a><span class="co">// A chave desse item</span></span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a><span class="va">$posicao</span> <span class="op">=</span> array_find_key(<span class="va">$produtos</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="va">$p</span>[<span class="st">&#39;nome&#39;</span>] <span class="op">===</span> <span class="st">&#39;Mouse&#39;</span>)<span class="ot">;</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$posicao</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 2</span></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a><span class="co">// Algum item atende? Todos atendem?</span></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(array_any(<span class="va">$produtos</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="va">$p</span>[<span class="st">&#39;estoque&#39;</span>] <span class="op">===</span> <span class="dv">0</span>))<span class="ot">;</span>  <span class="co">// bool(true)</span></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(array_all(<span class="va">$produtos</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="va">$p</span>[<span class="st">&#39;preco&#39;</span>] <span class="op">&lt;</span> <span class="dv">1000</span>))<span class="ot">;</span>   <span class="co">// bool(true)</span></span></code></pre></div>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Função</th>
+<th>Pergunta que responde</th>
+<th>Devolve</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>array_find()</code></td>
+<td>Qual é o primeiro item que atende?</td>
+<td>O item, ou <code>null</code></td>
+</tr>
+<tr class="even">
+<td><code>array_find_key()</code></td>
+<td>Qual é a chave desse item?</td>
+<td>A chave, ou <code>null</code></td>
+</tr>
+<tr class="odd">
+<td><code>array_any()</code></td>
+<td>Algum item atende?</td>
+<td><code>true</code> ou <code>false</code></td>
+</tr>
+<tr class="even">
+<td><code>array_all()</code></td>
+<td>Todos os itens atendem?</td>
+<td><code>true</code> ou <code>false</code></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.4:</strong> antes dessas funções, cada uma dessas perguntas exigia um <code>foreach</code> com uma variável auxiliar e um <code>break</code>. Agora é uma linha. As quatro param de procurar assim que encontram a resposta, então são rápidas mesmo em listas grandes.</p>
+</aside>
+<h2 id="transformando-arrays-map-filter-e-reduce">5.10 Transformando arrays: <code>map</code>, <code>filter</code> e <code>reduce</code></h2>
+<p>Três funções resolvem a maior parte do trabalho com coleções. Entendê-las bem muda a forma como você escreve código. A Figura 5.2 resume o que cada uma faz com a mesma lista de números.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap05/map-filter-reduce.png" alt="Figura 5.2 – O que array_map, array_filter e array_reduce fazem" />
+<figcaption aria-hidden="true">Figura 5.2 – O que array_map, array_filter e array_reduce fazem</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<h3 id="array_map-transformar-cada-item"><code>array_map()</code>: transformar cada item</h3>
+<p><code>array_map()</code> aplica uma regra a cada item e devolve um <strong>novo array</strong> com os resultados, do mesmo tamanho do original:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="va">$nomesMaiusculos</span> <span class="op">=</span> <span class="fu">array_map</span>(<span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="fu">mb_strtoupper</span>(<span class="va">$p</span>[<span class="st">&#39;nome&#39;</span>])<span class="ot">,</span> <span class="va">$produtos</span>)<span class="ot">;</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;TECLADO&#39;, &#39;MONITOR&#39;, &#39;MOUSE&#39;, &#39;WEBCAM&#39;]</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="va">$comDesconto</span> <span class="op">=</span> <span class="fu">array_map</span>(</span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; [...<span class="va">$p</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span> =&gt; <span class="fu">round</span>(<span class="va">$p</span>[<span class="st">&#39;preco&#39;</span>] <span class="op">*</span> <span class="fl">0.9</span><span class="ot">,</span> <span class="dv">2</span>)]<span class="ot">,</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$produtos</span><span class="ot">,</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>)<span class="ot">;</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$comDesconto</span>[<span class="dv">0</span>][<span class="st">&#39;preco&#39;</span>] <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 135</span></span></code></pre></div>
+<p>O segundo exemplo combina <code>array_map()</code> com o spread: para cada produto, cria uma cópia com todos os campos (<code>...$p</code>) e troca só o preço. O array <code>$produtos</code> original não muda.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> a ordem dos argumentos é diferente entre as funções. <code>array_map()</code> recebe primeiro a regra e depois o array. <code>array_filter()</code> e <code>array_reduce()</code> recebem primeiro o array. Essa inconsistência é antiga e não vai mudar, então, na dúvida, consulte o manual.</p>
+</aside>
+<h3 id="array_filter-manter-só-alguns-itens"><code>array_filter()</code>: manter só alguns itens</h3>
+<p><code>array_filter()</code> devolve um novo array só com os itens para os quais a regra responde <code>true</code>:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="va">$emEstoque</span> <span class="op">=</span> <span class="fu">array_filter</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="va">$p</span>[<span class="st">&#39;estoque&#39;</span>] <span class="op">&gt;</span> <span class="dv">0</span>)<span class="ot">;</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">count</span>(<span class="va">$emEstoque</span>) <span class="op">.</span> <span class="st">&quot; produtos em estoque</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 3 produtos em estoque</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="fu">array_keys</span>(<span class="va">$emEstoque</span>))<span class="ot">;</span></span></code></pre></div>
+<pre class="text"><code>Array
+(
+    [0] =&gt; 0
+    [1] =&gt; 2
+    [2] =&gt; 3
+)</code></pre>
+<p>Repare nas chaves: 0, 2 e 3. O <code>array_filter()</code> <strong>mantém as chaves originais</strong>, e o Monitor, que estava na posição 1, saiu. Se você precisar de uma lista numerada em sequência, envolva o resultado em <code>array_values()</code>.</p>
+<h3 id="array_reduce-juntar-tudo-em-um-único-valor"><code>array_reduce()</code>: juntar tudo em um único valor</h3>
+<p><code>array_reduce()</code> percorre o array acumulando um resultado. A regra recebe o acumulado até agora e o item atual, e devolve o novo acumulado:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="va">$valorDoEstoque</span> <span class="op">=</span> <span class="fu">array_reduce</span>(</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">$produtos</span><span class="ot">,</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fn</span> (<span class="dt">float</span> <span class="va">$total</span><span class="ot">,</span> <span class="dt">array</span> <span class="va">$p</span>) =&gt; <span class="va">$total</span> <span class="op">+</span> <span class="va">$p</span>[<span class="st">&#39;preco&#39;</span>] <span class="op">*</span> <span class="va">$p</span>[<span class="st">&#39;estoque&#39;</span>]<span class="ot">,</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.0</span><span class="ot">,</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>)<span class="ot">;</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Valor do estoque: R$ &#39;</span> <span class="op">.</span> <span class="fu">number_format</span>(<span class="va">$valorDoEstoque</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Valor do estoque: R$ 5.442,00</span></span></code></pre></div>
+<p>O terceiro argumento, <code>0.0</code>, é o valor inicial do acumulado. A conta fica assim: começa em 0; soma 150 × 12 do teclado; soma 899,90 × 0 do monitor; e assim por diante.</p>
+<p>As três funções juntas formam um vocabulário poderoso: <strong>filtrar</strong> o que interessa, <strong>transformar</strong> cada item e <strong>reduzir</strong> a um resultado. Muitas tarefas que exigiriam vários laços com variáveis auxiliares viram uma sequência dessas três chamadas.</p>
+<h3 id="array_column-extraindo-uma-coluna"><code>array_column()</code>: extraindo uma coluna</h3>
+<p>Em uma lista de registros, <code>array_column()</code> extrai um campo de todos eles. É uma das funções mais úteis do PHP:</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="va">$nomes</span> <span class="op">=</span> <span class="fu">array_column</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span>)<span class="ot">;</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;Teclado&#39;, &#39;Monitor&#39;, &#39;Mouse&#39;, &#39;Webcam&#39;]</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="va">$precoPorNome</span> <span class="op">=</span> <span class="fu">array_column</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span>)<span class="ot">;</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;Teclado&#39; =&gt; 150.0, &#39;Monitor&#39; =&gt; 899.9, &#39;Mouse&#39; =&gt; 79.9, &#39;Webcam&#39; =&gt; 249.0]</span></span></code></pre></div>
+<p>Com o terceiro argumento, ela usa outro campo como chave. Isso transforma uma lista em um “dicionário”, em que você busca o preço direto pelo nome: <code>$precoPorNome['Mouse']</code>.</p>
+<h3 id="somando-e-contando">Somando e contando</h3>
+<div class="sourceCode" id="cb27"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">array_sum</span>(<span class="fu">array_column</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span>)) <span class="op">.</span> <span class="st">&quot; unidades</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 47 unidades</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="fu">array_count_values</span>(<span class="fu">array_column</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="st">&#39;categoria&#39;</span>)))<span class="ot">;</span></span></code></pre></div>
+<pre class="text"><code>Array
+(
+    [Periféricos] =&gt; 3
+    [Monitores] =&gt; 1
+)</code></pre>
+<p><code>array_sum()</code> soma os valores, e <code>array_count_values()</code> conta quantas vezes cada valor aparece. Combinadas com <code>array_column()</code>, elas respondem perguntas como “quantas unidades há em estoque?” e “quantos produtos há em cada categoria?”.</p>
+<h2 id="combinando-e-fatiando">5.11 Combinando e fatiando</h2>
+<div class="sourceCode" id="cb29"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="va">$turmaA</span> <span class="op">=</span> [<span class="st">&#39;Ana&#39;</span><span class="ot">,</span> <span class="st">&#39;Bruno&#39;</span><span class="ot">,</span> <span class="st">&#39;Carla&#39;</span><span class="ot">,</span> <span class="st">&#39;Diego&#39;</span>]<span class="ot">;</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="va">$turmaB</span> <span class="op">=</span> [<span class="st">&#39;Carla&#39;</span><span class="ot">,</span> <span class="st">&#39;Eduardo&#39;</span><span class="ot">,</span> <span class="st">&#39;Ana&#39;</span><span class="ot">,</span> <span class="st">&#39;Fábio&#39;</span>]<span class="ot">;</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a><span class="fu">array_values</span>(<span class="fu">array_intersect</span>(<span class="va">$turmaA</span><span class="ot">,</span> <span class="va">$turmaB</span>))<span class="ot">;</span>   <span class="co">// [&#39;Ana&#39;, &#39;Carla&#39;]: estão nas duas</span></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="fu">array_values</span>(<span class="fu">array_diff</span>(<span class="va">$turmaA</span><span class="ot">,</span> <span class="va">$turmaB</span>))<span class="ot">;</span>        <span class="co">// [&#39;Bruno&#39;, &#39;Diego&#39;]: só na turma A</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="fu">array_values</span>(<span class="fu">array_unique</span>([...<span class="va">$turmaA</span><span class="ot">,</span> ...<span class="va">$turmaB</span>]))<span class="ot">;</span></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;Ana&#39;, &#39;Bruno&#39;, &#39;Carla&#39;, &#39;Diego&#39;, &#39;Eduardo&#39;, &#39;Fábio&#39;]: todos, sem repetir</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a><span class="va">$campos</span> <span class="op">=</span> [<span class="st">&#39;nome&#39;</span><span class="ot">,</span> <span class="st">&#39;email&#39;</span><span class="ot">,</span> <span class="st">&#39;cidade&#39;</span>]<span class="ot">;</span></span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a><span class="va">$valores</span> <span class="op">=</span> [<span class="st">&#39;Gabi&#39;</span><span class="ot">,</span> <span class="st">&#39;gabi@exemplo.com&#39;</span><span class="ot">,</span> <span class="st">&#39;Cariacica&#39;</span>]<span class="ot">;</span></span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a><span class="fu">array_combine</span>(<span class="va">$campos</span><span class="ot">,</span> <span class="va">$valores</span>)<span class="ot">;</span></span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;nome&#39; =&gt; &#39;Gabi&#39;, &#39;email&#39; =&gt; &#39;gabi@exemplo.com&#39;, &#39;cidade&#39; =&gt; &#39;Cariacica&#39;]</span></span>
+<span id="cb29-15"><a href="#cb29-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-16"><a href="#cb29-16" aria-hidden="true" tabindex="-1"></a><span class="fu">array_flip</span>([<span class="st">&#39;a&#39;</span> =&gt; <span class="dv">1</span><span class="ot">,</span> <span class="st">&#39;b&#39;</span> =&gt; <span class="dv">2</span>])<span class="ot">;</span>  <span class="co">// [1 =&gt; &#39;a&#39;, 2 =&gt; &#39;b&#39;]</span></span></code></pre></div>
+<p>Para gerar e fatiar arrays:</p>
+<div class="sourceCode" id="cb30"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(<span class="dv">1</span><span class="ot">,</span> <span class="dv">5</span>)<span class="ot">;</span>              <span class="co">// [1, 2, 3, 4, 5]</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(<span class="st">&#39;a&#39;</span><span class="ot">,</span> <span class="st">&#39;e&#39;</span>)<span class="ot">;</span>          <span class="co">// [&#39;a&#39;, &#39;b&#39;, &#39;c&#39;, &#39;d&#39;, &#39;e&#39;]</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(<span class="dv">0</span><span class="ot">,</span> <span class="dv">100</span><span class="ot">,</span> <span class="dv">25</span>)<span class="ot">;</span>        <span class="co">// [0, 25, 50, 75, 100]</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a><span class="fu">array_fill</span>(<span class="dv">0</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">,</span> <span class="st">&#39;vazio&#39;</span>)<span class="ot">;</span>  <span class="co">// [&#39;vazio&#39;, &#39;vazio&#39;, &#39;vazio&#39;]</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a><span class="va">$letras</span> <span class="op">=</span> <span class="fu">range</span>(<span class="st">&#39;a&#39;</span><span class="ot">,</span> <span class="st">&#39;h&#39;</span>)<span class="ot">;</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="fu">array_slice</span>(<span class="va">$letras</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="dv">3</span>)<span class="ot">;</span>  <span class="co">// [&#39;c&#39;, &#39;d&#39;, &#39;e&#39;]: a partir da posição 2, pega 3</span></span>
+<span id="cb30-10"><a href="#cb30-10" aria-hidden="true" tabindex="-1"></a><span class="fu">array_chunk</span>(<span class="va">$letras</span><span class="ot">,</span> <span class="dv">3</span>)<span class="ot">;</span>     <span class="co">// [[&#39;a&#39;,&#39;b&#39;,&#39;c&#39;], [&#39;d&#39;,&#39;e&#39;,&#39;f&#39;], [&#39;g&#39;,&#39;h&#39;]]</span></span></code></pre></div>
+<p><code>array_slice()</code> é a base da <strong>paginação</strong>: para mostrar a página 2 de uma lista com 10 itens por página, pegue <code>array_slice($itens, 10, 10)</code>. <code>array_chunk()</code> divide uma lista em grupos, útil para montar linhas de uma grade de produtos. No blog, a paginação será feita direto no banco, mas a ideia é a mesma.</p>
+<h2 id="ordenando">5.12 Ordenando</h2>
+<p>O PHP tem uma família de funções de ordenação. Todas <strong>alteram o próprio array</strong> em vez de devolver um novo:</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="va">$numeros</span> <span class="op">=</span> [<span class="dv">42</span><span class="ot">,</span> <span class="dv">7</span><span class="ot">,</span> <span class="dv">18</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">,</span> <span class="dv">25</span>]<span class="ot">;</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(<span class="va">$numeros</span>)<span class="ot">;</span>    <span class="co">// 3, 7, 18, 25, 42</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a><span class="fu">rsort</span>(<span class="va">$numeros</span>)<span class="ot">;</span>   <span class="co">// 42, 25, 18, 7, 3</span></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a><span class="va">$notas</span> <span class="op">=</span> [<span class="st">&#39;Ana&#39;</span> =&gt; <span class="fl">8.5</span><span class="ot">,</span> <span class="st">&#39;Bruno&#39;</span> =&gt; <span class="fl">6.0</span><span class="ot">,</span> <span class="st">&#39;Carla&#39;</span> =&gt; <span class="fl">9.5</span>]<span class="ot">;</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a><span class="fu">asort</span>(<span class="va">$notas</span>)<span class="ot">;</span>    <span class="co">// pelos valores, mantendo as chaves: Bruno, Ana, Carla</span></span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a><span class="fu">arsort</span>(<span class="va">$notas</span>)<span class="ot">;</span>   <span class="co">// pelos valores, decrescente: Carla, Ana, Bruno</span></span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a><span class="fu">ksort</span>(<span class="va">$notas</span>)<span class="ot">;</span>    <span class="co">// pelas chaves: Ana, Bruno, Carla</span></span></code></pre></div>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Função</th>
+<th>Ordena por</th>
+<th>Mantém as chaves?</th>
+<th>Ordem</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sort()</code></td>
+<td>Valor</td>
+<td>Não</td>
+<td>Crescente</td>
+</tr>
+<tr class="even">
+<td><code>rsort()</code></td>
+<td>Valor</td>
+<td>Não</td>
+<td>Decrescente</td>
+</tr>
+<tr class="odd">
+<td><code>asort()</code></td>
+<td>Valor</td>
+<td>Sim</td>
+<td>Crescente</td>
+</tr>
+<tr class="even">
+<td><code>arsort()</code></td>
+<td>Valor</td>
+<td>Sim</td>
+<td>Decrescente</td>
+</tr>
+<tr class="odd">
+<td><code>ksort()</code></td>
+<td>Chave</td>
+<td>Sim</td>
+<td>Crescente</td>
+</tr>
+<tr class="even">
+<td><code>krsort()</code></td>
+<td>Chave</td>
+<td>Sim</td>
+<td>Decrescente</td>
+</tr>
+<tr class="odd">
+<td><code>usort()</code></td>
+<td>Sua regra</td>
+<td>Não</td>
+<td>A que você definir</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> use <code>sort()</code> só em listas. Em um array associativo, como <code>$notas</code>, ela joga fora os nomes e deixa só as notas. Para associativos, use <code>asort()</code> ou <code>arsort()</code>.</p>
+</aside>
+<h3 id="ordenando-textos-em-português">Ordenando textos em português</h3>
+<div class="sourceCode" id="cb32"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="va">$cidades</span> <span class="op">=</span> [<span class="st">&#39;Vitória&#39;</span><span class="ot">,</span> <span class="st">&#39;Afonso Cláudio&#39;</span><span class="ot">,</span> <span class="st">&#39;Ecoporanga&#39;</span><span class="ot">,</span> <span class="st">&#39;Águia Branca&#39;</span>]<span class="ot">;</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(<span class="va">$cidades</span>)<span class="ot">;</span></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;Afonso Cláudio&#39;, &#39;Ecoporanga&#39;, &#39;Vitória&#39;, &#39;Águia Branca&#39;]</span></span></code></pre></div>
+<p>“Águia Branca” foi parar no fim. O <code>sort()</code> compara os <strong>bytes</strong> dos textos, e o “Á” vem depois de todas as letras sem acento na tabela de caracteres. Para ordenar na ordem alfabética do português, use a classe <code>Collator</code>, da extensão <code>intl</code>, instalada no ambiente do Capítulo 2 (PHP GROUP, 2026c):</p>
+<div class="sourceCode" id="cb33"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="va">$collator</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">Collator</span>(<span class="st">&#39;pt_BR&#39;</span>)<span class="ot">;</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a><span class="va">$collator</span>-&gt;<span class="fu">sort</span>(<span class="va">$cidades</span>)<span class="ot">;</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="co">// [&#39;Afonso Cláudio&#39;, &#39;Águia Branca&#39;, &#39;Ecoporanga&#39;, &#39;Vitória&#39;]</span></span></code></pre></div>
+<h3 id="ordenando-com-a-sua-regra-usort">Ordenando com a sua regra: <code>usort()</code></h3>
+<p>Para ordenar uma lista de registros, use <code>usort()</code> com uma regra que compara dois itens. O operador <code>&lt;=&gt;</code> do Capítulo 3 foi feito para isso:</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="fu">usort</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$a</span><span class="ot">,</span> <span class="dt">array</span> <span class="va">$b</span>) =&gt; <span class="va">$a</span>[<span class="st">&#39;preco&#39;</span>] <span class="op">&lt;=&gt;</span> <span class="va">$b</span>[<span class="st">&#39;preco&#39;</span>])<span class="ot">;</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="fu">array_column</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span>)) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Mouse, Teclado, Webcam, Monitor</span></span></code></pre></div>
+<p>Para ordenar do maior para o menor, inverta os lados: <code>$b['preco'] &lt;=&gt; $a['preco']</code>.</p>
+<p>E para ordenar por <strong>dois critérios</strong>? Compare arrays com <code>&lt;=&gt;</code>. O PHP compara o primeiro elemento e, só em caso de empate, passa para o segundo:</p>
+<div class="sourceCode" id="cb35"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Categoria (A-Z) e, dentro dela, preço (maior primeiro)</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a><span class="fu">usort</span>(<span class="va">$produtos</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$a</span><span class="ot">,</span> <span class="dt">array</span> <span class="va">$b</span>) =&gt; [<span class="va">$a</span>[<span class="st">&#39;categoria&#39;</span>]<span class="ot">,</span> <span class="va">$b</span>[<span class="st">&#39;preco&#39;</span>]] <span class="op">&lt;=&gt;</span> [<span class="va">$b</span>[<span class="st">&#39;categoria&#39;</span>]<span class="ot">,</span> <span class="va">$a</span>[<span class="st">&#39;preco&#39;</span>]])<span class="ot">;</span></span></code></pre></div>
+<pre class="text"><code>Monitores - Monitor - 899.9
+Periféricos - Webcam - 249
+Periféricos - Teclado - 150
+Periféricos - Mouse - 79.9</code></pre>
+<p>Repare na troca proposital de <code>$a</code> e <code>$b</code> no preço: a categoria fica crescente, e o preço, decrescente. Esse truque substitui um bloco de <code>if</code> com vários casos.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> como as funções de ordenação alteram o array original, copie-o antes se precisar das duas versões: <code>$ordenado = $original; sort($ordenado);</code>. No PHP, atribuir um array a outra variável cria uma cópia independente.</p>
+</aside>
+<h2 id="arrays-e-textos">5.13 Arrays e textos</h2>
+<p>Duas funções fazem a ponte entre textos e arrays:</p>
+<div class="sourceCode" id="cb37"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="va">$csv</span> <span class="op">=</span> <span class="st">&#39;PHP,PostgreSQL,Docker,Nginx&#39;</span><span class="ot">;</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a><span class="va">$tecnologias</span> <span class="op">=</span> <span class="fu">explode</span>(<span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="va">$csv</span>)<span class="ot">;</span>    <span class="co">// [&#39;PHP&#39;, &#39;PostgreSQL&#39;, &#39;Docker&#39;, &#39;Nginx&#39;]</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">implode</span>(<span class="st">&#39; + &#39;</span><span class="ot">,</span> <span class="va">$tecnologias</span>)<span class="ot">;</span>    <span class="co">// PHP + PostgreSQL + Docker + Nginx</span></span></code></pre></div>
+<p><code>explode()</code> quebra um texto em pedaços, usando um separador. <code>implode()</code> faz o caminho inverso. Juntas com as funções de array, elas resolvem muitos problemas de texto. Veja como limpar uma lista de tags digitada por um usuário, exatamente o que o blog vai precisar no Capítulo 25:</p>
+<div class="sourceCode" id="cb38"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="va">$entrada</span> <span class="op">=</span> <span class="st">&#39; PHP, docker ,php,  Postgres, Docker &#39;</span><span class="ot">;</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="va">$tags</span> <span class="op">=</span> <span class="fu">array_unique</span>(<span class="fu">array_map</span>(</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fn</span> (<span class="dt">string</span> <span class="va">$tag</span>) =&gt; <span class="fu">mb_strtolower</span>(<span class="fu">trim</span>(<span class="va">$tag</span>))<span class="ot">,</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">explode</span>(<span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="va">$entrada</span>)<span class="ot">,</span></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>))<span class="ot">;</span></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="va">$tags</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// php, docker, postgres</span></span></code></pre></div>
+<p>Leia de dentro para fora: o <code>explode()</code> separa nas vírgulas; o <code>array_map()</code> tira os espaços e passa tudo para minúsculas; o <code>array_unique()</code> remove as repetidas.</p>
+<h2 id="alterando-itens-dentro-do-foreach">5.14 Alterando itens dentro do <code>foreach</code></h2>
+<p>Dentro de um <code>foreach</code>, a variável do item é uma <strong>cópia</strong>. Alterá-la não muda o array:</p>
+<div class="sourceCode" id="cb39"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a><span class="va">$precos</span> <span class="op">=</span> [<span class="fl">10.0</span><span class="ot">,</span> <span class="fl">20.0</span><span class="ot">,</span> <span class="fl">30.0</span>]<span class="ot">;</span></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$precos</span> <span class="kw">as</span> <span class="va">$preco</span>) {</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">$preco</span> <span class="op">*=</span> <span class="dv">2</span><span class="ot">;</span></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a><span class="co">// $precos continua [10, 20, 30]</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$precos</span> <span class="kw">as</span> <span class="op">&amp;</span><span class="va">$preco</span>) {</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">$preco</span> <span class="op">*=</span> <span class="dv">2</span><span class="ot">;</span></span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a><span class="kw">unset</span>(<span class="va">$preco</span>)<span class="ot">;</span></span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a><span class="co">// $precos agora é [20, 40, 60]</span></span></code></pre></div>
+<p>O <code>&amp;</code> antes da variável cria uma <strong>referência</strong>: <code>$preco</code> passa a apontar para o próprio item do array, e não para uma cópia.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> depois de um <code>foreach</code> com <code>&amp;</code>, a variável continua apontando para o último item. Se você reutilizar o nome <code>$preco</code> mais adiante, vai alterar esse item sem querer. Por isso, sempre faça <code>unset($preco)</code> logo depois do laço. Na maioria dos casos, um <code>array_map()</code> resolve o mesmo problema sem esse risco.</p>
+</aside>
+<h2 id="guia-rápido-das-funções-de-array">5.15 Guia rápido das funções de array</h2>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Para…</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Contar itens</td>
+<td><code>count()</code></td>
+</tr>
+<tr class="even">
+<td>Acrescentar no fim / no início</td>
+<td><code>$a[] =</code>, <code>array_push()</code> / <code>array_unshift()</code></td>
+</tr>
+<tr class="odd">
+<td>Remover do fim / do início / pela chave</td>
+<td><code>array_pop()</code> / <code>array_shift()</code> / <code>unset()</code></td>
+</tr>
+<tr class="even">
+<td>Ler uma chave com valor padrão</td>
+<td><code>$a['chave'] ?? 'padrão'</code></td>
+</tr>
+<tr class="odd">
+<td>Verificar se uma chave existe</td>
+<td><code>isset()</code>, <code>array_key_exists()</code></td>
+</tr>
+<tr class="even">
+<td>Verificar se um valor existe</td>
+<td><code>in_array($v, $a, true)</code></td>
+</tr>
+<tr class="odd">
+<td>Achar a chave de um valor</td>
+<td><code>array_search($v, $a, true)</code></td>
+</tr>
+<tr class="even">
+<td>Achar o primeiro item que atende a uma condição</td>
+<td><code>array_find()</code>, <code>array_find_key()</code> (8.4)</td>
+</tr>
+<tr class="odd">
+<td>Saber se algum ou todos atendem</td>
+<td><code>array_any()</code>, <code>array_all()</code> (8.4)</td>
+</tr>
+<tr class="even">
+<td>Primeiro e último valor ou chave</td>
+<td><code>array_first()</code>, <code>array_last()</code> (8.5), <code>array_key_first()</code>, <code>array_key_last()</code></td>
+</tr>
+<tr class="odd">
+<td>Transformar cada item</td>
+<td><code>array_map()</code></td>
+</tr>
+<tr class="even">
+<td>Manter só alguns itens</td>
+<td><code>array_filter()</code></td>
+</tr>
+<tr class="odd">
+<td>Reduzir a um valor</td>
+<td><code>array_reduce()</code>, <code>array_sum()</code>, <code>array_product()</code></td>
+</tr>
+<tr class="even">
+<td>Extrair um campo de uma lista</td>
+<td><code>array_column()</code></td>
+</tr>
+<tr class="odd">
+<td>Contar repetições</td>
+<td><code>array_count_values()</code></td>
+</tr>
+<tr class="even">
+<td>Juntar arrays</td>
+<td><code>[...$a, ...$b]</code>, <code>array_merge()</code></td>
+</tr>
+<tr class="odd">
+<td>Itens em comum / diferentes</td>
+<td><code>array_intersect()</code> / <code>array_diff()</code></td>
+</tr>
+<tr class="even">
+<td>Remover repetidos</td>
+<td><code>array_unique()</code></td>
+</tr>
+<tr class="odd">
+<td>Refazer a numeração das chaves</td>
+<td><code>array_values()</code></td>
+</tr>
+<tr class="even">
+<td>Pegar só as chaves</td>
+<td><code>array_keys()</code></td>
+</tr>
+<tr class="odd">
+<td>Gerar uma sequência</td>
+<td><code>range()</code>, <code>array_fill()</code></td>
+</tr>
+<tr class="even">
+<td>Fatiar / dividir em grupos</td>
+<td><code>array_slice()</code> / <code>array_chunk()</code></td>
+</tr>
+<tr class="odd">
+<td>Ordenar</td>
+<td><code>sort()</code>, <code>asort()</code>, <code>ksort()</code>, <code>usort()</code> e as versões com <code>r</code></td>
+</tr>
+<tr class="even">
+<td>Ordenar texto em português</td>
+<td><code>Collator::sort()</code></td>
+</tr>
+<tr class="odd">
+<td>Texto para array e vice-versa</td>
+<td><code>explode()</code> / <code>implode()</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Fonte: PHP Group (2026b).</p>
+<h2 id="projeto-prático-lista-de-tarefas-no-terminal">5.16 Projeto prático: lista de tarefas no terminal</h2>
+<p>Agora você vai construir uma lista de tarefas com menu, que permite adicionar, listar, buscar, concluir e remover tarefas e ver estatísticas. As tarefas ficam guardadas em um array, na memória, enquanto o programa roda. No Capítulo 8, você vai aprender a salvá-las em arquivo e, no Capítulo 10, no banco de dados.</p>
+<p>Cada tarefa é um array associativo, e a lista é um array de tarefas, o mesmo formato da lista de produtos que você usou no capítulo todo.</p>
+<p>Crie o arquivo <code>cap05/projeto/tarefas.php</code>:</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Peso de cada prioridade, usado para ordenar</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">PESOS</span> <span class="op">=</span> [<span class="st">&#39;alta&#39;</span> =&gt; <span class="dv">3</span><span class="ot">,</span> <span class="st">&#39;media&#39;</span> =&gt; <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;baixa&#39;</span> =&gt; <span class="dv">1</span>]<span class="ot">;</span></span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a><span class="co">// A lista começa com algumas tarefas de exemplo</span></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a><span class="va">$tarefas</span> <span class="op">=</span> [</span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">1</span><span class="ot">,</span> <span class="st">&#39;titulo&#39;</span> =&gt; <span class="st">&#39;Instalar o Docker&#39;</span><span class="ot">,</span> <span class="st">&#39;prioridade&#39;</span> =&gt; <span class="st">&#39;alta&#39;</span><span class="ot">,</span> <span class="st">&#39;concluida&#39;</span> =&gt; <span class="kw">true</span>]<span class="ot">,</span></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;titulo&#39;</span> =&gt; <span class="st">&#39;Ler o capítulo de arrays&#39;</span><span class="ot">,</span> <span class="st">&#39;prioridade&#39;</span> =&gt; <span class="st">&#39;media&#39;</span><span class="ot">,</span> <span class="st">&#39;concluida&#39;</span> =&gt; <span class="kw">false</span>]<span class="ot">,</span></span>
+<span id="cb40-12"><a href="#cb40-12" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">3</span><span class="ot">,</span> <span class="st">&#39;titulo&#39;</span> =&gt; <span class="st">&#39;Fazer os exercícios&#39;</span><span class="ot">,</span> <span class="st">&#39;prioridade&#39;</span> =&gt; <span class="st">&#39;alta&#39;</span><span class="ot">,</span> <span class="st">&#39;concluida&#39;</span> =&gt; <span class="kw">false</span>]<span class="ot">,</span></span>
+<span id="cb40-13"><a href="#cb40-13" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;id&#39;</span> =&gt; <span class="dv">4</span><span class="ot">,</span> <span class="st">&#39;titulo&#39;</span> =&gt; <span class="st">&#39;Organizar a mesa&#39;</span><span class="ot">,</span> <span class="st">&#39;prioridade&#39;</span> =&gt; <span class="st">&#39;baixa&#39;</span><span class="ot">,</span> <span class="st">&#39;concluida&#39;</span> =&gt; <span class="kw">false</span>]<span class="ot">,</span></span>
+<span id="cb40-14"><a href="#cb40-14" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb40-15"><a href="#cb40-15" aria-hidden="true" tabindex="-1"></a><span class="va">$proximoId</span> <span class="op">=</span> <span class="dv">5</span><span class="ot">;</span></span>
+<span id="cb40-16"><a href="#cb40-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-17"><a href="#cb40-17" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> (<span class="kw">true</span>) {</span>
+<span id="cb40-18"><a href="#cb40-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="ss">&lt;&lt;&lt;MENU</span></span>
+<span id="cb40-19"><a href="#cb40-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-20"><a href="#cb40-20" aria-hidden="true" tabindex="-1"></a><span class="st">        ===== LISTA DE TAREFAS =====</span></span>
+<span id="cb40-21"><a href="#cb40-21" aria-hidden="true" tabindex="-1"></a><span class="st">        1 - Adicionar tarefa</span></span>
+<span id="cb40-22"><a href="#cb40-22" aria-hidden="true" tabindex="-1"></a><span class="st">        2 - Listar todas</span></span>
+<span id="cb40-23"><a href="#cb40-23" aria-hidden="true" tabindex="-1"></a><span class="st">        3 - Listar pendentes</span></span>
+<span id="cb40-24"><a href="#cb40-24" aria-hidden="true" tabindex="-1"></a><span class="st">        4 - Buscar por palavra</span></span>
+<span id="cb40-25"><a href="#cb40-25" aria-hidden="true" tabindex="-1"></a><span class="st">        5 - Concluir tarefa</span></span>
+<span id="cb40-26"><a href="#cb40-26" aria-hidden="true" tabindex="-1"></a><span class="st">        6 - Remover tarefa</span></span>
+<span id="cb40-27"><a href="#cb40-27" aria-hidden="true" tabindex="-1"></a><span class="st">        7 - Estatísticas</span></span>
+<span id="cb40-28"><a href="#cb40-28" aria-hidden="true" tabindex="-1"></a><span class="st">        0 - Sair</span></span>
+<span id="cb40-29"><a href="#cb40-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-30"><a href="#cb40-30" aria-hidden="true" tabindex="-1"></a><span class="ss">        MENU</span>;</span>
+<span id="cb40-31"><a href="#cb40-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-32"><a href="#cb40-32" aria-hidden="true" tabindex="-1"></a>    <span class="va">$opcao</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&#39;Opção: &#39;</span>))<span class="ot">;</span></span>
+<span id="cb40-33"><a href="#cb40-33" aria-hidden="true" tabindex="-1"></a>    <span class="va">$paraExibir</span> <span class="op">=</span> <span class="kw">null</span><span class="ot">;</span></span>
+<span id="cb40-34"><a href="#cb40-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-35"><a href="#cb40-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;0&#39;</span>) {</span>
+<span id="cb40-36"><a href="#cb40-36" aria-hidden="true" tabindex="-1"></a>        <span class="cf">break</span><span class="ot">;</span></span>
+<span id="cb40-37"><a href="#cb40-37" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">elseif</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;1&#39;</span>) {</span>
+<span id="cb40-38"><a href="#cb40-38" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Adicionar</span></span>
+<span id="cb40-39"><a href="#cb40-39" aria-hidden="true" tabindex="-1"></a>        <span class="va">$titulo</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&#39;Título: &#39;</span>))<span class="ot">;</span></span>
+<span id="cb40-40"><a href="#cb40-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-41"><a href="#cb40-41" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$titulo</span> <span class="op">===</span> <span class="st">&#39;&#39;</span>) {</span>
+<span id="cb40-42"><a href="#cb40-42" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;O título não pode ficar vazio.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-43"><a href="#cb40-43" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span><span class="ot">;</span></span>
+<span id="cb40-44"><a href="#cb40-44" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-45"><a href="#cb40-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-46"><a href="#cb40-46" aria-hidden="true" tabindex="-1"></a>        <span class="va">$prioridade</span> <span class="op">=</span> <span class="fu">mb_strtolower</span>(<span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&#39;Prioridade (alta, media, baixa): &#39;</span>)))<span class="ot">;</span></span>
+<span id="cb40-47"><a href="#cb40-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-48"><a href="#cb40-48" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="op">!</span><span class="fu">array_key_exists</span>(<span class="va">$prioridade</span><span class="ot">,</span> <span class="cn">PESOS</span>)) {</span>
+<span id="cb40-49"><a href="#cb40-49" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;Prioridade inválida. Usei </span><span class="sc">\&quot;</span><span class="st">media</span><span class="sc">\&quot;</span><span class="st">.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-50"><a href="#cb40-50" aria-hidden="true" tabindex="-1"></a>            <span class="va">$prioridade</span> <span class="op">=</span> <span class="st">&#39;media&#39;</span><span class="ot">;</span></span>
+<span id="cb40-51"><a href="#cb40-51" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-52"><a href="#cb40-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-53"><a href="#cb40-53" aria-hidden="true" tabindex="-1"></a>        <span class="va">$tarefas</span>[] <span class="op">=</span> [<span class="st">&#39;id&#39;</span> =&gt; <span class="va">$proximoId</span><span class="ot">,</span> <span class="st">&#39;titulo&#39;</span> =&gt; <span class="va">$titulo</span><span class="ot">,</span> <span class="st">&#39;prioridade&#39;</span> =&gt; <span class="va">$prioridade</span><span class="ot">,</span> <span class="st">&#39;concluida&#39;</span> =&gt; <span class="kw">false</span>]<span class="ot">;</span></span>
+<span id="cb40-54"><a href="#cb40-54" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Tarefa #</span><span class="va">$proximoId</span><span class="st"> adicionada.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-55"><a href="#cb40-55" aria-hidden="true" tabindex="-1"></a>        <span class="va">$proximoId</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb40-56"><a href="#cb40-56" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">elseif</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;2&#39;</span>) {</span>
+<span id="cb40-57"><a href="#cb40-57" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Listar todas, ordenadas por prioridade</span></span>
+<span id="cb40-58"><a href="#cb40-58" aria-hidden="true" tabindex="-1"></a>        <span class="va">$resposta</span> <span class="op">=</span> <span class="fu">mb_strtolower</span>(<span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&#39;Mais importantes primeiro? (s/n): &#39;</span>)))<span class="ot">;</span></span>
+<span id="cb40-59"><a href="#cb40-59" aria-hidden="true" tabindex="-1"></a>        <span class="va">$direcao</span> <span class="op">=</span> <span class="va">$resposta</span> <span class="op">===</span> <span class="st">&#39;n&#39;</span> <span class="ot">?</span> <span class="cn">S</span>ortDirection::<span class="cn">A</span>scending <span class="ot">:</span> <span class="cn">S</span>ortDirection::<span class="cn">D</span>escending<span class="ot">;</span></span>
+<span id="cb40-60"><a href="#cb40-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-61"><a href="#cb40-61" aria-hidden="true" tabindex="-1"></a>        <span class="va">$paraExibir</span> <span class="op">=</span> <span class="va">$tarefas</span><span class="ot">;</span></span>
+<span id="cb40-62"><a href="#cb40-62" aria-hidden="true" tabindex="-1"></a>        <span class="fu">usort</span>(<span class="va">$paraExibir</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$a</span><span class="ot">,</span> <span class="dt">array</span> <span class="va">$b</span>) =&gt; <span class="cf">match</span> (<span class="va">$direcao</span>) {</span>
+<span id="cb40-63"><a href="#cb40-63" aria-hidden="true" tabindex="-1"></a>            <span class="cn">S</span>ortDirection::<span class="cn">A</span>scending =&gt; [<span class="cn">PESOS</span>[<span class="va">$a</span>[<span class="st">&#39;prioridade&#39;</span>]]<span class="ot">,</span> <span class="va">$a</span>[<span class="st">&#39;id&#39;</span>]] <span class="op">&lt;=&gt;</span> [<span class="cn">PESOS</span>[<span class="va">$b</span>[<span class="st">&#39;prioridade&#39;</span>]]<span class="ot">,</span> <span class="va">$b</span>[<span class="st">&#39;id&#39;</span>]]<span class="ot">,</span></span>
+<span id="cb40-64"><a href="#cb40-64" aria-hidden="true" tabindex="-1"></a>            <span class="cn">S</span>ortDirection::<span class="cn">D</span>escending =&gt; [<span class="cn">PESOS</span>[<span class="va">$b</span>[<span class="st">&#39;prioridade&#39;</span>]]<span class="ot">,</span> <span class="va">$a</span>[<span class="st">&#39;id&#39;</span>]] <span class="op">&lt;=&gt;</span> [<span class="cn">PESOS</span>[<span class="va">$a</span>[<span class="st">&#39;prioridade&#39;</span>]]<span class="ot">,</span> <span class="va">$b</span>[<span class="st">&#39;id&#39;</span>]]<span class="ot">,</span></span>
+<span id="cb40-65"><a href="#cb40-65" aria-hidden="true" tabindex="-1"></a>        })<span class="ot">;</span></span>
+<span id="cb40-66"><a href="#cb40-66" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">elseif</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;3&#39;</span>) {</span>
+<span id="cb40-67"><a href="#cb40-67" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Listar pendentes</span></span>
+<span id="cb40-68"><a href="#cb40-68" aria-hidden="true" tabindex="-1"></a>        <span class="va">$paraExibir</span> <span class="op">=</span> <span class="fu">array_filter</span>(<span class="va">$tarefas</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$t</span>) =&gt; <span class="op">!</span><span class="va">$t</span>[<span class="st">&#39;concluida&#39;</span>])<span class="ot">;</span></span>
+<span id="cb40-69"><a href="#cb40-69" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">elseif</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;4&#39;</span>) {</span>
+<span id="cb40-70"><a href="#cb40-70" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Buscar por palavra no título</span></span>
+<span id="cb40-71"><a href="#cb40-71" aria-hidden="true" tabindex="-1"></a>        <span class="va">$termo</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="dt">(string)</span> <span class="fu">readline</span>(<span class="st">&#39;Buscar por: &#39;</span>))<span class="ot">;</span></span>
+<span id="cb40-72"><a href="#cb40-72" aria-hidden="true" tabindex="-1"></a>        <span class="va">$paraExibir</span> <span class="op">=</span> <span class="fu">array_filter</span>(</span>
+<span id="cb40-73"><a href="#cb40-73" aria-hidden="true" tabindex="-1"></a>            <span class="va">$tarefas</span><span class="ot">,</span></span>
+<span id="cb40-74"><a href="#cb40-74" aria-hidden="true" tabindex="-1"></a>            <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$t</span>) =&gt; <span class="fu">mb_stripos</span>(<span class="va">$t</span>[<span class="st">&#39;titulo&#39;</span>]<span class="ot">,</span> <span class="va">$termo</span>) <span class="op">!==</span> <span class="kw">false</span><span class="ot">,</span></span>
+<span id="cb40-75"><a href="#cb40-75" aria-hidden="true" tabindex="-1"></a>        )<span class="ot">;</span></span>
+<span id="cb40-76"><a href="#cb40-76" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">elseif</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;5&#39;</span> <span class="op">||</span> <span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;6&#39;</span>) {</span>
+<span id="cb40-77"><a href="#cb40-77" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Concluir ou remover: os dois começam encontrando a tarefa pelo id</span></span>
+<span id="cb40-78"><a href="#cb40-78" aria-hidden="true" tabindex="-1"></a>        <span class="va">$id</span> <span class="op">=</span> (<span class="dt">int</span>) <span class="fu">readline</span>(<span class="st">&#39;Número da tarefa: &#39;</span>)<span class="ot">;</span></span>
+<span id="cb40-79"><a href="#cb40-79" aria-hidden="true" tabindex="-1"></a>        <span class="va">$chave</span> <span class="op">=</span> array_find_key(<span class="va">$tarefas</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$t</span>) =&gt; <span class="va">$t</span>[<span class="st">&#39;id&#39;</span>] <span class="op">===</span> <span class="va">$id</span>)<span class="ot">;</span></span>
+<span id="cb40-80"><a href="#cb40-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-81"><a href="#cb40-81" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$chave</span> <span class="op">===</span> <span class="kw">null</span>) {</span>
+<span id="cb40-82"><a href="#cb40-82" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;Tarefa #</span><span class="va">$id</span><span class="st"> não encontrada.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-83"><a href="#cb40-83" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span><span class="ot">;</span></span>
+<span id="cb40-84"><a href="#cb40-84" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-85"><a href="#cb40-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-86"><a href="#cb40-86" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;5&#39;</span>) {</span>
+<span id="cb40-87"><a href="#cb40-87" aria-hidden="true" tabindex="-1"></a>            <span class="va">$tarefas</span>[<span class="va">$chave</span>][<span class="st">&#39;concluida&#39;</span>] <span class="op">=</span> <span class="kw">true</span><span class="ot">;</span></span>
+<span id="cb40-88"><a href="#cb40-88" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;Tarefa #</span><span class="va">$id</span><span class="st"> concluída.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-89"><a href="#cb40-89" aria-hidden="true" tabindex="-1"></a>        } <span class="cf">else</span> {</span>
+<span id="cb40-90"><a href="#cb40-90" aria-hidden="true" tabindex="-1"></a>            <span class="kw">unset</span>(<span class="va">$tarefas</span>[<span class="va">$chave</span>])<span class="ot">;</span></span>
+<span id="cb40-91"><a href="#cb40-91" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;Tarefa #</span><span class="va">$id</span><span class="st"> removida.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-92"><a href="#cb40-92" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-93"><a href="#cb40-93" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">elseif</span> (<span class="va">$opcao</span> <span class="op">===</span> <span class="st">&#39;7&#39;</span>) {</span>
+<span id="cb40-94"><a href="#cb40-94" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Estatísticas</span></span>
+<span id="cb40-95"><a href="#cb40-95" aria-hidden="true" tabindex="-1"></a>        <span class="va">$total</span> <span class="op">=</span> <span class="fu">count</span>(<span class="va">$tarefas</span>)<span class="ot">;</span></span>
+<span id="cb40-96"><a href="#cb40-96" aria-hidden="true" tabindex="-1"></a>        <span class="va">$concluidas</span> <span class="op">=</span> <span class="fu">count</span>(<span class="fu">array_filter</span>(<span class="va">$tarefas</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$t</span>) =&gt; <span class="va">$t</span>[<span class="st">&#39;concluida&#39;</span>]))<span class="ot">;</span></span>
+<span id="cb40-97"><a href="#cb40-97" aria-hidden="true" tabindex="-1"></a>        <span class="va">$percentual</span> <span class="op">=</span> <span class="va">$total</span> <span class="op">&gt;</span> <span class="dv">0</span> <span class="ot">?</span> <span class="fu">round</span>(<span class="va">$concluidas</span> <span class="op">/</span> <span class="va">$total</span> <span class="op">*</span> <span class="dv">100</span>) <span class="ot">:</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb40-98"><a href="#cb40-98" aria-hidden="true" tabindex="-1"></a>        <span class="va">$porPrioridade</span> <span class="op">=</span> <span class="fu">array_count_values</span>(<span class="fu">array_column</span>(<span class="va">$tarefas</span><span class="ot">,</span> <span class="st">&#39;prioridade&#39;</span>))<span class="ot">;</span></span>
+<span id="cb40-99"><a href="#cb40-99" aria-hidden="true" tabindex="-1"></a>        <span class="va">$urgentePendente</span> <span class="op">=</span> array_any(<span class="va">$tarefas</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$t</span>) =&gt; <span class="va">$t</span>[<span class="st">&#39;prioridade&#39;</span>] <span class="op">===</span> <span class="st">&#39;alta&#39;</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="va">$t</span>[<span class="st">&#39;concluida&#39;</span>])<span class="ot">;</span></span>
+<span id="cb40-100"><a href="#cb40-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-101"><a href="#cb40-101" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">Total: </span><span class="va">$total</span><span class="st"> | Concluídas: </span><span class="va">$concluidas</span><span class="st"> (</span><span class="va">$percentual</span><span class="st">%)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-102"><a href="#cb40-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-103"><a href="#cb40-103" aria-hidden="true" tabindex="-1"></a>        <span class="cf">foreach</span> (<span class="cn">PESOS</span> <span class="kw">as</span> <span class="va">$nome</span> =&gt; <span class="va">$peso</span>) {</span>
+<span id="cb40-104"><a href="#cb40-104" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;  </span><span class="va">$nome</span><span class="st">: &quot;</span> <span class="op">.</span> (<span class="va">$porPrioridade</span>[<span class="va">$nome</span>] <span class="op">??</span> <span class="dv">0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-105"><a href="#cb40-105" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-106"><a href="#cb40-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-107"><a href="#cb40-107" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="va">$urgentePendente</span></span>
+<span id="cb40-108"><a href="#cb40-108" aria-hidden="true" tabindex="-1"></a>            <span class="ot">?</span> <span class="st">&quot;Atenção: há tarefas de prioridade alta pendentes.</span><span class="sc">\n</span><span class="st">&quot;</span></span>
+<span id="cb40-109"><a href="#cb40-109" aria-hidden="true" tabindex="-1"></a>            <span class="ot">:</span> <span class="st">&quot;Nenhuma tarefa de prioridade alta pendente.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-110"><a href="#cb40-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-111"><a href="#cb40-111" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="va">$total</span> <span class="op">&gt;</span> <span class="dv">0</span> <span class="op">&amp;&amp;</span> array_all(<span class="va">$tarefas</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$t</span>) =&gt; <span class="va">$t</span>[<span class="st">&#39;concluida&#39;</span>])) {</span>
+<span id="cb40-112"><a href="#cb40-112" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;Parabéns, tudo concluído!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-113"><a href="#cb40-113" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-114"><a href="#cb40-114" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">else</span> {</span>
+<span id="cb40-115"><a href="#cb40-115" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;Opção inválida.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-116"><a href="#cb40-116" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb40-117"><a href="#cb40-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-118"><a href="#cb40-118" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Exibição compartilhada pelas opções 2, 3 e 4</span></span>
+<span id="cb40-119"><a href="#cb40-119" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$paraExibir</span> <span class="op">!==</span> <span class="kw">null</span>) {</span>
+<span id="cb40-120"><a href="#cb40-120" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (<span class="fu">count</span>(<span class="va">$paraExibir</span>) <span class="op">===</span> <span class="dv">0</span>) {</span>
+<span id="cb40-121"><a href="#cb40-121" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;Nenhuma tarefa encontrada.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-122"><a href="#cb40-122" aria-hidden="true" tabindex="-1"></a>            <span class="cf">continue</span><span class="ot">;</span></span>
+<span id="cb40-123"><a href="#cb40-123" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-124"><a href="#cb40-124" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-125"><a href="#cb40-125" aria-hidden="true" tabindex="-1"></a>        <span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-126"><a href="#cb40-126" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-127"><a href="#cb40-127" aria-hidden="true" tabindex="-1"></a>        <span class="cf">foreach</span> (<span class="va">$paraExibir</span> <span class="kw">as</span> [<span class="st">&#39;id&#39;</span> =&gt; <span class="va">$id</span><span class="ot">,</span> <span class="st">&#39;titulo&#39;</span> =&gt; <span class="va">$titulo</span><span class="ot">,</span> <span class="st">&#39;prioridade&#39;</span> =&gt; <span class="va">$prioridade</span><span class="ot">,</span> <span class="st">&#39;concluida&#39;</span> =&gt; <span class="va">$concluida</span>]) {</span>
+<span id="cb40-128"><a href="#cb40-128" aria-hidden="true" tabindex="-1"></a>            <span class="va">$marca</span> <span class="op">=</span> <span class="va">$concluida</span> <span class="ot">?</span> <span class="st">&#39;[x]&#39;</span> <span class="ot">:</span> <span class="st">&#39;[ ]&#39;</span><span class="ot">;</span></span>
+<span id="cb40-129"><a href="#cb40-129" aria-hidden="true" tabindex="-1"></a>            <span class="kw">echo</span> <span class="st">&quot;</span><span class="va">$marca</span><span class="st"> #</span><span class="va">$id</span><span class="st"> </span><span class="va">$titulo</span><span class="st"> (</span><span class="va">$prioridade</span><span class="st">)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb40-130"><a href="#cb40-130" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb40-131"><a href="#cb40-131" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb40-132"><a href="#cb40-132" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb40-133"><a href="#cb40-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-134"><a href="#cb40-134" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Até logo!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<h3 id="o-que-cada-opção-usa">O que cada opção usa</h3>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Opção</th>
+<th>Recursos do capítulo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 - Adicionar</td>
+<td><code>$tarefas[] =</code>, <code>array_key_exists()</code> para validar a prioridade</td>
+</tr>
+<tr class="even">
+<td>2 - Listar todas</td>
+<td><code>usort()</code> com dois critérios e o enum <code>SortDirection</code></td>
+</tr>
+<tr class="odd">
+<td>3 - Pendentes</td>
+<td><code>array_filter()</code></td>
+</tr>
+<tr class="even">
+<td>4 - Buscar</td>
+<td><code>array_filter()</code> com <code>mb_stripos()</code>, que busca sem diferenciar maiúsculas</td>
+</tr>
+<tr class="odd">
+<td>5 - Concluir</td>
+<td><code>array_find_key()</code> para achar a tarefa e alteração pela chave</td>
+</tr>
+<tr class="even">
+<td>6 - Remover</td>
+<td><code>array_find_key()</code> e <code>unset()</code></td>
+</tr>
+<tr class="odd">
+<td>7 - Estatísticas</td>
+<td><code>count()</code>, <code>array_column()</code>, <code>array_count_values()</code>, <code>array_any()</code>, <code>array_all()</code></td>
+</tr>
+<tr class="even">
+<td>Exibição</td>
+<td>desestruturação por chaves dentro do <code>foreach</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Três detalhes merecem atenção:</p>
+<ul>
+<li><strong>O enum <code>SortDirection</code>.</strong> O PHP 8.6 trouxe um enum com dois casos, <code>SortDirection::Ascending</code> (crescente) e <code>SortDirection::Descending</code> (decrescente), para padronizar a forma de indicar uma direção de ordenação (PHP.WATCH, 2026c). Aqui, ele guarda a escolha do usuário, e o <code>match</code> dentro do <code>usort()</code> aplica a regra certa. Você vai entender enums a fundo no Capítulo 13.</li>
+<li><strong>O desempate pelo <code>id</code>.</strong> Nas duas direções, tarefas com a mesma prioridade aparecem na ordem em que foram criadas, porque o segundo critério é sempre <code>$a['id'] &lt;=&gt; $b['id']</code>.</li>
+<li><strong>A exibição compartilhada.</strong> As opções 2, 3 e 4 só preparam a variável <code>$paraExibir</code>, e um único bloco no fim do laço mostra o resultado. Assim, o código de exibição não se repete três vezes. No Capítulo 6, você vai transformar blocos como esse em funções.</li>
+</ul>
+<h3 id="usando-o-programa">Usando o programa</h3>
+<div class="sourceCode" id="cb41"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap05/projeto/tarefas.php</span></code></pre></div>
+<p>A Figura 5.3 mostra um trecho de uso do programa, depois de cadastrar quatro tarefas e concluir a primeira. O que o usuário digitou aparece destacado.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap05/terminal-tarefas.png" alt="Figura 5.3 – A lista de tarefas em uso" />
+<figcaption aria-hidden="true">Figura 5.3 – A lista de tarefas em uso</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>Arrays guardam vários valores, cada um com uma chave. Arrays indexados começam em 0, e arrays associativos usam chaves de texto.</li>
+<li>Uma lista de arrays associativos representa uma tabela, o mesmo formato que vem do banco de dados.</li>
+<li>Use <code>??</code>, <code>isset()</code> e <code>array_key_exists()</code> para lidar com chaves que podem faltar.</li>
+<li>Desestruturação e spread deixam o código mais curto e legível.</li>
+<li>Use <code>true</code> como terceiro argumento de <code>in_array()</code> e <code>array_search()</code>.</li>
+<li><code>array_find()</code>, <code>array_find_key()</code>, <code>array_any()</code> e <code>array_all()</code>, do PHP 8.4, substituem laços de busca.</li>
+<li><code>array_map()</code> transforma, <code>array_filter()</code> seleciona e <code>array_reduce()</code> acumula. <code>array_column()</code> extrai um campo de todos os registros.</li>
+<li>As funções de ordenação alteram o array. Use <code>usort()</code> com <code>&lt;=&gt;</code> para regras próprias e <code>Collator</code> para ordenar em português.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Crie um array associativo com o nome e a nota de cinco alunos. Mostre a média da turma, o nome de quem tirou a maior e a menor nota e a lista dos aprovados (nota a partir de 7). Dica: <code>max()</code>, <code>min()</code> e <code>array_search()</code>.</li>
+<li>Monte um carrinho de compras como uma lista de itens com produto, preço e quantidade. Use <code>array_map()</code> para calcular o subtotal de cada item e <code>array_sum()</code> para o total. Se o total passar de R$ 200, aplique 10% de desconto.</li>
+<li>Dado um texto, mostre as três palavras que mais aparecem e quantas vezes cada uma aparece. Dica: <code>mb_strtolower()</code>, <code>explode()</code>, <code>array_count_values()</code>, <code>arsort()</code> e <code>array_slice()</code> com o quarto argumento <code>true</code>, que mantém as chaves.</li>
+<li>Dada uma lista de produtos com nome e categoria, agrupe os nomes por categoria e mostre algo como <code>Periféricos (3): Teclado, Mouse, Webcam</code>. Dica: dentro do <code>foreach</code>, use <code>$grupos[$categoria][] = $nome;</code>.</li>
+<li>Desafio: acrescente à lista de tarefas a opção “8 - Limpar concluídas”, que remove de uma vez todas as tarefas concluídas e informa quantas foram removidas.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap05/respostas</code> do repositório.</p>
+<h2 id="referências">Referências</h2>
+<p>PHP GROUP. <strong>Arrays</strong>. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/language.types.array.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Funções para arrays</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/ref.array.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>Collator</strong>. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/class.collator.php. Acesso em: 5 dez. 2026.</p>
+<p>PHP.WATCH. <strong>PHP 8.5</strong>. [<em>S. l.</em>], 2026a. Disponível em: https://php.watch/versions/8.5. Acesso em: 5 dez. 2026.</p>
+<p>PHP.WATCH. <strong>PHP 8.4</strong>. [<em>S. l.</em>], 2026b. Disponível em: https://php.watch/versions/8.4. Acesso em: 5 dez. 2026.</p>
+<p>PHP.WATCH. <strong>PHP 8.6</strong>. [<em>S. l.</em>], 2026c. Disponível em: https://php.watch/versions/8.6. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="04-controle-de-fluxo.html"><small>← Anterior</small>Cap. 4: Controle de fluxo</a><a class="proximo" href="06-funcoes.html"><small>Próximo →</small>Cap. 6: Funções</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

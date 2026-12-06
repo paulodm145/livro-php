@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 8: Textos, datas, arquivos e JSON · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#como-rodar-os-exemplos-deste-capítulo" id="toc-como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</a></li>
+<li><a href="#formatando-textos-e-números" id="toc-formatando-textos-e-números">8.1 Formatando textos e números</a></li>
+<li><a href="#expressões-regulares" id="toc-expressões-regulares">8.2 Expressões regulares</a></li>
+<li><a href="#datas-e-horas" id="toc-datas-e-horas">8.3 Datas e horas</a></li>
+<li><a href="#fusos-horários" id="toc-fusos-horários">8.4 Fusos horários</a></li>
+<li><a href="#intervalos-e-períodos" id="toc-intervalos-e-períodos">8.5 Intervalos e períodos</a></li>
+<li><a href="#lendo-e-gravando-arquivos" id="toc-lendo-e-gravando-arquivos">8.6 Lendo e gravando arquivos</a></li>
+<li><a href="#arquivos-csv" id="toc-arquivos-csv">8.7 Arquivos CSV</a></li>
+<li><a href="#json" id="toc-json">8.8 JSON</a></li>
+<li><a href="#projeto-prático-guardando-as-mensagens-de-contato" id="toc-projeto-prático-guardando-as-mensagens-de-contato">8.9 Projeto prático: guardando as mensagens de contato</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 8</p><h1>Textos, datas, arquivos e JSON</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap08" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>formatar textos e números com <code>sprintf()</code>, <code>number_format()</code> e as funções <code>mb_</code> mais novas;</li>
+<li>encontrar, validar e trocar trechos de texto com expressões regulares;</li>
+<li>trabalhar com datas, horas, fusos horários e intervalos usando <code>DateTimeImmutable</code>;</li>
+<li>ler e gravar arquivos, inclusive no formato CSV, usado por planilhas;</li>
+<li>converter dados entre o PHP e o JSON, o formato de troca de dados da web;</li>
+<li>guardar as mensagens do formulário de contato em um arquivo JSON, listá-las e exportá-las para CSV.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulos 1 a 7. O ambiente do Capítulo 2 precisa estar no ar.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap08</code> do repositório do livro.</p>
+<h2 id="como-rodar-os-exemplos-deste-capítulo">Como rodar os exemplos deste capítulo</h2>
+<p>Copie a pasta <code>cap08</code> para dentro da pasta do ambiente (<code>ambiente-nginx</code>). Os exemplos das seções 8.1 a 8.8 rodam no terminal:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap08/exemplos/01-formatando-textos.php</span></code></pre></div>
+<p>O projeto da seção 8.9 é uma aplicação web, como a do Capítulo 7:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose run <span class="at">--rm</span> <span class="at">-p</span> 8000:8000 php php <span class="at">-S</span> 0.0.0.0:8000 <span class="at">-t</span> cap08/projeto/public</span></code></pre></div>
+<p>Os resultados de datas e horas mostrados aqui foram gerados em 5 de dezembro de 2026, com o fuso <code>America/Sao_Paulo</code> definido no <code>php.ini</code> do Capítulo 2. Os seus vão mostrar o dia e a hora em que você rodar.</p>
+<h2 id="formatando-textos-e-números">8.1 Formatando textos e números</h2>
+<p>No Capítulo 3, você juntou textos com o ponto e com variáveis entre aspas duplas. Quando o texto mistura muitas variáveis, números com casas decimais e alinhamentos, a função <code>sprintf()</code> deixa tudo mais claro. Ela recebe um <strong>modelo</strong> com marcadores e os valores que vão no lugar de cada marcador:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co">// sprintf() monta um texto a partir de um modelo com marcadores</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="va">$produto</span> <span class="op">=</span> <span class="st">&#39;Teclado&#39;</span><span class="ot">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="va">$preco</span> <span class="op">=</span> <span class="fl">149.9</span><span class="ot">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="va">$estoque</span> <span class="op">=</span> <span class="dv">7</span><span class="ot">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">sprintf</span>(<span class="st">&#39;%s custa R$ %.2f e há %d no estoque.&#39;</span><span class="ot">,</span> <span class="va">$produto</span><span class="ot">,</span> <span class="va">$preco</span><span class="ot">,</span> <span class="va">$estoque</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co">// printf() faz o mesmo, mas já escreve na saída</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="fu">printf</span>(<span class="st">&quot;%05d</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="dv">42</span>)<span class="ot">;</span>            <span class="co">// completa com zeros: 00042</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="fu">printf</span>(<span class="st">&quot;%-10s|</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="st">&#39;PHP&#39;</span>)<span class="ot">;</span>       <span class="co">// alinha à esquerda em 10 posições</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="fu">printf</span>(<span class="st">&quot;%10s|</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="st">&#39;PHP&#39;</span>)<span class="ot">;</span>        <span class="co">// alinha à direita</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="fu">printf</span>(<span class="st">&quot;%.1f%%</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="fl">87.456</span>)<span class="ot">;</span>      <span class="co">// %% escreve o próprio sinal de porcentagem</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="co">// number_format() formata números no padrão brasileiro</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">number_format</span>(<span class="fl">1234567.891</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 1.234.567,89</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="co">// Completar textos: str_pad() conta bytes, mb_str_pad() conta caracteres</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">str_pad</span>(<span class="st">&#39;ação&#39;</span><span class="ot">,</span> <span class="dv">8</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>) <span class="op">.</span> <span class="st">&quot;|</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>     <span class="co">// ação..|</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> mb_str_pad(<span class="st">&#39;ação&#39;</span><span class="ot">,</span> <span class="dv">8</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>) <span class="op">.</span> <span class="st">&quot;|</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// ação....|</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="co">// Uma pequena tabela alinhada</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a><span class="va">$itens</span> <span class="op">=</span> [<span class="st">&#39;Café&#39;</span> =&gt; <span class="fl">18.5</span><span class="ot">,</span> <span class="st">&#39;Pão de queijo&#39;</span> =&gt; <span class="fl">7.25</span><span class="ot">,</span> <span class="st">&#39;Suco&#39;</span> =&gt; <span class="fl">9.0</span>]<span class="ot">;</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$itens</span> <span class="kw">as</span> <span class="va">$nome</span> =&gt; <span class="va">$valor</span>) {</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> mb_str_pad(<span class="va">$nome</span><span class="ot">,</span> <span class="dv">15</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>) <span class="op">.</span> mb_str_pad(<span class="fu">number_format</span>(<span class="va">$valor</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">,</span> <span class="dv">8</span><span class="ot">,</span> <span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="cn">STR_PAD_LEFT</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="co">// Outras funções úteis</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> mb_ucfirst(<span class="st">&#39;árvore&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>                 <span class="co">// Árvore</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> mb_trim(<span class="st">&#39;  espaços  &#39;</span>) <span class="op">.</span> <span class="st">&quot;|</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>              <span class="co">// espaços|</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">ucwords</span>(<span class="st">&#39;maria da silva&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>            <span class="co">// Maria Da Silva</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">wordwrap</span>(<span class="st">&#39;O PHP é uma linguagem feita para a web.&#39;</span><span class="ot">,</span> <span class="dv">15</span><span class="ot">,</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="kw">true</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">str_repeat</span>(<span class="st">&#39;=-&#39;</span><span class="ot">,</span> <span class="dv">10</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Teclado custa R$ 149.90 e há 7 no estoque.
+00042
+PHP       |
+       PHP|
+87.5%
+1.234.567,89
+ação..|
+ação....|
+Café...........   18,50
+Pão de queijo..    7,25
+Suco...........    9,00
+Árvore
+espaços|
+Maria Da Silva
+O PHP é uma
+linguagem feita
+para a web.
+=-=-=-=-=-=-=-=-=-=-</code></pre>
+<p>Os marcadores mais usados são estes:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Marcador</th>
+<th>Significado</th>
+<th>Exemplo</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>%s</code></td>
+<td>Texto</td>
+<td><code>sprintf('%s!', 'Oi')</code></td>
+<td><code>Oi!</code></td>
+</tr>
+<tr class="even">
+<td><code>%d</code></td>
+<td>Número inteiro</td>
+<td><code>sprintf('%d itens', 7)</code></td>
+<td><code>7 itens</code></td>
+</tr>
+<tr class="odd">
+<td><code>%.2f</code></td>
+<td>Decimal com 2 casas</td>
+<td><code>sprintf('%.2f', 3.14159)</code></td>
+<td><code>3.14</code></td>
+</tr>
+<tr class="even">
+<td><code>%05d</code></td>
+<td>Inteiro com 5 posições, completado com zeros</td>
+<td><code>sprintf('%05d', 42)</code></td>
+<td><code>00042</code></td>
+</tr>
+<tr class="odd">
+<td><code>%10s</code></td>
+<td>Texto alinhado à direita em 10 posições</td>
+<td><code>sprintf('%10s', 'PHP')</code></td>
+<td><code>PHP</code></td>
+</tr>
+<tr class="even">
+<td><code>%-10s</code></td>
+<td>Texto alinhado à esquerda em 10 posições</td>
+<td><code>sprintf('%-10s', 'PHP')</code></td>
+<td><code>PHP</code></td>
+</tr>
+<tr class="odd">
+<td><code>%%</code></td>
+<td>O próprio sinal <code>%</code></td>
+<td><code>sprintf('%d%%', 50)</code></td>
+<td><code>50%</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A função <code>printf()</code> funciona igual, mas escreve o resultado direto na saída, em vez de devolvê-lo.</p>
+<p>Repare que <code>%.2f</code> usa o ponto como separador decimal, que é o padrão do PHP. Para mostrar valores no formato brasileiro, use <code>number_format()</code>, que recebe o número, as casas decimais, o separador decimal e o separador de milhar. Para moeda, a função <code>formatarMoeda()</code> que você escreveu no Capítulo 6, com a extensão <code>intl</code>, continua sendo a melhor escolha.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.3 e 8.4:</strong> o exemplo mostra de novo o problema dos bytes do Capítulo 3. <code>str_pad()</code> conta bytes e completa <code>'ação'</code> com só dois pontos, porque “ç” e “ã” ocupam dois bytes cada. A função <code>mb_str_pad()</code>, do PHP 8.3, conta caracteres. O PHP 8.4 trouxe mais três funções que faltavam na família <code>mb_</code>: <code>mb_trim()</code> (com <code>mb_ltrim()</code> e <code>mb_rtrim()</code>), <code>mb_ucfirst()</code> e <code>mb_lcfirst()</code>.</p>
+</aside>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> <code>ucwords()</code> também não foi feita para o português. Ela transforma “maria da silva” em “Maria Da Silva”, com o “Da” maiúsculo, e não funciona com nomes que começam com letra acentuada. Para nomes de pessoas, deixe o texto como o usuário digitou.</p>
+</aside>
+<h2 id="expressões-regulares">8.2 Expressões regulares</h2>
+<p>Uma <strong>expressão regular</strong> (ou <em>regex</em>) é um padrão que descreve a forma de um texto. Com ela, você pergunta coisas como “este texto tem cinco algarismos, um hífen opcional e mais três algarismos?”, que é a forma de um CEP. O PHP usa a sintaxe PCRE (<em>Perl Compatible Regular Expressions</em>), a mesma de muitas outras linguagens (PHP GROUP, 2026b).</p>
+<p>O padrão fica entre dois delimitadores, geralmente barras: <code>/^\d{5}-?\d{3}$/</code>. Os símbolos mais usados são estes:</p>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Símbolo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\d</code></td>
+<td>Um algarismo (0 a 9)</td>
+</tr>
+<tr class="even">
+<td><code>\D</code></td>
+<td>Qualquer coisa que <strong>não</strong> seja algarismo</td>
+</tr>
+<tr class="odd">
+<td><code>\w</code></td>
+<td>Uma letra, algarismo ou sublinhado</td>
+</tr>
+<tr class="even">
+<td><code>\s</code></td>
+<td>Um espaço, tabulação ou quebra de linha</td>
+</tr>
+<tr class="odd">
+<td><code>.</code></td>
+<td>Qualquer caractere</td>
+</tr>
+<tr class="even">
+<td><code>[abc]</code></td>
+<td>Um dos caracteres da lista</td>
+</tr>
+<tr class="odd">
+<td><code>[^abc]</code></td>
+<td>Qualquer caractere <strong>fora</strong> da lista</td>
+</tr>
+<tr class="even">
+<td><code>{5}</code></td>
+<td>Exatamente 5 vezes o item anterior</td>
+</tr>
+<tr class="odd">
+<td><code>{2,4}</code></td>
+<td>De 2 a 4 vezes</td>
+</tr>
+<tr class="even">
+<td><code>+</code></td>
+<td>Uma ou mais vezes</td>
+</tr>
+<tr class="odd">
+<td><code>*</code></td>
+<td>Zero ou mais vezes</td>
+</tr>
+<tr class="even">
+<td><code>?</code></td>
+<td>Opcional (zero ou uma vez)</td>
+</tr>
+<tr class="odd">
+<td><code>^</code> e <code>$</code></td>
+<td>Início e fim do texto</td>
+</tr>
+<tr class="even">
+<td><code>( )</code></td>
+<td>Grupo, que captura o trecho encontrado</td>
+</tr>
+</tbody>
+</table></div>
+<p>Assim, <code>/^\d{5}-?\d{3}$/</code> se lê: no início do texto, cinco algarismos, um hífen opcional, três algarismos e o fim do texto.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">// preg_match(): o texto segue o padrão?</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="va">$cep</span> <span class="op">=</span> <span class="st">&#39;29101-010&#39;</span><span class="ot">;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">preg_match</span>(<span class="st">&#39;/^\d{5}-?\d{3}$/&#39;</span><span class="ot">,</span> <span class="va">$cep</span>) <span class="op">===</span> <span class="dv">1</span>) {</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="va">$cep</span><span class="st"> é um CEP válido.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co">// Grupos entre parênteses capturam pedaços do texto</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="fu">preg_match</span>(<span class="st">&#39;/^(\d{2})\/(\d{2})\/(\d{4})$/&#39;</span><span class="ot">,</span> <span class="st">&#39;05/12/2026&#39;</span><span class="ot">,</span> <span class="va">$partes</span>)<span class="ot">;</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="va">$partes</span>)<span class="ot">;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co">// Grupos com nome deixam o resultado mais legível</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="fu">preg_match</span>(<span class="st">&#39;/^(?&lt;dia&gt;\d{2})\/(?&lt;mes&gt;\d{2})\/(?&lt;ano&gt;\d{4})$/&#39;</span><span class="ot">,</span> <span class="st">&#39;05/12/2026&#39;</span><span class="ot">,</span> <span class="va">$data</span>)<span class="ot">;</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Dia </span>{<span class="va">$data</span>[<span class="st">&#39;dia&#39;</span>]}<span class="st">, mês </span>{<span class="va">$data</span>[<span class="st">&#39;mes&#39;</span>]}<span class="st">, ano </span>{<span class="va">$data</span>[<span class="st">&#39;ano&#39;</span>]}<span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="co">// preg_match_all(): todas as ocorrências</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="va">$texto</span> <span class="op">=</span> <span class="st">&#39;Fale com ana@exemplo.com ou com suporte@blog.dev.&#39;</span><span class="ot">;</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="fu">preg_match_all</span>(<span class="st">&#39;/[\w.+-]+@[\w-]+\.[\w.]+\w/&#39;</span><span class="ot">,</span> <span class="va">$texto</span><span class="ot">,</span> <span class="va">$encontrados</span>)<span class="ot">;</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="va">$encontrados</span>[<span class="dv">0</span>])<span class="ot">;</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="co">// preg_replace(): troca o que combina com o padrão</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">preg_replace</span>(<span class="st">&#39;/\D/&#39;</span><span class="ot">,</span> <span class="st">&#39;&#39;</span><span class="ot">,</span> <span class="st">&#39;(27) 99999-8888&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>      <span class="co">// só os algarismos</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">preg_replace</span>(<span class="st">&#39;/\s+/&#39;</span><span class="ot">,</span> <span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="st">&quot;muitos    espaços</span><span class="sc">\n\n</span><span class="st">aqui&quot;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="co">// preg_split(): quebra o texto onde o padrão aparece</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="fu">preg_split</span>(<span class="st">&#39;/[\s,;]+/&#39;</span><span class="ot">,</span> <span class="st">&#39;php, docker;postgres  nginx&#39;</span>))<span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>29101-010 é um CEP válido.
+Array
+(
+    [0] =&gt; 05/12/2026
+    [1] =&gt; 05
+    [2] =&gt; 12
+    [3] =&gt; 2026
+)
+Dia 05, mês 12, ano 2026
+Array
+(
+    [0] =&gt; ana@exemplo.com
+    [1] =&gt; suporte@blog.dev
+)
+27999998888
+muitos espaços aqui
+Array
+(
+    [0] =&gt; php
+    [1] =&gt; docker
+    [2] =&gt; postgres
+    [3] =&gt; nginx
+)</code></pre>
+<p>As quatro funções que você vai usar são:</p>
+<ul>
+<li><code>preg_match()</code> devolve <code>1</code> se encontrar o padrão e <code>0</code> se não encontrar. Se você passar uma variável como terceiro argumento, ela recebe o que foi encontrado: a posição <code>0</code> tem o trecho inteiro, e as seguintes têm cada grupo. Com <code>(?&lt;nome&gt;...)</code>, o grupo ganha um nome e aparece também com essa chave.</li>
+<li><code>preg_match_all()</code> encontra <strong>todas</strong> as ocorrências.</li>
+<li><code>preg_replace()</code> troca cada ocorrência por outro texto. O padrão <code>/\D/</code> com o texto vazio é um jeito rápido de deixar só os algarismos de um telefone ou CPF.</li>
+<li><code>preg_split()</code> quebra um texto onde o padrão aparece. É um <code>explode()</code> que aceita vários separadores.</li>
+</ul>
+<p>Você já usou duas delas no Capítulo 6, na função <code>gerarSlug()</code>.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> expressões regulares são poderosas, mas difíceis de ler. Use-as quando o problema for mesmo um padrão, como CEPs, datas ou placas de carro. Para tarefas simples, prefira as funções de texto (<code>str_contains()</code>, <code>str_starts_with()</code>, <code>explode()</code>). E para e-mails e URLs, use <code>filter_var()</code>, como no Capítulo 7: o padrão completo de um e-mail válido é muito mais complicado do que parece, e o do exemplo acima serve só para encontrar e-mails em um texto, não para validá-los.</p>
+</aside>
+<h2 id="datas-e-horas">8.3 Datas e horas</h2>
+<p>O computador guarda o tempo como um número: o <strong>timestamp</strong>, que conta os segundos passados desde 1º de janeiro de 1970, à meia-noite, no horário UTC. A função <code>time()</code> devolve esse número, e a função <code>date()</code> o transforma em texto, conforme um formato.</p>
+<p>Para a maior parte do trabalho, porém, o PHP oferece algo melhor: a classe <code>DateTimeImmutable</code>. Você ainda não estudou classes e objetos (isso começa no Capítulo 11), mas não precisa saber como elas funcionam por dentro para usá-las. Por enquanto, basta saber que:</p>
+<ul>
+<li><code>new DateTimeImmutable('...')</code> cria um <strong>objeto</strong> que representa uma data e hora;</li>
+<li>o objeto tem <strong>métodos</strong>, que são funções chamadas com a seta: <code>$data-&gt;format('d/m/Y')</code>.</li>
+</ul>
+<div class="sourceCode" id="cb7"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co">// Um timestamp é o número de segundos desde 01/01/1970 00:00 UTC</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">time</span>() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="co">// date() formata o momento atual (ou um timestamp)</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">date</span>(<span class="st">&#39;d/m/Y H:i:s&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">gmdate</span>(<span class="st">&#39;d/m/Y H:i&#39;</span><span class="ot">,</span> <span class="dv">0</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 01/01/1970 00:00 (gmdate usa o horário UTC)</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="co">// DateTimeImmutable: uma data como objeto</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="va">$hoje</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>()<span class="ot">;</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="va">$lancamento</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-11-19 10:00&#39;</span>)<span class="ot">;</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$lancamento</span>-&gt;format(<span class="st">&#39;d/m/Y \à\s H\hi&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// 19/11/2026 às 10h00</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$lancamento</span>-&gt;format(<span class="st">&#39;l, j \d\e F&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>        <span class="co">// em inglês: Thursday, 19 de November</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="co">// Imutável: modify() devolve uma NOVA data, sem alterar a original</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="va">$semanaQueVem</span> <span class="op">=</span> <span class="va">$hoje</span>-&gt;modify(<span class="st">&#39;+7 days&#39;</span>)<span class="ot">;</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$hoje</span>-&gt;format(<span class="st">&#39;d/m&#39;</span>) <span class="op">.</span> <span class="st">&#39; → &#39;</span> <span class="op">.</span> <span class="va">$semanaQueVem</span>-&gt;format(<span class="st">&#39;d/m&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="co">// Comparando datas com os operadores de sempre</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="va">$lancamento</span> <span class="op">&lt;</span> <span class="va">$hoje</span>) {</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;O PHP 8.6 já foi lançado.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="co">// Lendo uma data digitada no formato brasileiro</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="va">$digitada</span> <span class="op">=</span> <span class="bu">DateTimeImmutable</span>::createFromFormat(<span class="st">&#39;!d/m/Y&#39;</span><span class="ot">,</span> <span class="st">&#39;25/12/2026&#39;</span>)<span class="ot">;</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$digitada</span>-&gt;format(<span class="st">&#39;Y-m-d&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 2026-12-25</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="co">// Cuidado: datas impossíveis &quot;transbordam&quot; para o mês seguinte</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a><span class="va">$estranha</span> <span class="op">=</span> <span class="bu">DateTimeImmutable</span>::createFromFormat(<span class="st">&#39;!d/m/Y&#39;</span><span class="ot">,</span> <span class="st">&#39;31/02/2026&#39;</span>)<span class="ot">;</span></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$estranha</span>-&gt;format(<span class="st">&#39;d/m/Y&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 03/03/2026</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="bu">DateTimeImmutable</span>::getLastErrors()[<span class="st">&#39;warnings&#39;</span>])<span class="ot">;</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a><span class="co">// Textos inválidos lançam uma exceção (PHP 8.3)</span></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;ontem à tarde&#39;</span>)<span class="ot">;</span></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="cn">D</span>ateMalformedStringException <span class="va">$erro</span>) {</span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&#39;Data inválida: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>1796521911
+05/12/2026 22:51:51
+01/01/1970 00:00
+19/11/2026 às 10h00
+Thursday, 19 de November
+05/12 → 12/12
+O PHP 8.6 já foi lançado.
+2026-12-25
+03/03/2026
+Array
+(
+    [10] =&gt; The parsed date was invalid
+)
+Data inválida: Failed to parse time string (ontem à tarde) at position 0 (o): The timezone could not be found in the database</code></pre>
+<p>O método <code>format()</code> e a função <code>date()</code> usam as mesmas letras de formato:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Letra</th>
+<th>Significado</th>
+<th>Exemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>d</code></td>
+<td>Dia com dois algarismos</td>
+<td><code>05</code></td>
+</tr>
+<tr class="even">
+<td><code>j</code></td>
+<td>Dia sem zero à esquerda</td>
+<td><code>5</code></td>
+</tr>
+<tr class="odd">
+<td><code>m</code></td>
+<td>Mês com dois algarismos</td>
+<td><code>12</code></td>
+</tr>
+<tr class="even">
+<td><code>Y</code></td>
+<td>Ano com quatro algarismos</td>
+<td><code>2026</code></td>
+</tr>
+<tr class="odd">
+<td><code>H</code></td>
+<td>Hora de 00 a 23</td>
+<td><code>14</code></td>
+</tr>
+<tr class="even">
+<td><code>i</code></td>
+<td>Minutos</td>
+<td><code>30</code></td>
+</tr>
+<tr class="odd">
+<td><code>s</code></td>
+<td>Segundos</td>
+<td><code>00</code></td>
+</tr>
+<tr class="even">
+<td><code>N</code></td>
+<td>Dia da semana, de 1 (segunda) a 7 (domingo)</td>
+<td><code>6</code></td>
+</tr>
+<tr class="odd">
+<td><code>l</code> e <code>F</code></td>
+<td>Nome do dia e do mês, <strong>em inglês</strong></td>
+<td><code>Saturday</code>, <code>December</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Para escrever uma letra que tem significado especial, como o “à” ou o “h” de “10h00”, coloque uma barra invertida antes dela: <code>'H\hi'</code>. Para nomes de dias e meses em português, use a função <code>formatarData()</code> do Capítulo 6, que usa a extensão <code>intl</code>.</p>
+<p>Alguns pontos importantes do exemplo:</p>
+<ul>
+<li><strong>Imutável quer dizer que não muda.</strong> <code>modify('+7 days')</code> não altera <code>$hoje</code>: devolve uma data nova. Existe também a classe <code>DateTime</code>, cujos métodos alteram o próprio objeto, o que causa erros difíceis de encontrar quando a mesma data é usada em dois lugares. Prefira sempre <code>DateTimeImmutable</code>.</li>
+<li><strong>Datas podem ser comparadas</strong> com <code>&lt;</code>, <code>&gt;</code> e <code>==</code>, como números.</li>
+<li><strong><code>createFromFormat()</code></strong> lê uma data em um formato conhecido, como o brasileiro <code>d/m/Y</code>. O <code>!</code> no início do formato zera a hora. Sem ele, a data recebe a hora atual.</li>
+<li><strong>Datas impossíveis não dão erro.</strong> O PHP transforma 31/02/2026 em 03/03/2026, “transbordando” os dias que sobram para o mês seguinte. Para recusar a data, confira os avisos com <code>DateTimeImmutable::getLastErrors()</code>, como faz o Exercício 2.</li>
+</ul>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.3:</strong> até o PHP 8.2, um texto inválido passado para <code>new DateTimeImmutable()</code> gerava um erro genérico. Desde o PHP 8.3, ele lança uma exceção específica, a <code>DateMalformedStringException</code>. O bloco <code>try</code>/<code>catch</code> do exemplo captura a exceção e mostra uma mensagem, em vez de deixar o programa parar. Você vai estudar exceções a fundo no Capítulo 14. O PHP 8.4 acrescentou outra facilidade: <code>DateTimeImmutable::createFromTimestamp()</code>, que cria uma data a partir de um timestamp.</p>
+</aside>
+<h2 id="fusos-horários">8.4 Fusos horários</h2>
+<p>Às 20h em São Paulo, são 19h em Manaus e 23h em Lisboa. É o mesmo instante, visto de lugares diferentes. Todo objeto de data tem um <strong>fuso horário</strong>, e o PHP usa o fuso padrão definido no <code>php.ini</code> quando você não informa nenhum.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Fuso padrão: &#39;</span> <span class="op">.</span> <span class="fu">date_default_timezone_get</span>() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="va">$saoPaulo</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeZone</span>(<span class="st">&#39;America/Sao_Paulo&#39;</span>)<span class="ot">;</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="va">$manaus</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeZone</span>(<span class="st">&#39;America/Manaus&#39;</span>)<span class="ot">;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="va">$lisboa</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeZone</span>(<span class="st">&#39;Europe/Lisbon&#39;</span>)<span class="ot">;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="co">// O mesmo instante, visto de três lugares</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="va">$live</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-10 20:00&#39;</span><span class="ot">,</span> <span class="va">$saoPaulo</span>)<span class="ot">;</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> ([<span class="va">$saoPaulo</span><span class="ot">,</span> <span class="va">$manaus</span><span class="ot">,</span> <span class="va">$lisboa</span>] <span class="kw">as</span> <span class="va">$fuso</span>) {</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">printf</span>(<span class="st">&quot;%-18s %s</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="va">$fuso</span>-&gt;getName()<span class="ot">,</span> <span class="va">$live</span>-&gt;setTimezone(<span class="va">$fuso</span>)-&gt;format(<span class="st">&#39;d/m H:i&#39;</span>))<span class="ot">;</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="co">// Para guardar ou trocar dados, use UTC e o formato ISO 8601</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="va">$utc</span> <span class="op">=</span> <span class="va">$live</span>-&gt;setTimezone(<span class="kw">new</span> <span class="bu">DateTimeZone</span>(<span class="st">&#39;UTC&#39;</span>))<span class="ot">;</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$utc</span>-&gt;format(<span class="cn">DATE_ATOM</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>   <span class="co">// 2026-12-10T23:00:00+00:00</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$live</span>-&gt;format(<span class="cn">DATE_ATOM</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 2026-12-10T20:00:00-03:00</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="co">// Lendo de volta: o deslocamento (-03:00) faz parte do texto</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a><span class="va">$lida</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-10T23:00:00+00:00&#39;</span>)<span class="ot">;</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$lida</span>-&gt;setTimezone(<span class="va">$saoPaulo</span>)-&gt;format(<span class="st">&#39;d/m/Y H:i&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>  <span class="co">// 10/12/2026 20:00</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Fuso padrão: America/Sao_Paulo
+America/Sao_Paulo  10/12 20:00
+America/Manaus     10/12 19:00
+Europe/Lisbon      10/12 23:00
+2026-12-10T23:00:00+00:00
+2026-12-10T20:00:00-03:00
+10/12/2026 20:00</code></pre>
+<p>O método <code>setTimezone()</code> devolve o mesmo instante em outro fuso. O formato <code>DATE_ATOM</code> segue a norma <strong>ISO 8601</strong>: ano, mês, dia, a letra <code>T</code>, a hora e o deslocamento em relação ao UTC, como <code>-03:00</code>. Como o deslocamento faz parte do texto, qualquer programa, em qualquer lugar, consegue entender o instante exato.</p>
+<p>A regra que evita quase todos os problemas com fusos é esta: <strong>guarde em UTC e converta para o fuso de quem vai ler só na hora de exibir</strong>. A Figura 8.1 mostra a ideia.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap08/utc-guardar-exibir.png" alt="Figura 8.1 – Guardar em UTC, exibir no fuso de quem lê" />
+<figcaption aria-hidden="true">Figura 8.1 – Guardar em UTC, exibir no fuso de quem lê</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> use sempre os nomes de fuso da base IANA, como <code>America/Sao_Paulo</code>, e não deslocamentos fixos, como <code>-03:00</code>. Os nomes levam em conta as mudanças de regras ao longo dos anos, como o fim do horário de verão no Brasil, em 2019. A lista completa está no manual do PHP (PHP GROUP, 2026e).</p>
+</aside>
+<h2 id="intervalos-e-períodos">8.5 Intervalos e períodos</h2>
+<div class="sourceCode" id="cb11"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="va">$inicio</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-05&#39;</span>)<span class="ot">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="va">$natal</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-12-25&#39;</span>)<span class="ot">;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="co">// diff() devolve um DateInterval com a diferença</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="va">$falta</span> <span class="op">=</span> <span class="va">$inicio</span>-&gt;diff(<span class="va">$natal</span>)<span class="ot">;</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Faltam </span>{<span class="va">$falta</span>-&gt;days}<span class="st"> dias para o Natal.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="va">$nascimento</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;1990-07-15&#39;</span>)<span class="ot">;</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="va">$idade</span> <span class="op">=</span> <span class="va">$nascimento</span>-&gt;diff(<span class="va">$inicio</span>)<span class="ot">;</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;Idade: </span>{<span class="va">$idade</span>-&gt;y}<span class="st"> anos, </span>{<span class="va">$idade</span>-&gt;m}<span class="st"> meses e </span>{<span class="va">$idade</span>-&gt;d}<span class="st"> dias.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="co">// add() e sub() recebem um DateInterval</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="co">// P = período, 1M = 1 mês, 10D = 10 dias, T2H = 2 horas</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="va">$vencimento</span> <span class="op">=</span> <span class="va">$inicio</span>-&gt;add(<span class="kw">new</span> <span class="bu">DateInterval</span>(<span class="st">&#39;P1M10D&#39;</span>))<span class="ot">;</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Vencimento: &#39;</span> <span class="op">.</span> <span class="va">$vencimento</span>-&gt;format(<span class="st">&#39;d/m/Y&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="va">$lembrete</span> <span class="op">=</span> <span class="va">$vencimento</span>-&gt;sub(<span class="kw">new</span> <span class="bu">DateInterval</span>(<span class="st">&#39;PT2H&#39;</span>))<span class="ot">;</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Lembrete: &#39;</span> <span class="op">.</span> <span class="va">$lembrete</span>-&gt;format(<span class="st">&#39;d/m/Y H:i&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="co">// Cuidado com o fim do mês</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a><span class="va">$janeiro</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2026-01-31&#39;</span>)<span class="ot">;</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$janeiro</span>-&gt;modify(<span class="st">&#39;+1 month&#39;</span>)-&gt;format(<span class="st">&#39;d/m&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>                  <span class="co">// 03/03</span></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$janeiro</span>-&gt;modify(<span class="st">&#39;last day of next month&#39;</span>)-&gt;format(<span class="st">&#39;d/m&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span>    <span class="co">// 28/02</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a><span class="co">// DatePeriod: todas as segundas-feiras de dezembro de 2026</span></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a><span class="va">$periodo</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">DatePeriod</span>(</span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;first monday of december 2026&#39;</span>)<span class="ot">,</span></span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="bu">DateInterval</span>(<span class="st">&#39;P1W&#39;</span>)<span class="ot">,</span></span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;2027-01-01&#39;</span>)<span class="ot">,</span></span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>)<span class="ot">;</span></span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$periodo</span> <span class="kw">as</span> <span class="va">$segunda</span>) {</span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="va">$segunda</span>-&gt;format(<span class="st">&#39;d/m&#39;</span>) <span class="op">.</span> <span class="st">&#39; &#39;</span><span class="ot">;</span></span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Faltam 20 dias para o Natal.
+Idade: 36 anos, 4 meses e 20 dias.
+Vencimento: 15/01/2027
+Lembrete: 14/01/2027 22:00
+03/03
+28/02
+07/12 14/12 21/12 28/12</code></pre>
+<ul>
+<li><code>diff()</code> calcula a diferença entre duas datas e devolve um <code>DateInterval</code>. As propriedades <code>y</code>, <code>m</code> e <code>d</code> trazem anos, meses e dias, e <code>days</code> traz o total de dias.</li>
+<li><code>add()</code> e <code>sub()</code> recebem um <code>DateInterval</code>, escrito em um formato curto da ISO 8601: <code>P</code> inicia o período, seguido de anos (<code>Y</code>), meses (<code>M</code>), semanas (<code>W</code>) e dias (<code>D</code>). As horas vêm depois de um <code>T</code>: <code>PT2H</code> são duas horas, <code>PT30M</code> são trinta minutos.</li>
+<li><code>DatePeriod</code> gera as datas de um intervalo, passo a passo, e pode ser percorrido com <code>foreach</code>.</li>
+</ul>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> somar meses perto do fim do mês tem uma surpresa. 31 de janeiro mais um mês daria 31 de fevereiro, que não existe, então o PHP transborda para 3 de março. Quando você precisar do último dia do mês seguinte, peça exatamente isso: <code>modify('last day of next month')</code>.</p>
+</aside>
+<h2 id="lendo-e-gravando-arquivos">8.6 Lendo e gravando arquivos</h2>
+<p>Até aqui, tudo o que os seus programas guardaram sumiu quando eles terminaram. Gravar em arquivos é a forma mais simples de manter dados entre uma execução e outra.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="va">$pasta</span> <span class="op">=</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/saida&#39;</span><span class="ot">;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="va">$arquivo</span> <span class="op">=</span> <span class="va">$pasta</span> <span class="op">.</span> <span class="st">&#39;/diario.txt&#39;</span><span class="ot">;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="co">// Cria a pasta, se ainda não existir</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="op">!</span><span class="fu">is_dir</span>(<span class="va">$pasta</span>)) {</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mkdir</span>(<span class="va">$pasta</span><span class="ot">,</span> <span class="bn">0775</span><span class="ot">,</span> recursive<span class="ot">:</span> <span class="kw">true</span>)<span class="ot">;</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="co">// file_put_contents(): grava um texto inteiro (substitui o conteúdo)</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="fu">file_put_contents</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="st">&quot;Diário de estudos</span><span class="sc">\n</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="co">// FILE_APPEND acrescenta no fim; LOCK_EX trava o arquivo durante a escrita</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="fu">file_put_contents</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="fu">date</span>(<span class="st">&#39;d/m/Y&#39;</span>) <span class="op">.</span> <span class="st">&quot;: estudei arquivos</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="cn">FILE_APPEND</span> <span class="op">|</span> <span class="cn">LOCK_EX</span>)<span class="ot">;</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="fu">file_put_contents</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="fu">date</span>(<span class="st">&#39;d/m/Y&#39;</span>) <span class="op">.</span> <span class="st">&quot;: estudei JSON</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">,</span> <span class="cn">FILE_APPEND</span> <span class="op">|</span> <span class="cn">LOCK_EX</span>)<span class="ot">;</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="co">// file_get_contents(): lê o arquivo inteiro para uma string</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">file_get_contents</span>(<span class="va">$arquivo</span>)<span class="ot">;</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a><span class="co">// file(): lê o arquivo como um array de linhas</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a><span class="va">$linhas</span> <span class="op">=</span> <span class="fu">file</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="cn">FILE_IGNORE_NEW_LINES</span> <span class="op">|</span> <span class="cn">FILE_SKIP_EMPTY_LINES</span>)<span class="ot">;</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;O arquivo tem &#39;</span> <span class="op">.</span> <span class="fu">count</span>(<span class="va">$linhas</span>) <span class="op">.</span> <span class="st">&quot; linhas.</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a><span class="co">// Informações sobre o arquivo</span></span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Existe? &#39;</span> <span class="op">.</span> (<span class="fu">file_exists</span>(<span class="va">$arquivo</span>) <span class="ot">?</span> <span class="st">&#39;sim&#39;</span> <span class="ot">:</span> <span class="st">&#39;não&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Tamanho: &#39;</span> <span class="op">.</span> <span class="fu">filesize</span>(<span class="va">$arquivo</span>) <span class="op">.</span> <span class="st">&quot; bytes</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Modificado em: &#39;</span> <span class="op">.</span> <span class="fu">date</span>(<span class="st">&#39;d/m/Y H:i&#39;</span><span class="ot">,</span> <span class="fu">filemtime</span>(<span class="va">$arquivo</span>)) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a><span class="co">// Para arquivos grandes, leia linha por linha com fopen() e fgets()</span></span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a><span class="va">$recurso</span> <span class="op">=</span> <span class="fu">fopen</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="st">&#39;r&#39;</span>)<span class="ot">;</span></span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a><span class="va">$numero</span> <span class="op">=</span> <span class="dv">0</span><span class="ot">;</span></span>
+<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> ((<span class="va">$linha</span> <span class="op">=</span> <span class="fu">fgets</span>(<span class="va">$recurso</span>)) <span class="op">!==</span> <span class="kw">false</span>) {</span>
+<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>    <span class="va">$numero</span><span class="op">++</span><span class="ot">;</span></span>
+<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&quot;</span><span class="va">$numero</span><span class="st">: &quot;</span> <span class="op">.</span> <span class="fu">rtrim</span>(<span class="va">$linha</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a><span class="fu">fclose</span>(<span class="va">$recurso</span>)<span class="ot">;</span></span>
+<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a><span class="co">// Listando arquivos de uma pasta</span></span>
+<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a><span class="fu">print_r</span>(<span class="fu">glob</span>(<span class="va">$pasta</span> <span class="op">.</span> <span class="st">&#39;/*.txt&#39;</span>))<span class="ot">;</span></span>
+<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-46"><a href="#cb13-46" aria-hidden="true" tabindex="-1"></a><span class="co">// Apagando</span></span>
+<span id="cb13-47"><a href="#cb13-47" aria-hidden="true" tabindex="-1"></a><span class="fu">unlink</span>(<span class="va">$arquivo</span>)<span class="ot">;</span></span>
+<span id="cb13-48"><a href="#cb13-48" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="st">&#39;Depois de unlink(): &#39;</span> <span class="op">.</span> (<span class="fu">file_exists</span>(<span class="va">$arquivo</span>) <span class="ot">?</span> <span class="st">&#39;existe&#39;</span> <span class="ot">:</span> <span class="st">&#39;não existe&#39;</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>Diário de estudos
+05/12/2026: estudei arquivos
+05/12/2026: estudei JSON
+O arquivo tem 3 linhas.
+Existe? sim
+Tamanho: 73 bytes
+Modificado em: 05/12/2026 22:51
+1: Diário de estudos
+2: 05/12/2026: estudei arquivos
+3: 05/12/2026: estudei JSON
+Array
+(
+    [0] =&gt; /var/www/html/cap08/exemplos/saida/diario.txt
+)
+Depois de unlink(): não existe</code></pre>
+<p>As funções que você vai usar com mais frequência são as duas primeiras:</p>
+<ul>
+<li><code>file_put_contents($arquivo, $texto)</code> grava o texto, <strong>substituindo</strong> o conteúdo anterior. Com a opção <code>FILE_APPEND</code>, acrescenta no fim. Com <code>LOCK_EX</code>, trava o arquivo enquanto grava, para que duas gravações ao mesmo tempo não se misturem. As opções se combinam com <code>|</code>.</li>
+<li><code>file_get_contents($arquivo)</code> lê o arquivo inteiro e devolve uma string.</li>
+<li><code>file()</code> lê o arquivo e devolve um array, com uma linha em cada posição.</li>
+</ul>
+<p>Essas funções carregam o arquivo inteiro na memória, o que não é problema para arquivos de alguns megabytes. Para arquivos grandes, como um log de vários gigabytes, abra o arquivo com <code>fopen()</code>, leia uma linha por vez com <code>fgets()</code> e feche com <code>fclose()</code>. O segundo argumento de <code>fopen()</code> é o <strong>modo de abertura</strong>:</p>
+<div class="tabela"><table>
+<thead>
+<tr class="header">
+<th>Modo</th>
+<th>Abre para</th>
+<th>Se o arquivo não existir</th>
+<th>O conteúdo existente</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>'r'</code></td>
+<td>Ler</td>
+<td>Falha</td>
+<td>É mantido</td>
+</tr>
+<tr class="even">
+<td><code>'w'</code></td>
+<td>Gravar</td>
+<td>É criado</td>
+<td>É <strong>apagado</strong></td>
+</tr>
+<tr class="odd">
+<td><code>'a'</code></td>
+<td>Acrescentar no fim</td>
+<td>É criado</td>
+<td>É mantido</td>
+</tr>
+<tr class="even">
+<td><code>'c+'</code></td>
+<td>Ler e gravar</td>
+<td>É criado</td>
+<td>É mantido</td>
+</tr>
+</tbody>
+</table></div>
+<p>Outras funções úteis aparecem no exemplo: <code>is_dir()</code> e <code>file_exists()</code> verificam se algo existe; <code>mkdir()</code> cria pastas (com <code>recursive: true</code>, cria também as pastas intermediárias); <code>filesize()</code> e <code>filemtime()</code> dão o tamanho e a data da última alteração; <code>glob()</code> lista arquivos que seguem um padrão; e <code>unlink()</code> apaga um arquivo.</p>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> monte os caminhos a partir de <code>__DIR__</code>, a constante que guarda a pasta do arquivo PHP atual. Um caminho relativo, como <code>'saida/diario.txt'</code>, depende da pasta de onde o programa foi chamado, e pode apontar para lugares diferentes no terminal e no navegador.</p>
+</aside>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> nunca use um dado vindo do usuário para montar o caminho de um arquivo, como em <code>file_get_contents('textos/' . $_GET['pagina'])</code>. Um visitante poderia pedir <code>?pagina=../../.env</code> e ler o seu arquivo de senhas. Esse ataque se chama <em>path traversal</em>. Se o nome precisar vir do usuário, confira-o contra uma lista de nomes permitidos, como você fez com os assuntos do formulário no Capítulo 7.</p>
+</aside>
+<h2 id="arquivos-csv">8.7 Arquivos CSV</h2>
+<p><strong>CSV</strong> (<em>comma-separated values</em>, ou valores separados por vírgula) é o formato mais simples de tabela: cada linha do arquivo é uma linha da tabela, e os valores são separados por um caractere. Qualquer planilha abre e grava CSV, o que o torna o formato preferido para importar e exportar dados (SHAFRANOVICH, 2005).</p>
+<p>Parece fácil montar um CSV com <code>implode()</code>, mas não é. O que acontece se um valor tiver o próprio separador, ou aspas? As funções <code>fputcsv()</code> e <code>fgetcsv()</code> cuidam dessas regras:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="va">$arquivo</span> <span class="op">=</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/saida/produtos.csv&#39;</span><span class="ot">;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="op">!</span><span class="fu">is_dir</span>(<span class="fu">dirname</span>(<span class="va">$arquivo</span>))) {</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">mkdir</span>(<span class="fu">dirname</span>(<span class="va">$arquivo</span>)<span class="ot">,</span> <span class="bn">0775</span><span class="ot">,</span> recursive<span class="ot">:</span> <span class="kw">true</span>)<span class="ot">;</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="va">$produtos</span> <span class="op">=</span> [</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;Teclado mecânico&#39;</span><span class="ot">,</span> <span class="fl">349.90</span><span class="ot">,</span> <span class="dv">12</span>]<span class="ot">,</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;Mouse &quot;gamer&quot;&#39;</span><span class="ot">,</span> <span class="fl">189.00</span><span class="ot">,</span> <span class="dv">30</span>]<span class="ot">,</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    [<span class="st">&#39;Monitor 27; 4K&#39;</span><span class="ot">,</span> <span class="fl">2199.99</span><span class="ot">,</span> <span class="dv">4</span>]<span class="ot">,</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="co">// Gravando: fputcsv() cuida das aspas e dos separadores dentro dos textos</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="va">$saida</span> <span class="op">=</span> <span class="fu">fopen</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="st">&#39;w&#39;</span>)<span class="ot">;</span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a><span class="fu">fputcsv</span>(<span class="va">$saida</span><span class="ot">,</span> [<span class="st">&#39;produto&#39;</span><span class="ot">,</span> <span class="st">&#39;preco&#39;</span><span class="ot">,</span> <span class="st">&#39;estoque&#39;</span>]<span class="ot">,</span> separator<span class="ot">:</span> <span class="st">&#39;;&#39;</span><span class="ot">,</span> escape<span class="ot">:</span> <span class="st">&#39;&#39;</span>)<span class="ot">;</span></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a><span class="cf">foreach</span> (<span class="va">$produtos</span> <span class="kw">as</span> <span class="va">$produto</span>) {</span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">fputcsv</span>(<span class="va">$saida</span><span class="ot">,</span> <span class="va">$produto</span><span class="ot">,</span> separator<span class="ot">:</span> <span class="st">&#39;;&#39;</span><span class="ot">,</span> escape<span class="ot">:</span> <span class="st">&#39;&#39;</span>)<span class="ot">;</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a><span class="fu">fclose</span>(<span class="va">$saida</span>)<span class="ot">;</span></span>
+<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">file_get_contents</span>(<span class="va">$arquivo</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-29"><a href="#cb15-29" aria-hidden="true" tabindex="-1"></a><span class="co">// Lendo: fgetcsv() devolve cada linha como um array</span></span>
+<span id="cb15-30"><a href="#cb15-30" aria-hidden="true" tabindex="-1"></a><span class="va">$entrada</span> <span class="op">=</span> <span class="fu">fopen</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="st">&#39;r&#39;</span>)<span class="ot">;</span></span>
+<span id="cb15-31"><a href="#cb15-31" aria-hidden="true" tabindex="-1"></a><span class="va">$cabecalho</span> <span class="op">=</span> <span class="fu">fgetcsv</span>(<span class="va">$entrada</span><span class="ot">,</span> separator<span class="ot">:</span> <span class="st">&#39;;&#39;</span><span class="ot">,</span> escape<span class="ot">:</span> <span class="st">&#39;&#39;</span>)<span class="ot">;</span></span>
+<span id="cb15-32"><a href="#cb15-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-33"><a href="#cb15-33" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> ((<span class="va">$linha</span> <span class="op">=</span> <span class="fu">fgetcsv</span>(<span class="va">$entrada</span><span class="ot">,</span> separator<span class="ot">:</span> <span class="st">&#39;;&#39;</span><span class="ot">,</span> escape<span class="ot">:</span> <span class="st">&#39;&#39;</span>)) <span class="op">!==</span> <span class="kw">false</span>) {</span>
+<span id="cb15-34"><a href="#cb15-34" aria-hidden="true" tabindex="-1"></a>    <span class="va">$registro</span> <span class="op">=</span> <span class="fu">array_combine</span>(<span class="va">$cabecalho</span><span class="ot">,</span> <span class="va">$linha</span>)<span class="ot">;</span></span>
+<span id="cb15-35"><a href="#cb15-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> mb_str_pad(<span class="va">$registro</span>[<span class="st">&#39;produto&#39;</span>]<span class="ot">,</span> <span class="dv">18</span>)</span>
+<span id="cb15-36"><a href="#cb15-36" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span> <span class="st">&#39;R$ &#39;</span> <span class="op">.</span> mb_str_pad(<span class="fu">number_format</span>(<span class="dt">(float)</span> <span class="va">$registro</span>[<span class="st">&#39;preco&#39;</span>]<span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="st">&#39;,&#39;</span><span class="ot">,</span> <span class="st">&#39;.&#39;</span>)<span class="ot">,</span> <span class="dv">9</span><span class="ot">,</span> <span class="st">&#39; &#39;</span><span class="ot">,</span> <span class="cn">STR_PAD_LEFT</span>)</span>
+<span id="cb15-37"><a href="#cb15-37" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span> <span class="st">&quot;  (</span>{<span class="va">$registro</span>[<span class="st">&#39;estoque&#39;</span>]}<span class="st"> un.)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb15-38"><a href="#cb15-38" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-39"><a href="#cb15-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-40"><a href="#cb15-40" aria-hidden="true" tabindex="-1"></a><span class="fu">fclose</span>(<span class="va">$entrada</span>)<span class="ot">;</span></span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>produto;preco;estoque
+&quot;Teclado mecânico&quot;;349.9;12
+&quot;Mouse &quot;&quot;gamer&quot;&quot;&quot;;189;30
+&quot;Monitor 27; 4K&quot;;2199.99;4
+
+Teclado mecânico  R$    349,90  (12 un.)
+Mouse &quot;gamer&quot;     R$    189,00  (30 un.)
+Monitor 27; 4K    R$  2.199,99  (4 un.)</code></pre>
+<p>Repare em como <code>fputcsv()</code> protegeu os valores difíceis: o produto com <code>;</code> no nome ficou entre aspas, e as aspas de <code>"gamer"</code> foram dobradas. Na leitura, <code>fgetcsv()</code> desfez tudo isso. A função <code>array_combine()</code>, do Capítulo 5, junta o cabeçalho com cada linha, criando um array associativo.</p>
+<p>Usamos o ponto e vírgula como separador porque o Excel, no Brasil, espera esse caractere: como a vírgula é o nosso separador decimal, um CSV separado por vírgulas abre todo em uma coluna só.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.4:</strong> as funções de CSV têm um parâmetro <code>escape</code>, com um mecanismo de escape próprio do PHP, que não faz parte do padrão CSV e gera arquivos que outros programas leem errado. O PHP 8.4 passou a emitir um aviso de descontinuação (<em>deprecated</em>) sempre que o parâmetro não é informado, porque o valor padrão vai mudar. Informe sempre <code>escape: ''</code>, que desliga o mecanismo e segue o padrão.</p>
+</aside>
+<h2 id="json">8.8 JSON</h2>
+<p><strong>JSON</strong> (<em>JavaScript Object Notation</em>) é o formato de troca de dados da web. APIs respondem em JSON, arquivos de configuração usam JSON, e você vai usá-lo no Capítulo 22 para conversar com modelos de inteligência artificial. Ele representa listas e objetos com uma sintaxe muito parecida com a dos arrays do PHP (BRAY, 2017).</p>
+<p>A conversão é feita por duas funções, como mostra a Figura 8.2.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap08/json-ida-e-volta.png" alt="Figura 8.2 – A conversão entre arrays do PHP e JSON" />
+<figcaption aria-hidden="true">Figura 8.2 – A conversão entre arrays do PHP e JSON</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="va">$post</span> <span class="op">=</span> [</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;titulo&#39;</span> =&gt; <span class="st">&#39;Novidades do PHP 8.6&#39;</span><span class="ot">,</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;tags&#39;</span> =&gt; [<span class="st">&#39;php&#39;</span><span class="ot">,</span> <span class="st">&#39;lançamento&#39;</span>]<span class="ot">,</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;publicado&#39;</span> =&gt; <span class="kw">true</span><span class="ot">,</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;comentarios&#39;</span> =&gt; <span class="dv">3</span><span class="ot">,</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">&#39;url&#39;</span> =&gt; <span class="st">&#39;https://meublog.dev/posts/php-86&#39;</span><span class="ot">,</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>]<span class="ot">;</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="co">// Do PHP para JSON</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="fu">json_encode</span>(<span class="va">$post</span>) <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a><span class="co">// As opções que você vai usar quase sempre</span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a><span class="va">$json</span> <span class="op">=</span> <span class="fu">json_encode</span>(</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>    <span class="va">$post</span><span class="ot">,</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    <span class="cn">JSON_PRETTY_PRINT</span> <span class="op">|</span> <span class="cn">JSON_UNESCAPED_UNICODE</span> <span class="op">|</span> <span class="cn">JSON_UNESCAPED_SLASHES</span> <span class="op">|</span> <span class="cn">JSON_THROW_ON_ERROR</span><span class="ot">,</span></span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>)<span class="ot">;</span></span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$json</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a><span class="co">// Do JSON para o PHP: true pede arrays associativos em vez de objetos</span></span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a><span class="va">$dados</span> <span class="op">=</span> <span class="fu">json_decode</span>(<span class="va">$json</span><span class="ot">,</span> <span class="kw">true</span><span class="ot">,</span> flags<span class="ot">:</span> <span class="cn">JSON_THROW_ON_ERROR</span>)<span class="ot">;</span></span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a><span class="kw">echo</span> <span class="va">$dados</span>[<span class="st">&#39;titulo&#39;</span>] <span class="op">.</span> <span class="st">&#39; (&#39;</span> <span class="op">.</span> <span class="fu">implode</span>(<span class="st">&#39;, &#39;</span><span class="ot">,</span> <span class="va">$dados</span>[<span class="st">&#39;tags&#39;</span>]) <span class="op">.</span> <span class="st">&quot;)</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(<span class="va">$dados</span>[<span class="st">&#39;publicado&#39;</span>]<span class="ot">,</span> <span class="va">$dados</span>[<span class="st">&#39;comentarios&#39;</span>])<span class="ot">;</span></span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a><span class="co">// json_validate() confere a sintaxe sem montar o array (PHP 8.3)</span></span>
+<span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(json_validate(<span class="st">&#39;{&quot;ok&quot;: true}&#39;</span>))<span class="ot">;</span></span>
+<span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a><span class="fu">var_dump</span>(json_validate(<span class="st">&#39;{&quot;ok&quot;: true,}&#39;</span>))<span class="ot">;</span></span>
+<span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a><span class="co">// JSON com erro: a exceção diz onde está o problema (posição no PHP 8.6)</span></span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb17-34"><a href="#cb17-34" aria-hidden="true" tabindex="-1"></a>    <span class="fu">json_decode</span>(<span class="st">&quot;{</span><span class="sc">\n</span><span class="st">  </span><span class="sc">\&quot;</span><span class="st">titulo</span><span class="sc">\&quot;</span><span class="st">: </span><span class="sc">\&quot;</span><span class="st">Teste</span><span class="sc">\&quot;</span><span class="st">,</span><span class="sc">\n</span><span class="st">  </span><span class="sc">\&quot;</span><span class="st">tags</span><span class="sc">\&quot;</span><span class="st">: [</span><span class="sc">\&quot;</span><span class="st">php</span><span class="sc">\&quot;</span><span class="st">,]</span><span class="sc">\n</span><span class="st">}&quot;</span><span class="ot">,</span> <span class="kw">true</span><span class="ot">,</span> flags<span class="ot">:</span> <span class="cn">JSON_THROW_ON_ERROR</span>)<span class="ot">;</span></span>
+<span id="cb17-35"><a href="#cb17-35" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="bu">JsonException</span> <span class="va">$erro</span>) {</span>
+<span id="cb17-36"><a href="#cb17-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">echo</span> <span class="st">&#39;JSON inválido: &#39;</span> <span class="op">.</span> <span class="va">$erro</span>-&gt;getMessage() <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="ot">;</span></span>
+<span id="cb17-37"><a href="#cb17-37" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Resultado:</p>
+<pre class="text"><code>{&quot;titulo&quot;:&quot;Novidades do PHP 8.6&quot;,&quot;tags&quot;:[&quot;php&quot;,&quot;lan\u00e7amento&quot;],&quot;publicado&quot;:true,&quot;comentarios&quot;:3,&quot;url&quot;:&quot;https:\/\/meublog.dev\/posts\/php-86&quot;}
+
+{
+    &quot;titulo&quot;: &quot;Novidades do PHP 8.6&quot;,
+    &quot;tags&quot;: [
+        &quot;php&quot;,
+        &quot;lançamento&quot;
+    ],
+    &quot;publicado&quot;: true,
+    &quot;comentarios&quot;: 3,
+    &quot;url&quot;: &quot;https://meublog.dev/posts/php-86&quot;
+}
+
+Novidades do PHP 8.6 (php, lançamento)
+bool(true)
+int(3)
+bool(true)
+bool(false)
+JSON inválido: Syntax error near location 3:18</code></pre>
+<p>As opções de <code>json_encode()</code> que você vai usar quase sempre são estas:</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Opção</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>JSON_PRETTY_PRINT</code></td>
+<td>Quebra linhas e indenta, para pessoas lerem.</td>
+</tr>
+<tr class="even">
+<td><code>JSON_UNESCAPED_UNICODE</code></td>
+<td>Mantém os acentos, em vez de <code>ç</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>JSON_UNESCAPED_SLASHES</code></td>
+<td>Mantém as barras das URLs, em vez de <code>\/</code>.</td>
+</tr>
+<tr class="even">
+<td><code>JSON_THROW_ON_ERROR</code></td>
+<td>Lança uma exceção se algo der errado.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Em <code>json_decode()</code>, o segundo argumento <code>true</code> pede arrays associativos. Sem ele, os objetos do JSON viram objetos do PHP, que você vai conhecer no Capítulo 11.</p>
+<p>Os tipos do JSON correspondem aos do PHP: textos, números, <code>true</code>, <code>false</code>, <code>null</code>, listas e objetos. Datas não existem no JSON: elas viajam como texto, de preferência no formato ISO 8601 da seção 8.4.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> sem a opção <code>JSON_THROW_ON_ERROR</code>, <code>json_decode()</code> devolve <code>null</code> quando o JSON é inválido, e o problema só aparece mais adiante, longe da causa. Use sempre a opção.</p>
+</aside>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.3 e 8.6:</strong> a função <code>json_validate()</code>, do PHP 8.3, confere se um texto é um JSON válido sem montar o array, o que economiza memória quando você só precisa saber se a sintaxe está certa. No PHP 8.6, as mensagens de erro de JSON passaram a dizer <strong>onde</strong> está o problema: “near location 3:18” significa linha 3, coluna 18, exatamente na vírgula que sobra antes do <code>]</code>.</p>
+</aside>
+<h2 id="projeto-prático-guardando-as-mensagens-de-contato">8.9 Projeto prático: guardando as mensagens de contato</h2>
+<p>No Capítulo 7, as mensagens do formulário de contato se perdiam depois do envio. Agora vamos guardá-las em um arquivo JSON, criar uma página que lista as mensagens recebidas e permitir exportá-las para uma planilha. A Figura 8.3 mostra o caminho dos dados.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap08/fluxo-projeto.png" alt="Figura 8.3 – O caminho das mensagens no projeto" />
+<figcaption aria-hidden="true">Figura 8.3 – O caminho das mensagens no projeto</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>A pasta <code>cap08/projeto</code> começa como uma cópia do projeto do Capítulo 7 e ganha três arquivos:</p>
+<pre><code>cap08/projeto/
+├── public/
+│   ├── index.php          o formulário (agora salva a mensagem)
+│   ├── mensagens.php      novo: lista as mensagens recebidas
+│   └── exportar.php       novo: baixa as mensagens em CSV
+├── src/
+│   ├── web.php
+│   ├── contato.php
+│   └── mensagens.php      novo: ler, salvar e exportar mensagens
+└── storage/
+    ├── mensagens.json     criado no primeiro envio
+    └── uploads/</code></pre>
+<h3 id="lendo-as-mensagens">Lendo as mensagens</h3>
+<p>O arquivo <code>src/mensagens.php</code> começa pela função mais simples:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Lê todas as mensagens gravadas no arquivo JSON.</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * </span><span class="an">@return</span><span class="co"> list</span><span class="kw">&lt;array</span><span class="ot">{id: int, nome: string, email: string, assunto: string, mensagem: string, anexo: ?string, recebidaEm: string}</span><span class="kw">&gt;</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> lerMensagens(<span class="dt">string</span> <span class="va">$arquivo</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span><span class="fu">is_file</span>(<span class="va">$arquivo</span>)) {</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> []<span class="ot">;</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">$conteudo</span> <span class="op">=</span> <span class="fu">file_get_contents</span>(<span class="va">$arquivo</span>)<span class="ot">;</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$conteudo</span> <span class="op">===</span> <span class="kw">false</span> <span class="op">||</span> <span class="fu">trim</span>(<span class="va">$conteudo</span>) <span class="op">===</span> <span class="st">&#39;&#39;</span>) {</span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> []<span class="ot">;</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">json_decode</span>(<span class="va">$conteudo</span><span class="ot">,</span> <span class="kw">true</span><span class="ot">,</span> flags<span class="ot">:</span> <span class="cn">JSON_THROW_ON_ERROR</span>)<span class="ot">;</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Se o arquivo ainda não existe, nenhuma mensagem foi enviada, e a função devolve uma lista vazia.</p>
+<h3 id="salvando-uma-mensagem-com-segurança">Salvando uma mensagem com segurança</h3>
+<p>Gravar uma mensagem parece fácil: ler o arquivo, acrescentar a mensagem e gravar de novo. Mas imagine dois visitantes enviando o formulário no mesmo instante. A Figura 8.4 mostra o que pode acontecer.</p>
+<div class="com-animacao"><figure>
+<img loading="lazy" src="../figuras/cap08/corrida-sem-trava.png" alt="Figura 8.4 – Duas gravações ao mesmo tempo, sem trava" />
+<figcaption aria-hidden="true">Figura 8.4 – Duas gravações ao mesmo tempo, sem trava</figcaption>
+</figure><div class="animacao" data-sequencia="{&quot;participantes&quot;: [{&quot;nome&quot;: &quot;Envio da Ana&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;mensagens.json&quot;, &quot;ator&quot;: false}, {&quot;nome&quot;: &quot;Envio do Bruno&quot;, &quot;ator&quot;: false}], &quot;passos&quot;: [{&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 1, &quot;para&quot;: 1, &quot;texto&quot;: &quot;2 mensagens&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;lê (2 mensagens)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;lê (2 mensagens)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 0, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;grava 3 mensagens (+ Ana)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;msg&quot;, &quot;de&quot;: 2, &quot;para&quot;: 1, &quot;volta&quot;: false, &quot;texto&quot;: &quot;grava 3 mensagens (+ Bruno)&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 1, &quot;para&quot;: 1, &quot;texto&quot;: &quot;a mensagem da Ana sumiu!&quot;, &quot;bloco&quot;: null}, {&quot;tipo&quot;: &quot;nota&quot;, &quot;de&quot;: 0, &quot;para&quot;: 2, &quot;texto&quot;: &quot;Com flock(LOCK_EX), o Bruno espera a Ana terminar&lt;br/&gt;de ler E gravar antes de começar a leitura.&quot;, &quot;bloco&quot;: null}]}" hidden></div><button type="button" class="ver-animacao">▶ Ver o fluxo animado, passo a passo</button></div>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Esse problema se chama <strong>condição de corrida</strong>. A opção <code>LOCK_EX</code> de <code>file_put_contents()</code> não resolve, porque ela só trava a gravação, e o problema começa na leitura. A solução é travar o arquivo <strong>antes de ler</strong> e só destravar <strong>depois de gravar</strong>, com a função <code>flock()</code>:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Acrescenta uma mensagem ao arquivo JSON e devolve a mensagem gravada.</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * O arquivo fica travado do momento da leitura até o fim da escrita,</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="co"> * para que dois envios ao mesmo tempo não apaguem um ao outro.</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> salvarMensagem(<span class="dt">array</span> <span class="va">$dados</span><span class="ot">,</span> <span class="ot">?</span><span class="dt">string</span> <span class="va">$anexo</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$arquivo</span>)<span class="ot">:</span> <span class="dt">array</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">$recurso</span> <span class="op">=</span> <span class="fu">fopen</span>(<span class="va">$arquivo</span><span class="ot">,</span> <span class="st">&#39;c+&#39;</span>)<span class="ot">;</span>  <span class="co">// abre para ler e escrever; cria se não existir</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="va">$recurso</span> <span class="op">===</span> <span class="kw">false</span> <span class="op">||</span> <span class="op">!</span><span class="fu">flock</span>(<span class="va">$recurso</span><span class="ot">,</span> <span class="cn">LOCK_EX</span>)) {</span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">RuntimeException</span>(<span class="st">&quot;Não foi possível abrir </span><span class="va">$arquivo</span><span class="st">.&quot;</span>)<span class="ot">;</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> {</span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a>        <span class="va">$conteudo</span> <span class="op">=</span> <span class="fu">stream_get_contents</span>(<span class="va">$recurso</span>)<span class="ot">;</span></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a>        <span class="va">$mensagens</span> <span class="op">=</span> <span class="fu">trim</span>(<span class="va">$conteudo</span>) <span class="op">===</span> <span class="st">&#39;&#39;</span> <span class="ot">?</span> [] <span class="ot">:</span> <span class="fu">json_decode</span>(<span class="va">$conteudo</span><span class="ot">,</span> <span class="kw">true</span><span class="ot">,</span> flags<span class="ot">:</span> <span class="cn">JSON_THROW_ON_ERROR</span>)<span class="ot">;</span></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>        <span class="va">$ultima</span> <span class="op">=</span> array_last(<span class="va">$mensagens</span>)<span class="ot">;</span></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>        <span class="va">$mensagem</span> <span class="op">=</span> [</span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;id&#39;</span> =&gt; (<span class="va">$ultima</span>[<span class="st">&#39;id&#39;</span>] <span class="op">??</span> <span class="dv">0</span>) <span class="op">+</span> <span class="dv">1</span><span class="ot">,</span></span>
+<span id="cb21-23"><a href="#cb21-23" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;nome&#39;</span> =&gt; <span class="va">$dados</span>[<span class="st">&#39;nome&#39;</span>]<span class="ot">,</span></span>
+<span id="cb21-24"><a href="#cb21-24" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;email&#39;</span> =&gt; <span class="va">$dados</span>[<span class="st">&#39;email&#39;</span>]<span class="ot">,</span></span>
+<span id="cb21-25"><a href="#cb21-25" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;assunto&#39;</span> =&gt; <span class="va">$dados</span>[<span class="st">&#39;assunto&#39;</span>]<span class="ot">,</span></span>
+<span id="cb21-26"><a href="#cb21-26" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;mensagem&#39;</span> =&gt; <span class="va">$dados</span>[<span class="st">&#39;mensagem&#39;</span>]<span class="ot">,</span></span>
+<span id="cb21-27"><a href="#cb21-27" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;anexo&#39;</span> =&gt; <span class="va">$anexo</span><span class="ot">,</span></span>
+<span id="cb21-28"><a href="#cb21-28" aria-hidden="true" tabindex="-1"></a>            <span class="co">// Guardamos em UTC, no formato ISO 8601; a conversão para o fuso</span></span>
+<span id="cb21-29"><a href="#cb21-29" aria-hidden="true" tabindex="-1"></a>            <span class="co">// de quem lê acontece só na hora de exibir</span></span>
+<span id="cb21-30"><a href="#cb21-30" aria-hidden="true" tabindex="-1"></a>            <span class="st">&#39;recebidaEm&#39;</span> =&gt; (<span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="st">&#39;now&#39;</span><span class="ot">,</span> <span class="kw">new</span> <span class="bu">DateTimeZone</span>(<span class="st">&#39;UTC&#39;</span>)))-&gt;format(<span class="cn">DATE_ATOM</span>)<span class="ot">,</span></span>
+<span id="cb21-31"><a href="#cb21-31" aria-hidden="true" tabindex="-1"></a>        ]<span class="ot">;</span></span>
+<span id="cb21-32"><a href="#cb21-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-33"><a href="#cb21-33" aria-hidden="true" tabindex="-1"></a>        <span class="va">$mensagens</span>[] <span class="op">=</span> <span class="va">$mensagem</span><span class="ot">;</span></span>
+<span id="cb21-34"><a href="#cb21-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-35"><a href="#cb21-35" aria-hidden="true" tabindex="-1"></a>        <span class="va">$json</span> <span class="op">=</span> <span class="fu">json_encode</span>(</span>
+<span id="cb21-36"><a href="#cb21-36" aria-hidden="true" tabindex="-1"></a>            <span class="va">$mensagens</span><span class="ot">,</span></span>
+<span id="cb21-37"><a href="#cb21-37" aria-hidden="true" tabindex="-1"></a>            <span class="cn">JSON_PRETTY_PRINT</span> <span class="op">|</span> <span class="cn">JSON_UNESCAPED_UNICODE</span> <span class="op">|</span> <span class="cn">JSON_UNESCAPED_SLASHES</span> <span class="op">|</span> <span class="cn">JSON_THROW_ON_ERROR</span><span class="ot">,</span></span>
+<span id="cb21-38"><a href="#cb21-38" aria-hidden="true" tabindex="-1"></a>        )<span class="ot">;</span></span>
+<span id="cb21-39"><a href="#cb21-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-40"><a href="#cb21-40" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Volta ao início, apaga o conteúdo antigo e grava o novo</span></span>
+<span id="cb21-41"><a href="#cb21-41" aria-hidden="true" tabindex="-1"></a>        <span class="fu">ftruncate</span>(<span class="va">$recurso</span><span class="ot">,</span> <span class="dv">0</span>)<span class="ot">;</span></span>
+<span id="cb21-42"><a href="#cb21-42" aria-hidden="true" tabindex="-1"></a>        <span class="fu">rewind</span>(<span class="va">$recurso</span>)<span class="ot">;</span></span>
+<span id="cb21-43"><a href="#cb21-43" aria-hidden="true" tabindex="-1"></a>        <span class="fu">fwrite</span>(<span class="va">$recurso</span><span class="ot">,</span> <span class="va">$json</span> <span class="op">.</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb21-44"><a href="#cb21-44" aria-hidden="true" tabindex="-1"></a>        <span class="fu">fflush</span>(<span class="va">$recurso</span>)<span class="ot">;</span></span>
+<span id="cb21-45"><a href="#cb21-45" aria-hidden="true" tabindex="-1"></a>    } <span class="cf">finally</span> {</span>
+<span id="cb21-46"><a href="#cb21-46" aria-hidden="true" tabindex="-1"></a>        <span class="fu">flock</span>(<span class="va">$recurso</span><span class="ot">,</span> <span class="cn">LOCK_UN</span>)<span class="ot">;</span></span>
+<span id="cb21-47"><a href="#cb21-47" aria-hidden="true" tabindex="-1"></a>        <span class="fu">fclose</span>(<span class="va">$recurso</span>)<span class="ot">;</span></span>
+<span id="cb21-48"><a href="#cb21-48" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb21-49"><a href="#cb21-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-50"><a href="#cb21-50" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="va">$mensagem</span><span class="ot">;</span></span>
+<span id="cb21-51"><a href="#cb21-51" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Acompanhe o que acontece:</p>
+<ol type="1">
+<li><code>fopen($arquivo, 'c+')</code> abre o arquivo para leitura e escrita, criando-o se não existir, sem apagar o conteúdo.</li>
+<li><code>flock($recurso, LOCK_EX)</code> pede uma trava <strong>exclusiva</strong>. Se outro envio já tiver a trava, este espera a vez.</li>
+<li><code>stream_get_contents()</code> lê o conteúdo, e <code>json_decode()</code> o transforma em array.</li>
+<li>A nova mensagem recebe o próximo número (<code>id</code>), calculado a partir da última mensagem com <code>array_last()</code>, do PHP 8.5, e a data de recebimento em UTC, no formato ISO 8601.</li>
+<li><code>ftruncate()</code> apaga o conteúdo antigo, <code>rewind()</code> volta ao início do arquivo, e <code>fwrite()</code> grava o JSON novo.</li>
+<li>O bloco <code>finally</code> destrava e fecha o arquivo, aconteça o que acontecer. Se <code>json_decode()</code> lançar uma exceção por causa de um arquivo corrompido, o arquivo não fica travado para sempre.</li>
+</ol>
+<p>Testamos essa função com 20 envios simultâneos: as 20 mensagens foram gravadas, cada uma com um número diferente.</p>
+<p>No <code>public/index.php</code>, o comentário do Capítulo 7 que dizia “aqui a mensagem seria salva” virou uma chamada à função:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>salvarMensagem(<span class="va">$dados</span><span class="ot">,</span> <span class="va">$anexo</span>[<span class="st">&#39;arquivo&#39;</span>] <span class="op">??</span> <span class="kw">null</span><span class="ot">,</span> <span class="cn">ARQUIVO_MENSAGENS</span>)<span class="ot">;</span></span></code></pre></div>
+<p>Depois de alguns envios, o arquivo <code>storage/mensagens.json</code> fica assim:</p>
+<div class="sourceCode" id="cb23"><pre class="sourceCode json"><code class="sourceCode json"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ot">[</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;nome&quot;</span><span class="fu">:</span> <span class="st">&quot;Ana Souza&quot;</span><span class="fu">,</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;email&quot;</span><span class="fu">:</span> <span class="st">&quot;ana@exemplo.com&quot;</span><span class="fu">,</span></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;assunto&quot;</span><span class="fu">:</span> <span class="st">&quot;duvida&quot;</span><span class="fu">,</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;mensagem&quot;</span><span class="fu">:</span> <span class="st">&quot;Quando sai o capítulo sobre banco de dados?&quot;</span><span class="fu">,</span></span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;anexo&quot;</span><span class="fu">:</span> <span class="st">&quot;b1336582149ec39a2946c6d23c62871e.pdf&quot;</span><span class="fu">,</span></span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;recebidaEm&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-12-06T01:49:31+00:00&quot;</span></span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="dv">2</span><span class="fu">,</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;nome&quot;</span><span class="fu">:</span> <span class="st">&quot;Bruno Lima&quot;</span><span class="fu">,</span></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;email&quot;</span><span class="fu">:</span> <span class="st">&quot;bruno@exemplo.com&quot;</span><span class="fu">,</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;assunto&quot;</span><span class="fu">:</span> <span class="st">&quot;orcamento&quot;</span><span class="fu">,</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;mensagem&quot;</span><span class="fu">:</span> <span class="st">&quot;Gostaria de um orçamento para um site institucional com blog, área de clientes e integração com pagamentos.&quot;</span><span class="fu">,</span></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;anexo&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;recebidaEm&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-12-06T01:49:32+00:00&quot;</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb23-20"><a href="#cb23-20" aria-hidden="true" tabindex="-1"></a><span class="ot">]</span></span></code></pre></div>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> um arquivo JSON é ótimo para começar, mas não foi feito para muitos dados nem para muitos acessos ao mesmo tempo: a cada envio, o arquivo inteiro é lido e gravado de novo. No Capítulo 10, as mensagens vão para o PostgreSQL, que resolve esses problemas. Como o resto do código só conhece as funções <code>lerMensagens()</code> e <code>salvarMensagem()</code>, só elas vão precisar mudar.</p>
+</aside>
+<h3 id="a-lista-de-mensagens">A lista de mensagens</h3>
+<p>A página <code>public/mensagens.php</code> lê as mensagens, coloca as mais recentes primeiro com <code>array_reverse()</code> e permite filtrar por assunto pela URL, como em <code>mensagens.php?assunto=duvida</code>:</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co">// As mais recentes primeiro</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="va">$mensagens</span> <span class="op">=</span> <span class="fu">array_reverse</span>(lerMensagens(<span class="cn">ARQUIVO_MENSAGENS</span>))<span class="ot">;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a><span class="co">// Filtro opcional por assunto, vindo da URL: mensagens.php?assunto=duvida</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a><span class="va">$assunto</span> <span class="op">=</span> <span class="va">$_GET</span>[<span class="st">&#39;assunto&#39;</span>] <span class="op">??</span> <span class="st">&#39;&#39;</span><span class="ot">;</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">array_key_exists</span>(<span class="va">$assunto</span><span class="ot">,</span> <span class="cn">ASSUNTOS</span>)) {</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$mensagens</span> <span class="op">=</span> <span class="fu">array_filter</span>(<span class="va">$mensagens</span><span class="ot">,</span> <span class="kw">fn</span> (<span class="dt">array</span> <span class="va">$m</span>)<span class="ot">:</span> <span class="dt">bool</span> =&gt; <span class="va">$m</span>[<span class="st">&#39;assunto&#39;</span>] <span class="op">===</span> <span class="va">$assunto</span>)<span class="ot">;</span></span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>Na tabela, a data de cada mensagem passa pela função <code>formatarRecebimento()</code>, que converte o horário UTC gravado para o fuso de São Paulo:</p>
+<div class="sourceCode" id="cb25"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Converte a data gravada (UTC) para o fuso de quem vai ler.</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> formatarRecebimento(<span class="dt">string</span> <span class="va">$dataIso</span><span class="ot">,</span> <span class="dt">string</span> <span class="va">$fuso</span> <span class="op">=</span> <span class="st">&#39;America/Sao_Paulo&#39;</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (<span class="kw">new</span> <span class="bu">DateTimeImmutable</span>(<span class="va">$dataIso</span>))</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>        -&gt;setTimezone(<span class="kw">new</span> <span class="bu">DateTimeZone</span>(<span class="va">$fuso</span>))</span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>        -&gt;format(<span class="st">&#39;d/m/Y H:i&#39;</span>)<span class="ot">;</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>A mensagem é encurtada com <code>mb_strimwidth()</code>, que corta o texto em 80 caracteres e acrescenta reticências. A Figura 8.5 mostra a página.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap08/tela-mensagens.png" alt="Figura 8.5 – A lista de mensagens recebidas" />
+<figcaption aria-hidden="true">Figura 8.5 – A lista de mensagens recebidas</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> esta página mostra dados pessoais de quem escreveu, e qualquer pessoa que souber o endereço consegue abri-la. Em um site publicado, ela precisa ficar atrás de um login, como o do Exercício 2 do Capítulo 7. O painel administrativo do blog, na Parte 6, terá autenticação de verdade.</p>
+</aside>
+<h3 id="exportando-para-csv">Exportando para CSV</h3>
+<p>A exportação usa a função <code>exportarCsv()</code>, que escreve as mensagens em um <strong>recurso</strong>: pode ser um arquivo aberto com <code>fopen()</code> ou, como aqui, a própria resposta enviada ao navegador.</p>
+<div class="sourceCode" id="cb26"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Escreve as mensagens em formato CSV no recurso informado.</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="co"> *</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a><span class="co"> * </span><span class="an">@param</span><span class="co"> </span><span class="cv">resource</span><span class="co"> $saida</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> exportarCsv(<span class="dt">array</span> <span class="va">$mensagens</span><span class="ot">,</span> <span class="va">$saida</span>)<span class="ot">:</span> <span class="dt">void</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$opcoes</span> <span class="op">=</span> [<span class="st">&#39;separator&#39;</span> =&gt; <span class="st">&#39;;&#39;</span><span class="ot">,</span> <span class="st">&#39;enclosure&#39;</span> =&gt; <span class="st">&#39;&quot;&#39;</span><span class="ot">,</span> <span class="st">&#39;escape&#39;</span> =&gt; <span class="st">&#39;&#39;</span>]<span class="ot">;</span></span>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">fputcsv</span>(<span class="va">$saida</span><span class="ot">,</span> [<span class="st">&#39;id&#39;</span><span class="ot">,</span> <span class="st">&#39;recebida em&#39;</span><span class="ot">,</span> <span class="st">&#39;nome&#39;</span><span class="ot">,</span> <span class="st">&#39;e-mail&#39;</span><span class="ot">,</span> <span class="st">&#39;assunto&#39;</span><span class="ot">,</span> <span class="st">&#39;mensagem&#39;</span><span class="ot">,</span> <span class="st">&#39;anexo&#39;</span>]<span class="ot">,</span> ...<span class="va">$opcoes</span>)<span class="ot">;</span></span>
+<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">foreach</span> (<span class="va">$mensagens</span> <span class="kw">as</span> <span class="va">$mensagem</span>) {</span>
+<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>        <span class="fu">fputcsv</span>(<span class="va">$saida</span><span class="ot">,</span> [</span>
+<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a>            <span class="va">$mensagem</span>[<span class="st">&#39;id&#39;</span>]<span class="ot">,</span></span>
+<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>            formatarRecebimento(<span class="va">$mensagem</span>[<span class="st">&#39;recebidaEm&#39;</span>])<span class="ot">,</span></span>
+<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a>            protegerCelula(<span class="va">$mensagem</span>[<span class="st">&#39;nome&#39;</span>])<span class="ot">,</span></span>
+<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a>            protegerCelula(<span class="va">$mensagem</span>[<span class="st">&#39;email&#39;</span>])<span class="ot">,</span></span>
+<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a>            <span class="cn">ASSUNTOS</span>[<span class="va">$mensagem</span>[<span class="st">&#39;assunto&#39;</span>]] <span class="op">??</span> <span class="va">$mensagem</span>[<span class="st">&#39;assunto&#39;</span>]<span class="ot">,</span></span>
+<span id="cb26-19"><a href="#cb26-19" aria-hidden="true" tabindex="-1"></a>            protegerCelula(<span class="va">$mensagem</span>[<span class="st">&#39;mensagem&#39;</span>])<span class="ot">,</span></span>
+<span id="cb26-20"><a href="#cb26-20" aria-hidden="true" tabindex="-1"></a>            <span class="va">$mensagem</span>[<span class="st">&#39;anexo&#39;</span>] <span class="op">??</span> <span class="st">&#39;&#39;</span><span class="ot">,</span></span>
+<span id="cb26-21"><a href="#cb26-21" aria-hidden="true" tabindex="-1"></a>        ]<span class="ot">,</span> ...<span class="va">$opcoes</span>)<span class="ot">;</span></span>
+<span id="cb26-22"><a href="#cb26-22" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb26-23"><a href="#cb26-23" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<p>As opções de <code>fputcsv()</code> estão em um array, espalhado na chamada com <code>...$opcoes</code>. Desde o PHP 8.1, o operador de espalhamento aceita arrays com chaves de texto, que viram argumentos nomeados. Assim, as três opções são escritas uma vez só.</p>
+<p>A página <code>public/exportar.php</code> junta tudo:</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../src/contato.php&#39;</span><span class="ot">;</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="kw">require_once</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../src/mensagens.php&#39;</span><span class="ot">;</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> <span class="cn">ARQUIVO_MENSAGENS</span> <span class="op">=</span> <span class="cn">__DIR__</span> <span class="op">.</span> <span class="st">&#39;/../storage/mensagens.json&#39;</span><span class="ot">;</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a><span class="va">$nomeDoArquivo</span> <span class="op">=</span> <span class="st">&#39;mensagens-&#39;</span> <span class="op">.</span> <span class="fu">date</span>(<span class="st">&#39;Y-m-d&#39;</span>) <span class="op">.</span> <span class="st">&#39;.csv&#39;</span><span class="ot">;</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="co">// Os cabeçalhos dizem ao navegador que a resposta é um arquivo para baixar</span></span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a><span class="fu">header</span>(<span class="st">&#39;Content-Type: text/csv; charset=UTF-8&#39;</span>)<span class="ot">;</span></span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a><span class="fu">header</span>(<span class="st">&#39;Content-Disposition: attachment; filename=&quot;&#39;</span> <span class="op">.</span> <span class="va">$nomeDoArquivo</span> <span class="op">.</span> <span class="st">&#39;&quot;&#39;</span>)<span class="ot">;</span></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a><span class="va">$saida</span> <span class="op">=</span> <span class="fu">fopen</span>(<span class="st">&#39;php://output&#39;</span><span class="ot">,</span> <span class="st">&#39;w&#39;</span>)<span class="ot">;</span></span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a><span class="co">// O BOM faz o Excel reconhecer o arquivo como UTF-8 e mostrar os acentos</span></span>
+<span id="cb27-19"><a href="#cb27-19" aria-hidden="true" tabindex="-1"></a><span class="fu">fwrite</span>(<span class="va">$saida</span><span class="ot">,</span> <span class="st">&quot;</span><span class="sc">\u{FEFF}</span><span class="st">&quot;</span>)<span class="ot">;</span></span>
+<span id="cb27-20"><a href="#cb27-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-21"><a href="#cb27-21" aria-hidden="true" tabindex="-1"></a>exportarCsv(lerMensagens(<span class="cn">ARQUIVO_MENSAGENS</span>)<span class="ot">,</span> <span class="va">$saida</span>)<span class="ot">;</span></span>
+<span id="cb27-22"><a href="#cb27-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-23"><a href="#cb27-23" aria-hidden="true" tabindex="-1"></a><span class="fu">fclose</span>(<span class="va">$saida</span>)<span class="ot">;</span></span></code></pre></div>
+<ul>
+<li>Os dois cabeçalhos HTTP dizem ao navegador que a resposta é um arquivo CSV e que ele deve ser <strong>baixado</strong> com o nome informado, em vez de exibido.</li>
+<li><code>php://output</code> é um recurso especial que escreve direto na resposta, como o <code>echo</code>.</li>
+<li>O caractere <code>\u{FEFF}</code>, chamado <strong>BOM</strong> (<em>byte order mark</em>), avisa o Excel de que o arquivo está em UTF-8. Sem ele, o Excel mostra “DÃºvida” em vez de “Dúvida”.</li>
+</ul>
+<p>A Figura 8.6 mostra o conteúdo do arquivo exportado.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap08/terminal-exportar.png" alt="Figura 8.6 – O CSV exportado, visto no terminal" />
+<figcaption aria-hidden="true">Figura 8.6 – O CSV exportado, visto no terminal</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> quando uma planilha abre um CSV, uma célula que começa com <code>=</code>, <code>+</code>, <code>-</code> ou <code>@</code> é tratada como <strong>fórmula</strong>. Um visitante mal-intencionado poderia escrever uma fórmula no campo “nome” do formulário, e ela seria executada no computador de quem abrisse a planilha. Esse ataque se chama <strong>injeção de CSV</strong> (OWASP FOUNDATION, 2026). A função <code>protegerCelula()</code> evita o problema colocando um apóstrofo antes desses caracteres, o que faz a planilha tratar o conteúdo como texto:</p>
+</aside>
+<div class="sourceCode" id="cb28"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="co"> * Impede que uma planilha interprete o texto como fórmula (injeção de CSV).</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="co"> */</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a><span class="kw">function</span> protegerCelula(<span class="dt">string</span> <span class="va">$valor</span>)<span class="ot">:</span> <span class="dt">string</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">preg_match</span>(<span class="st">&#39;/^[=+\-@\t\r]/&#39;</span><span class="ot">,</span> <span class="va">$valor</span>) <span class="op">===</span> <span class="dv">1</span> <span class="ot">?</span> <span class="st">&quot;&#39;&quot;</span> <span class="op">.</span> <span class="va">$valor</span> <span class="ot">:</span> <span class="va">$valor</span><span class="ot">;</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<h3 id="testando-o-projeto">Testando o projeto</h3>
+<ol type="1">
+<li>Envie três ou quatro mensagens pelo formulário, com assuntos diferentes e pelo menos uma com anexo.</li>
+<li>Abra <code>storage/mensagens.json</code> no editor e confira as mensagens gravadas.</li>
+<li>Abra <code>http://localhost:8000/mensagens.php</code> e clique nos filtros de assunto.</li>
+<li>Clique em “Exportar CSV” e abra o arquivo baixado em uma planilha. Os acentos devem aparecer corretamente, cada campo em sua coluna.</li>
+<li>Envie uma mensagem com o nome <code>=1+1</code> e exporte de novo. Na planilha, a célula deve mostrar o texto <code>=1+1</code>, e não o resultado <code>2</code>.</li>
+</ol>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li><code>sprintf()</code> e <code>printf()</code> montam textos a partir de modelos com marcadores, como <code>%s</code>, <code>%d</code> e <code>%.2f</code>. <code>number_format()</code> formata números no padrão brasileiro.</li>
+<li>Para textos com acentos, use as funções <code>mb_</code>. O PHP 8.3 trouxe <code>mb_str_pad()</code>, e o 8.4 trouxe <code>mb_trim()</code>, <code>mb_ucfirst()</code> e <code>mb_lcfirst()</code>.</li>
+<li>Expressões regulares descrevem padrões de texto. <code>preg_match()</code> verifica, <code>preg_replace()</code> troca e <code>preg_split()</code> quebra.</li>
+<li>Use <code>DateTimeImmutable</code> para datas. <code>format()</code> transforma em texto, <code>createFromFormat()</code> lê um formato conhecido, <code>modify()</code>, <code>add()</code> e <code>sub()</code> calculam novas datas, e <code>diff()</code> calcula diferenças.</li>
+<li>Guarde datas em UTC, no formato ISO 8601, e converta para o fuso de quem lê com <code>setTimezone()</code>.</li>
+<li><code>file_get_contents()</code> e <code>file_put_contents()</code> leem e gravam arquivos inteiros. <code>fopen()</code>, <code>fgets()</code> e <code>fclose()</code> trabalham linha a linha.</li>
+<li>Para ler, alterar e gravar um arquivo que pode ser usado por dois processos ao mesmo tempo, trave-o com <code>flock()</code> antes de ler.</li>
+<li><code>fputcsv()</code> e <code>fgetcsv()</code> cuidam das regras do CSV. Informe sempre <code>escape: ''</code>.</li>
+<li><code>json_encode()</code> e <code>json_decode()</code> convertem entre arrays e JSON. Use sempre <code>JSON_THROW_ON_ERROR</code>.</li>
+<li>Nunca monte caminhos de arquivo com dados do usuário, e proteja as células de um CSV exportado contra fórmulas.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Escreva a função <code>formatarCep(string $cep): ?string</code>, que aceita um CEP com ou sem pontos, hífen e espaços e devolve no formato <code>29101-010</code>, ou <code>null</code> se o CEP não tiver exatamente oito algarismos. Use <code>preg_replace()</code> e <code>preg_match()</code>.</li>
+<li>Escreva um programa de terminal que receba uma data no formato <code>dd/mm/aaaa</code> e diga quantos dias faltam para ela, se ela já passou ou se é hoje. Recuse datas impossíveis, como <code>31/02/2027</code>. Dica: <code>DateTimeImmutable::getLastErrors()</code> e a propriedade <code>invert</code> do <code>DateInterval</code>, que vale <code>1</code> quando a diferença é negativa.</li>
+<li>Escreva as funções <code>registrarAcesso(string $pagina, string $ip): void</code>, que acrescenta uma linha com a data em ISO 8601, o IP e a página em um arquivo <code>acessos.log</code>, e <code>ultimosAcessos(int $quantidade): array</code>, que devolve as últimas linhas do arquivo. Dica: <code>array_slice()</code> aceita posições negativas.</li>
+<li>Dado um CSV de vendas com as colunas <code>data;produto;quantidade;preco</code>, gere um JSON com a quantidade vendida e o total de cada produto, além do total geral.</li>
+<li>Desafio: crie uma versão da página de mensagens com um campo de busca, que procure o texto no nome, no e-mail e na mensagem, sem diferenciar maiúsculas e minúsculas, e com paginação de 5 mensagens por página, com links “Anterior” e “Próxima”. Dicas: <code>mb_stripos()</code>, <code>array_slice()</code> e <code>http_build_query()</code>.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap08/respostas</code> do repositório. As quatro primeiras rodam no terminal, como em <code>docker compose exec php php cap08/respostas/01-cep.php</code>. A do Exercício 2 recebe a data como argumento: <code>docker compose exec php php cap08/respostas/02-contagem-regressiva.php 25/12/2026</code>. A do Exercício 5 é uma página web: sirva a pasta <code>cap08</code> inteira com <code>-t cap08</code> e abra <code>http://localhost:8000/respostas/05-mensagens-paginadas.php</code>.</p>
+<h2 id="referências">Referências</h2>
+<p>BRAY, Tim (ed.). <strong>RFC 8259</strong>: The JavaScript Object Notation (JSON) Data Interchange Format. [<em>S. l.</em>]: Internet Engineering Task Force, 2017. Disponível em: https://www.rfc-editor.org/rfc/rfc8259. Acesso em: 6 dez. 2026.</p>
+<p>OWASP FOUNDATION. <strong>CSV Injection</strong>. OWASP. [<em>S. l.</em>], 2026. Disponível em: https://owasp.org/www-community/attacks/CSV_Injection. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>sprintf</strong>. Manual do PHP. [<em>S. l.</em>], 2026a. Disponível em: https://www.php.net/manual/pt_BR/function.sprintf.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Expressões regulares (compatíveis com Perl)</strong>. Manual do PHP. [<em>S. l.</em>], 2026b. Disponível em: https://www.php.net/manual/pt_BR/book.pcre.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>A classe DateTimeImmutable</strong>. Manual do PHP. [<em>S. l.</em>], 2026c. Disponível em: https://www.php.net/manual/pt_BR/class.datetimeimmutable.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>DateTimeInterface::format</strong>. Manual do PHP. [<em>S. l.</em>], 2026d. Disponível em: https://www.php.net/manual/pt_BR/datetime.format.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Lista de fusos horários suportados</strong>. Manual do PHP. [<em>S. l.</em>], 2026e. Disponível em: https://www.php.net/manual/pt_BR/timezones.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>A classe DateInterval</strong>. Manual do PHP. [<em>S. l.</em>], 2026f. Disponível em: https://www.php.net/manual/pt_BR/class.dateinterval.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>Funções de sistema de arquivos</strong>. Manual do PHP. [<em>S. l.</em>], 2026g. Disponível em: https://www.php.net/manual/pt_BR/ref.filesystem.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>flock</strong>. Manual do PHP. [<em>S. l.</em>], 2026h. Disponível em: https://www.php.net/manual/pt_BR/function.flock.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>fputcsv</strong>. Manual do PHP. [<em>S. l.</em>], 2026i. Disponível em: https://www.php.net/manual/pt_BR/function.fputcsv.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>JSON</strong>. Manual do PHP. [<em>S. l.</em>], 2026j. Disponível em: https://www.php.net/manual/pt_BR/book.json.php. Acesso em: 6 dez. 2026.</p>
+<p>PHP GROUP. <strong>json_validate</strong>. Manual do PHP. [<em>S. l.</em>], 2026k. Disponível em: https://www.php.net/manual/pt_BR/function.json-validate.php. Acesso em: 6 dez. 2026.</p>
+<p>SHAFRANOVICH, Yakov. <strong>RFC 4180</strong>: Common Format and MIME Type for Comma-Separated Values (CSV) Files. [<em>S. l.</em>]: Internet Engineering Task Force, 2005. Disponível em: https://www.rfc-editor.org/rfc/rfc4180. Acesso em: 6 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="07-php-na-web.html"><small>← Anterior</small>Cap. 7: PHP na web: formulários, sessões e upload</a><a class="proximo" href="09-sql-e-postgresql.html"><small>Próximo →</small>Cap. 9: SQL e PostgreSQL</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introdução · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#por-que-este-livro" id="toc-por-que-este-livro">Por que este livro</a></li>
+<li><a href="#para-quem-é-este-livro" id="toc-para-quem-é-este-livro">Para quem é este livro</a></li>
+<li><a href="#o-que-você-precisa" id="toc-o-que-você-precisa">O que você precisa</a></li>
+<li><a href="#qual-versão-do-php" id="toc-qual-versão-do-php">Qual versão do PHP</a></li>
+<li><a href="#como-o-livro-está-organizado" id="toc-como-o-livro-está-organizado">Como o livro está organizado</a></li>
+<li><a href="#como-cada-capítulo-funciona" id="toc-como-cada-capítulo-funciona">Como cada capítulo funciona</a></li>
+<li><a href="#código-fonte" id="toc-código-fonte">Código-fonte</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><h1>Introdução</h1>
+<p>O PHP é a linguagem por trás da maior parte da web. Segundo a W3Techs, ele aparece em 67,7% dos sites cuja linguagem do lado do servidor é conhecida (W3TECHS, 2026). WordPress, sistemas de gestão, lojas virtuais, plataformas de concursos, portais do governo: há uma boa chance de que a página que você abriu hoje cedo tenha passado por um interpretador PHP antes de chegar ao seu navegador.</p>
+<p>Mesmo assim, o PHP carrega uma fama antiga. Muita gente ainda lembra da linguagem dos anos 2000, de arquivos com HTML, SQL e regras de negócio misturados, sem tipos e sem organização. Esse PHP ficou para trás. A linguagem que você vai aprender neste livro tem tipagem forte quando você pede, enums, propriedades somente leitura, property hooks, um ecossistema de pacotes maduro com o Composer e padrões de código definidos pela comunidade nas PSRs (PHP FRAMEWORK INTEROP GROUP, 2026). É uma linguagem moderna, e é esse PHP que este livro ensina.</p>
+<h2 id="por-que-este-livro">Por que este livro</h2>
+<p>Existem bons materiais sobre PHP, mas a maioria cai em um de dois extremos. Ou ensina a sintaxe com exemplos soltos, que não preparam ninguém para um projeto real, ou parte direto para um framework, e o leitor aprende a usar ferramentas sem entender o que acontece por baixo delas.</p>
+<p>Este livro segue outro caminho. Você aprende a linguagem do zero e, a cada capítulo, aplica o que viu em um projeto prático. Ao longo do livro, essas peças se juntam em dois projetos completos, escritos em PHP puro, sem frameworks:</p>
+<ul>
+<li><strong>Um blog</strong>, com área administrativa, autenticação, categorias, tags, comentários, upload de imagens para a nuvem e um assistente de inteligência artificial que sugere resumos e tags para os posts.</li>
+<li><strong>Um gerenciador de tarefas multi-tenant</strong>, em que várias organizações usam o mesmo sistema e cada uma enxerga apenas os próprios dados.</li>
+</ul>
+<p>Construir tudo sem framework é uma escolha de propósito. Quando você escreve o seu próprio roteador, o seu container de dependências e os seus repositórios, entende de verdade como Laravel, Symfony e outros frameworks funcionam. Depois deste livro, aprender qualquer um deles fica muito mais fácil.</p>
+<h2 id="para-quem-é-este-livro">Para quem é este livro</h2>
+<p>Este livro foi escrito para dois públicos:</p>
+<ul>
+<li><strong>Quem está começando a programar.</strong> Não é preciso saber nada de programação. Os primeiros capítulos explicam cada conceito do início, com exemplos curtos que você pode rodar na hora.</li>
+<li><strong>Quem já programa em outra linguagem e quer conhecer o PHP.</strong> Os capítulos iniciais servem como revisão rápida, e as caixas “Novidade do PHP 8.x” mostram o que a linguagem tem de diferente.</li>
+</ul>
+<p>Se você já trabalha com PHP, mas aprendeu com versões antigas, as Partes 3 a 6 vão atualizar a sua forma de escrever código, com orientação a objetos, testes, clean code, design patterns e segurança.</p>
+<h2 id="o-que-você-precisa">O que você precisa</h2>
+<p>Você precisa de um computador com Windows, macOS ou Linux, acesso à internet, um editor de código (o livro usa o Visual Studio Code, que é gratuito) e o Docker.</p>
+<p>Você não precisa instalar o PHP nem o PostgreSQL na sua máquina. No Capítulo 2, você monta um ambiente com Docker que já traz o PHP 8.6, o servidor web Nginx e o banco de dados PostgreSQL. Esse mesmo ambiente acompanha você até o último capítulo.</p>
+<h2 id="qual-versão-do-php">Qual versão do PHP</h2>
+<p>O livro usa o PHP 8.6, lançado em 19 de novembro de 2026 (PHP.WATCH, 2026). Muitos servidores em produção ainda rodam versões anteriores da série 8, então, sempre que um recurso surgir em uma versão específica, o texto indica a origem, por exemplo “desde o PHP 8.1”. Assim, você sabe o que pode usar em cada servidor.</p>
+<h2 id="como-o-livro-está-organizado">Como o livro está organizado</h2>
+<p>O livro tem 27 capítulos, divididos em 7 partes:</p>
+<ol type="1">
+<li><strong>Fundamentos da linguagem</strong> (Capítulos 1 a 8): ambiente com Docker, variáveis, tipos, controle de fluxo, arrays, funções, formulários, sessões, upload de arquivos, datas e JSON.</li>
+<li><strong>Banco de dados com PostgreSQL</strong> (Capítulos 9 e 10): SQL, modelagem e acesso ao banco com PDO.</li>
+<li><strong>Programação orientada a objetos em PHP</strong> (Capítulos 11 a 15): classes, herança, interfaces, enums, exceções, namespaces, Composer e PSRs.</li>
+<li><strong>Qualidade e segurança</strong> (Capítulos 16 a 20): testes automatizados, clean code, SOLID, design patterns, segurança e ferramentas de qualidade.</li>
+<li><strong>Integrações</strong> (Capítulos 21 e 22): armazenamento de arquivos no Amazon S3 e integração com modelos de linguagem (LLMs) por meio de APIs.</li>
+<li><strong>Projeto final: um blog em PHP puro</strong> (Capítulos 23 a 26): arquitetura MVC com repositórios e serviços, autenticação, funcionalidades completas e deploy.</li>
+<li><strong>Projeto multi-tenant</strong> (Capítulo 27): um gerenciador de tarefas para várias organizações, com isolamento de dados no PostgreSQL.</li>
+</ol>
+<p>Se você está começando, leia na ordem. Cada capítulo usa o que veio antes. Se você já programa, pode passar mais rápido pela Parte 1, mas não pule o Capítulo 2, porque o ambiente montado nele é usado em todo o livro.</p>
+<h2 id="como-cada-capítulo-funciona">Como cada capítulo funciona</h2>
+<p>Todos os capítulos seguem a mesma estrutura:</p>
+<ul>
+<li><strong>Abertura:</strong> o que você vai aprender e o que vai construir.</li>
+<li><strong>Conteúdo:</strong> seções curtas, cada uma com explicação, código e o resultado esperado.</li>
+<li><strong>Projeto prático:</strong> o passo a passo de uma aplicação que usa o que o capítulo ensinou.</li>
+<li><strong>Resumo e exercícios:</strong> os pontos principais e de três a cinco exercícios, do mais fácil ao mais difícil.</li>
+<li><strong>Referências:</strong> as fontes usadas no capítulo, para você se aprofundar.</li>
+</ul>
+<p>Ao longo do texto, você vai encontrar três tipos de caixa de destaque:</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PHP 8.x:</strong> um recurso recente da linguagem e a versão em que ele surgiu.</p>
+</aside>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> um erro comum ou um problema de segurança.</p>
+</aside>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> a forma recomendada de resolver um problema no dia a dia.</p>
+</aside>
+<h2 id="código-fonte">Código-fonte</h2>
+<p>Todo o código do livro está disponível no GitHub, organizado em uma pasta por capítulo, com as respostas dos exercícios. [REVISAR: incluir o endereço do repositório quando ele for criado.]</p>
+<p>Recomendo que você digite os exemplos em vez de copiar e colar. Digitar obriga você a ler cada linha, e os erros que aparecem no caminho ensinam tanto quanto o código que funciona de primeira.</p>
+<p>Vamos começar.</p>
+<h2 id="referências">Referências</h2>
+<p>PHP FRAMEWORK INTEROP GROUP. <strong>PHP Standards Recommendations</strong>. [<em>S. l.</em>], 2026. Disponível em: https://www.php-fig.org/psr/. Acesso em: 5 dez. 2026.</p>
+<p>PHP.WATCH. <strong>PHP 8.6 Releases</strong>. [<em>S. l.</em>], 2026. Disponível em: https://php.watch/versions/8.6/releases. Acesso em: 5 dez. 2026.</p>
+<p>W3TECHS. <strong>Usage statistics of PHP for websites</strong>. [<em>S. l.</em>], 2026. Disponível em: https://w3techs.com/technologies/details/pl-php. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><span></span><a class="proximo" href="00-sobre-o-autor.html"><small>Próximo →</small>Sobre o autor</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

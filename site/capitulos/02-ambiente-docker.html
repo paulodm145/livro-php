@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cap. 2: Ambiente de desenvolvimento com Docker · PHP Moderno do Zero</title>
+<meta name="description" content="Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas">
+<link rel="stylesheet" href="../assets/livro.css">
+<script>document.documentElement.dataset.tema = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');</script>
+<script src="../assets/livro.js" defer></script>
+</head>
+<body class="pagina-capitulo">
+<header class="topo">
+  <a class="marca" href="../index.html"><span class="logo">&lt;?php</span> PHP Moderno do Zero</a>
+  <nav>
+    <a href="../index.html#sumario">Sumário</a>
+    <a href="https://github.com/paulodm145/livro-php" rel="noopener">Código</a>
+    <button type="button" class="tema" aria-label="Alternar tema claro e escuro"></button>
+  </nav>
+  <div class="progresso" aria-hidden="true"></div>
+</header>
+<div class="corpo"><aside class="lateral"><p class="lateral-titulo">Neste capítulo</p><ul>
+<li><a href="#por-que-usar-docker" id="toc-por-que-usar-docker">2.1 Por que usar Docker</a></li>
+<li><a href="#os-conceitos-principais" id="toc-os-conceitos-principais">2.2 Os conceitos principais</a></li>
+<li><a href="#instalando-o-docker" id="toc-instalando-o-docker">2.3 Instalando o Docker</a></li>
+<li><a href="#como-o-ambiente-funciona" id="toc-como-o-ambiente-funciona">2.4 Como o ambiente funciona</a></li>
+<li><a href="#montando-o-ambiente-passo-a-passo" id="toc-montando-o-ambiente-passo-a-passo">2.5 Montando o ambiente passo a passo</a></li>
+<li><a href="#subindo-o-ambiente" id="toc-subindo-o-ambiente">2.6 Subindo o ambiente</a></li>
+<li><a href="#comandos-do-dia-a-dia" id="toc-comandos-do-dia-a-dia">2.7 Comandos do dia a dia</a></li>
+<li><a href="#variação-o-mesmo-ambiente-com-apache" id="toc-variação-o-mesmo-ambiente-com-apache">2.8 Variação: o mesmo ambiente com Apache</a></li>
+<li><a href="#problemas-comuns" id="toc-problemas-comuns">2.9 Problemas comuns</a></li>
+<li><a href="#resumo" id="toc-resumo">Resumo</a></li>
+<li><a href="#exercícios" id="toc-exercícios">Exercícios</a></li>
+<li><a href="#referências" id="toc-referências">Referências</a></li>
+</ul></aside><main><article class="capitulo"><p class="sobretitulo">Capítulo 2</p><h1>Ambiente de desenvolvimento com Docker</h1><p class="acoes-capitulo"><a href="https://github.com/paulodm145/livro-php/tree/main/codigo/cap02" rel="noopener">Código do capítulo no GitHub ↗</a></p>
+<p>Neste capítulo, você vai:</p>
+<ul>
+<li>entender o que são imagens, contêineres, volumes e redes no Docker;</li>
+<li>instalar e testar o Docker no seu sistema;</li>
+<li>montar, arquivo por arquivo, o ambiente que acompanha todo o livro: PHP 8.6 com PHP-FPM, Nginx e PostgreSQL 19;</li>
+<li>montar uma segunda versão do ambiente com o servidor web Apache;</li>
+<li>aprender os comandos do dia a dia e resolver os problemas mais comuns.</li>
+</ul>
+<p><strong>Pré-requisitos:</strong> Capítulo 1.</p>
+<p><strong>Código do capítulo:</strong> pasta <code>codigo/cap02</code> do repositório do livro, com as subpastas <code>ambiente-nginx</code> e <code>ambiente-apache</code>.</p>
+<h2 id="por-que-usar-docker">2.1 Por que usar Docker</h2>
+<p>Todo programador já ouviu, ou já disse, a frase “na minha máquina funciona”. Ela aparece quando um projeto roda no computador de uma pessoa e falha no de outra, porque a versão do PHP é diferente, falta uma extensão ou o banco de dados está configurado de outro jeito.</p>
+<p>O Docker resolve esse problema empacotando o ambiente inteiro (sistema, linguagem, extensões e configurações) em unidades que rodam do mesmo jeito em qualquer computador com Docker instalado (DOCKER, 2026a). Para este livro, isso traz três vantagens:</p>
+<ul>
+<li><strong>Você não instala PHP, Nginx nem PostgreSQL na sua máquina.</strong> Tudo roda dentro do Docker, e o seu sistema continua limpo.</li>
+<li><strong>Todos os leitores usam exatamente as mesmas versões.</strong> Se um exemplo funciona no meu ambiente, funciona no seu.</li>
+<li><strong>O mesmo ambiente pode ir para produção.</strong> No Capítulo 26, você vai publicar o blog usando a mesma base montada aqui.</li>
+</ul>
+<h2 id="os-conceitos-principais">2.2 Os conceitos principais</h2>
+<p>Antes de digitar comandos, vale conhecer cinco termos que aparecem o tempo todo.</p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Termo</th>
+<th>O que é</th>
+<th>Uma comparação</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Imagem</strong></td>
+<td>Um pacote somente leitura com tudo o que um programa precisa para rodar: sistema base, programas e configurações.</td>
+<td>A receita de um bolo.</td>
+</tr>
+<tr class="even">
+<td><strong>Contêiner</strong></td>
+<td>Uma imagem em execução. Você pode criar vários contêineres a partir da mesma imagem.</td>
+<td>O bolo pronto, feito a partir da receita.</td>
+</tr>
+<tr class="odd">
+<td><strong>Dockerfile</strong></td>
+<td>Um arquivo de texto com os passos para construir uma imagem nova a partir de outra.</td>
+<td>Uma receita adaptada: “use a receita básica e acrescente chocolate”.</td>
+</tr>
+<tr class="even">
+<td><strong>Volume</strong></td>
+<td>Um espaço de armazenamento que fica fora do contêiner e sobrevive quando ele é apagado.</td>
+<td>Um pote que guarda o bolo mesmo depois de você lavar a forma.</td>
+</tr>
+<tr class="odd">
+<td><strong>Docker Compose</strong></td>
+<td>Uma ferramenta que descreve vários contêineres em um único arquivo e sobe todos com um comando.</td>
+<td>O cardápio de uma festa, com todos os pratos e a ordem de preparo.</td>
+</tr>
+</tbody>
+</table></div>
+<p>As imagens oficiais ficam no <strong>Docker Hub</strong>, um repositório público. O PHP, o Nginx e o PostgreSQL publicam lá as suas imagens oficiais, mantidas pela equipe do Docker em conjunto com os projetos (DOCKER, 2026b; 2026c; 2026d).</p>
+<p>Um detalhe importante: um contêiner é <strong>descartável</strong>. Se você apagá-lo, tudo o que foi gravado dentro dele se perde. Por isso, o código do projeto e os dados do banco ficam em <strong>volumes</strong>, fora do contêiner.</p>
+<h2 id="instalando-o-docker">2.3 Instalando o Docker</h2>
+<p>A forma de instalar depende do seu sistema (DOCKER, 2026e):</p>
+<ul>
+<li><strong>Windows:</strong> instale o Docker Desktop. Durante a instalação, mantenha marcada a opção que usa o WSL 2 (Subsistema do Windows para Linux). O Docker Desktop mostra um aviso se o WSL 2 ainda não estiver ativado.</li>
+<li><strong>macOS:</strong> instale o Docker Desktop, escolhendo a versão para o seu processador (Apple Silicon ou Intel).</li>
+<li><strong>Linux:</strong> instale o Docker Engine pelo repositório oficial da sua distribuição, seguindo o guia do site do Docker. Depois, adicione o seu usuário ao grupo <code>docker</code> para não precisar de <code>sudo</code> em todo comando.</li>
+</ul>
+<p>Com o Docker instalado e aberto, rode no terminal:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> <span class="at">--version</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose version</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> run <span class="at">--rm</span> hello-world</span></code></pre></div>
+<p>Os dois primeiros comandos mostram as versões instaladas. O terceiro baixa uma imagem de teste, cria um contêiner, exibe uma mensagem de boas-vindas e apaga o contêiner. Se a mensagem <code>Hello from Docker!</code> aparecer, está tudo certo.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> no Windows, guarde os projetos do livro <strong>dentro do sistema de arquivos do WSL</strong> (por exemplo, em <code>\\wsl$\Ubuntu\home\seu-usuario\livro-php</code>), e não em <code>C:\Users\...</code>. Arquivos no disco do Windows ficam bem mais lentos quando acessados pelos contêineres (DOCKER, 2026f).</p>
+</aside>
+<h2 id="como-o-ambiente-funciona">2.4 Como o ambiente funciona</h2>
+<p>O ambiente do livro tem três contêineres, cada um com uma função:</p>
+<ol type="1">
+<li><strong>Nginx</strong> é o servidor web. Ele recebe as requisições do navegador na porta 8080 do seu computador. Se o pedido for um arquivo comum, como uma imagem ou um CSS, ele mesmo entrega. Se for um arquivo PHP, ele repassa o pedido para o contêiner do PHP.</li>
+<li><strong>PHP-FPM</strong> executa o código PHP. FPM significa <em>FastCGI Process Manager</em>: um gerenciador que mantém processos PHP prontos para atender pedidos vindos do servidor web pelo protocolo FastCGI (PHP GROUP, 2026). Ele escuta na porta 9000, visível apenas para os outros contêineres.</li>
+<li><strong>PostgreSQL</strong> é o banco de dados. Ele escuta na porta 5432 e guarda os dados em um volume.</li>
+</ol>
+<p>A Figura 2.1 mostra o caminho de uma requisição e onde cada peça fica.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap02/arquitetura-nginx.png" alt="Figura 2.1 – Os contêineres do ambiente e como eles se comunicam" />
+<figcaption aria-hidden="true">Figura 2.1 – Os contêineres do ambiente e como eles se comunicam</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Você pode estar se perguntando por que não usar um único contêiner. Separar as funções é uma boa prática do Docker: cada contêiner faz uma coisa só, pode ser atualizado sem afetar os outros e pode ser trocado. Na seção 2.8, você vai trocar o Nginx e o PHP-FPM por um único contêiner com Apache, sem mexer no banco.</p>
+<p>Os contêineres se encontram pelo <strong>nome do serviço</strong>. Dentro da rede que o Docker Compose cria, o contêiner do Nginx chega ao PHP pelo endereço <code>php:9000</code>, e o PHP chega ao banco pelo endereço <code>db:5432</code>. Você não precisa saber nenhum endereço IP.</p>
+<h2 id="montando-o-ambiente-passo-a-passo">2.5 Montando o ambiente passo a passo</h2>
+<p>Crie uma pasta chamada <code>ambiente-nginx</code>. No fim desta seção, ela terá esta estrutura:</p>
+<pre class="text"><code>ambiente-nginx/
+├── compose.yaml            # descreve os três contêineres
+├── .env                    # usuário e senha do banco (não vai para o Git)
+├── .env.example            # modelo do .env, sem senhas reais
+├── .gitignore
+├── docker/
+│   ├── nginx/
+│   │   └── default.conf    # configuração do Nginx
+│   └── php/
+│       ├── Dockerfile      # imagem do PHP com as extensões do livro
+│       └── php.ini         # configurações do PHP
+└── public/
+    └── index.php           # página que testa o ambiente</code></pre>
+<p>A pasta <code>public</code> é a única que o servidor web enxerga. Tudo o que fica fora dela, como configurações, senhas e código interno, não pode ser acessado pelo navegador. Você vai seguir essa regra em todos os projetos do livro.</p>
+<h3 id="o-dockerfile-do-php">O Dockerfile do PHP</h3>
+<p>A imagem oficial <code>php:8.6-fpm</code> já traz o PHP 8.6 com o PHP-FPM, mas não traz a extensão para conversar com o PostgreSQL. Por isso, criamos uma imagem nossa a partir dela. Crie o arquivo <code>docker/php/Dockerfile</code>:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode dockerfile"><code class="sourceCode dockerfile"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> php:8.6-fpm</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Bibliotecas do sistema necessárias para as extensões do PHP</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">apt-get</span> update <span class="dt">\</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">&amp;&amp;</span> <span class="ex">apt-get</span> install <span class="at">-y</span> <span class="at">--no-install-recommends</span> libpq-dev libzip-dev libonig-dev libicu-dev unzip <span class="dt">\</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">&amp;&amp;</span> <span class="fu">rm</span> <span class="at">-rf</span> /var/lib/apt/lists/<span class="pp">*</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Extensões do PHP: PostgreSQL via PDO, ZIP (usado pelo Composer),</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co"># mbstring (textos com acentos) e intl (datas e números no formato brasileiro)</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">docker-php-ext-install</span> pdo_pgsql zip mbstring intl</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Configurações de desenvolvimento</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="fu">cp</span> <span class="st">&quot;</span><span class="va">$PHP_INI_DIR</span><span class="st">/php.ini-development&quot;</span> <span class="st">&quot;</span><span class="va">$PHP_INI_DIR</span><span class="st">/php.ini&quot;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> php.ini <span class="st">&quot;$PHP_INI_DIR/conf.d/livro.ini&quot;</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Composer, copiado da imagem oficial</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> <span class="op">--from=composer:2</span> /usr/bin/composer /usr/bin/composer</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="kw">WORKDIR</span> /var/www/html</span></code></pre></div>
+<p>Cada instrução cria uma camada da imagem:</p>
+<ul>
+<li><code>FROM</code> define a imagem de partida.</li>
+<li>O primeiro <code>RUN</code> instala bibliotecas do sistema que as extensões do PHP precisam: <code>libpq-dev</code> (cliente do PostgreSQL), <code>libzip-dev</code> (arquivos ZIP), <code>libonig-dev</code> (expressões regulares com acentos, usada pela mbstring) e <code>libicu-dev</code> (regras de idioma, usada pela intl). O <code>rm -rf</code> no fim apaga a lista de pacotes baixada, deixando a imagem menor.</li>
+<li>O segundo <code>RUN</code> usa o <code>docker-php-ext-install</code>, um utilitário da imagem oficial que compila e ativa extensões do PHP (DOCKER, 2026b). A <code>pdo_pgsql</code> permite conectar ao PostgreSQL, e você vai usá-la a partir do Capítulo 10. A <code>mbstring</code> trata corretamente textos com acentos, assunto do Capítulo 3. A <code>intl</code> formata datas, números e moedas no padrão brasileiro, e aparece no Capítulo 8. A imagem oficial não traz essas extensões, por isso precisamos instalá-las.</li>
+<li>As linhas seguintes ativam o <code>php.ini</code> de desenvolvimento, que mostra todos os erros na tela, e acrescentam as nossas configurações.</li>
+<li>O <code>COPY --from=composer:2</code> copia o Composer, o gerenciador de pacotes do PHP, da imagem oficial dele. Você vai usá-lo no Capítulo 15.</li>
+<li><code>WORKDIR</code> define a pasta onde os comandos rodam dentro do contêiner.</li>
+</ul>
+<h3 id="as-configurações-do-php">As configurações do PHP</h3>
+<p>Crie <code>docker/php/php.ini</code>:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode ini"><code class="sourceCode ini"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">date.timezone </span><span class="ot">=</span><span class="st"> America/Sao_Paulo</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dt">memory_limit </span><span class="ot">=</span><span class="st"> 256M</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="dt">upload_max_filesize </span><span class="ot">=</span><span class="st"> 10M</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dt">post_max_size </span><span class="ot">=</span><span class="st"> 12M</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="dt">display_errors </span><span class="ot">=</span><span class="st"> </span><span class="kw">On</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="dt">error_reporting </span><span class="ot">=</span><span class="st"> </span><span class="kw">E_ALL</span></span></code></pre></div>
+<p>A primeira linha resolve o problema de horário que você viu no Capítulo 1: agora todo código roda com o fuso horário de Brasília. As linhas de upload permitem enviar arquivos de até 10 MB, o que será útil no Capítulo 7. As duas últimas mostram todos os erros e avisos, o que você quer durante o desenvolvimento.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> <code>display_errors = On</code> serve apenas para desenvolvimento. Em produção, mostrar erros na tela revela detalhes internos do sistema a qualquer visitante. No Capítulo 26, você vai preparar uma configuração de produção.</p>
+</aside>
+<h3 id="a-configuração-do-nginx">A configuração do Nginx</h3>
+<p>Crie <code>docker/nginx/default.conf</code>:</p>
+<pre class="nginx"><code>server {
+    listen 80;
+    server_name localhost;
+
+    root /var/www/html/public;
+    index index.php index.html;
+
+    # Tenta servir o arquivo pedido; se não existir, entrega para o index.php
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # Arquivos .php são enviados ao PHP-FPM, no serviço &quot;php&quot;, porta 9000
+    location ~ \.php$ {
+        try_files $uri =404;
+        fastcgi_pass php:9000;
+        fastcgi_index index.php;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    }
+
+    # Bloqueia arquivos ocultos, como .env e .git
+    location ~ /\. {
+        deny all;
+    }
+}</code></pre>
+<p>Os pontos principais são estes:</p>
+<ul>
+<li><code>root</code> aponta para a pasta <code>public</code>, a única visível pelo navegador.</li>
+<li>O bloco <code>location /</code> tenta entregar o arquivo pedido. Se ele não existir, entrega o pedido para o <code>index.php</code>. Essa regra vai permitir URLs amigáveis no blog, como <code>/posts/meu-primeiro-post</code>, no Capítulo 23.</li>
+<li>O bloco <code>location ~ \.php$</code> repassa os arquivos PHP para o PHP-FPM, no endereço <code>php:9000</code> (NGINX, 2026).</li>
+<li>O último bloco recusa qualquer caminho que comece com ponto, protegendo arquivos como <code>.env</code>.</li>
+</ul>
+<h3 id="as-variáveis-de-ambiente">As variáveis de ambiente</h3>
+<p>Crie o arquivo <code>.env</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Credenciais do banco usadas pelo PostgreSQL e pelo PHP.</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Este arquivo é só para desenvolvimento: nunca envie senhas reais para o Git.</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="va">POSTGRES_DB</span><span class="op">=</span>livro</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="va">POSTGRES_USER</span><span class="op">=</span>livro</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="va">POSTGRES_PASSWORD</span><span class="op">=</span>livro123</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="va">DB_HOST</span><span class="op">=</span>db</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="va">DB_PORT</span><span class="op">=</span>5432</span></code></pre></div>
+<p>A imagem do PostgreSQL lê as variáveis <code>POSTGRES_DB</code>, <code>POSTGRES_USER</code> e <code>POSTGRES_PASSWORD</code> na primeira vez que sobe e cria o banco e o usuário com esses valores (DOCKER, 2026d). O PHP vai ler as mesmas variáveis para se conectar.</p>
+<p>Crie também um <code>.env.example</code> com o mesmo conteúdo, mas com uma senha de exemplo, e um <code>.gitignore</code> com as linhas <code>.env</code> e <code>vendor/</code>. Assim, o modelo vai para o repositório, e a senha real não. Você vai aprofundar esse cuidado no Capítulo 19, sobre segurança.</p>
+<h3 id="o-arquivo-do-docker-compose">O arquivo do Docker Compose</h3>
+<p>Agora o arquivo que junta tudo. Crie <code>compose.yaml</code> na raiz da pasta:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">services</span><span class="kw">:</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">nginx</span><span class="kw">:</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">image</span><span class="kw">:</span><span class="at"> nginx:1.30-alpine</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">ports</span><span class="kw">:</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="st">&quot;8080:80&quot;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ./:/var/www/html</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">depends_on</span><span class="kw">:</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> php</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">php</span><span class="kw">:</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">build</span><span class="kw">:</span><span class="at"> ./docker/php</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ./:/var/www/html</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">env_file</span><span class="kw">:</span><span class="at"> .env</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">depends_on</span><span class="kw">:</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">db</span><span class="kw">:</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">condition</span><span class="kw">:</span><span class="at"> service_healthy</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">db</span><span class="kw">:</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">image</span><span class="kw">:</span><span class="at"> postgres:19-alpine</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">ports</span><span class="kw">:</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="st">&quot;5432:5432&quot;</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">env_file</span><span class="kw">:</span><span class="at"> .env</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> dados-postgres:/var/lib/postgresql</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">healthcheck</span><span class="kw">:</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">test</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;CMD-SHELL&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}&quot;</span><span class="kw">]</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">interval</span><span class="kw">:</span><span class="at"> 5s</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">timeout</span><span class="kw">:</span><span class="at"> 3s</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">retries</span><span class="kw">:</span><span class="at"> </span><span class="dv">10</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">dados-postgres</span><span class="kw">:</span></span></code></pre></div>
+<p>O arquivo descreve três <strong>serviços</strong> (DOCKER, 2026g):</p>
+<ul>
+<li><strong>nginx</strong> usa a imagem oficial do Nginx na versão 1.30, em sua variante <code>alpine</code>, baseada em uma distribuição Linux bem pequena. A linha <code>"8080:80"</code> liga a porta 8080 do seu computador à porta 80 do contêiner. Os volumes montam a pasta do projeto e o nosso <code>default.conf</code> dentro do contêiner. O <code>:ro</code> significa somente leitura.</li>
+<li><strong>php</strong> é construído (<code>build</code>) a partir do nosso Dockerfile. Ele monta a mesma pasta do projeto, no mesmo caminho, para que o Nginx e o PHP enxerguem os mesmos arquivos. O <code>env_file</code> entrega as variáveis do <code>.env</code> ao PHP. O <code>depends_on</code> com <code>service_healthy</code> faz o PHP esperar até o banco estar pronto.</li>
+<li><strong>db</strong> usa a imagem oficial do PostgreSQL 19. Os dados ficam no volume nomeado <code>dados-postgres</code>, que sobrevive mesmo quando o contêiner é apagado. O <code>healthcheck</code> roda o comando <code>pg_isready</code> a cada 5 segundos para saber se o banco já aceita conexões. Os <code>$$</code> são necessários para o Compose não tentar substituir a variável antes da hora.</li>
+</ul>
+<p>Repare que a pasta do projeto é montada como volume. Isso significa que, quando você edita um arquivo no seu editor, o contêiner enxerga a mudança na hora, sem reconstruir nada.</p>
+<aside class="caixa novidade">
+<p><strong>Novidade do PostgreSQL 18:</strong> a partir da versão 18, a imagem oficial guarda os dados em uma subpasta com o número da versão, dentro de <code>/var/lib/postgresql</code>. Por isso, o volume é montado em <code>/var/lib/postgresql</code>, e não em <code>/var/lib/postgresql/data</code>, como em tutoriais antigos. Isso facilita futuras atualizações de versão (DOCKER, 2026d).</p>
+</aside>
+<aside class="caixa boa-pratica">
+<p><strong>Boa prática:</strong> fixe a versão das imagens, como <code>nginx:1.30-alpine</code> e <code>postgres:19-alpine</code>, em vez de usar <code>latest</code>. Com <code>latest</code>, uma atualização automática pode mudar o seu ambiente sem aviso e quebrar o projeto.</p>
+</aside>
+<p>O livro usa o PostgreSQL 19, lançado em 19 de novembro de 2026 (POSTGRESQL GLOBAL DEVELOPMENT GROUP, 2026). Os exemplos usam recursos comuns de SQL e devem funcionar também nas versões 17 e 18.</p>
+<h3 id="a-página-de-teste">A página de teste</h3>
+<p>Por fim, crie <code>public/index.php</code>. Ela verifica cada peça do ambiente e mostra o resultado em uma tabela:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode php"><code class="sourceCode php"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">&lt;?php</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">declare</span>(strict_types<span class="op">=</span><span class="dv">1</span>)<span class="ot">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="va">$verificacoes</span> <span class="op">=</span> []<span class="ot">;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co">// 1. Versão do PHP</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="va">$verificacoes</span>[<span class="st">&#39;PHP&#39;</span>] <span class="op">=</span> <span class="st">&#39;Versão &#39;</span> <span class="op">.</span> <span class="cn">PHP_VERSION</span><span class="ot">;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co">// 2. Extensão do PostgreSQL</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="va">$verificacoes</span>[<span class="st">&#39;Extensão pdo_pgsql&#39;</span>] <span class="op">=</span> <span class="fu">extension_loaded</span>(<span class="st">&#39;pdo_pgsql&#39;</span>) <span class="ot">?</span> <span class="st">&#39;Instalada&#39;</span> <span class="ot">:</span> <span class="st">&#39;Não encontrada&#39;</span><span class="ot">;</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="co">// 3. Conexão com o banco</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> {</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">$dsn</span> <span class="op">=</span> <span class="fu">sprintf</span>(<span class="st">&#39;pgsql:host=%s;port=%s;dbname=%s&#39;</span><span class="ot">,</span> <span class="fu">getenv</span>(<span class="st">&#39;DB_HOST&#39;</span>)<span class="ot">,</span> <span class="fu">getenv</span>(<span class="st">&#39;DB_PORT&#39;</span>)<span class="ot">,</span> <span class="fu">getenv</span>(<span class="st">&#39;POSTGRES_DB&#39;</span>))<span class="ot">;</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="va">$pdo</span> <span class="op">=</span> <span class="kw">new</span> <span class="bu">PDO</span>(<span class="va">$dsn</span><span class="ot">,</span> <span class="fu">getenv</span>(<span class="st">&#39;POSTGRES_USER&#39;</span>)<span class="ot">,</span> <span class="fu">getenv</span>(<span class="st">&#39;POSTGRES_PASSWORD&#39;</span>))<span class="ot">;</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="va">$versaoBanco</span> <span class="op">=</span> <span class="va">$pdo</span>-&gt;query(<span class="st">&#39;SHOW server_version&#39;</span>)-&gt;fetchColumn()<span class="ot">;</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="va">$verificacoes</span>[<span class="st">&#39;PostgreSQL&#39;</span>] <span class="op">=</span> <span class="st">&#39;Conectado, versão &#39;</span> <span class="op">.</span> <span class="va">$versaoBanco</span><span class="ot">;</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>} <span class="cf">catch</span> (<span class="bu">PDOException</span> <span class="va">$e</span>) {</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    <span class="va">$verificacoes</span>[<span class="st">&#39;PostgreSQL&#39;</span>] <span class="op">=</span> <span class="st">&#39;Erro ao conectar: &#39;</span> <span class="op">.</span> <span class="va">$e</span>-&gt;getMessage()<span class="ot">;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="co">// 4. Fuso horário</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="va">$verificacoes</span>[<span class="st">&#39;Fuso horário&#39;</span>] <span class="op">=</span> <span class="fu">date_default_timezone_get</span>() <span class="op">.</span> <span class="st">&#39; (agora: &#39;</span> <span class="op">.</span> <span class="fu">date</span>(<span class="st">&#39;d/m/Y H:i&#39;</span>) <span class="op">.</span> <span class="st">&#39;)&#39;</span><span class="ot">;</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="co">// 5. Servidor web</span></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="va">$verificacoes</span>[<span class="st">&#39;Servidor web&#39;</span>] <span class="op">=</span> <span class="va">$_SERVER</span>[<span class="st">&#39;SERVER_SOFTWARE&#39;</span>] <span class="op">??</span> <span class="st">&#39;Desconhecido&#39;</span><span class="ot">;</span></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a><span class="kw">?&gt;</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;!</span><span class="cn">DOCTYPE</span> html<span class="op">&gt;</span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>html lang<span class="op">=</span><span class="st">&quot;pt-BR&quot;</span><span class="op">&gt;</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>head<span class="op">&gt;</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>meta charset<span class="op">=</span><span class="st">&quot;UTF-8&quot;</span><span class="op">&gt;</span></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>title<span class="op">&gt;</span><span class="cn">A</span>mbiente <span class="cf">do</span> livro<span class="op">&lt;/</span>title<span class="op">&gt;</span></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>style<span class="op">&gt;</span></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>        body { font<span class="op">-</span>family<span class="ot">:</span> <span class="fu">system</span><span class="op">-</span>ui<span class="ot">,</span> sans<span class="op">-</span>serif<span class="ot">;</span> <span class="fu">max</span><span class="op">-</span>width<span class="ot">:</span> <span class="er">640</span>px<span class="ot">;</span> margin<span class="ot">:</span> <span class="dv">3</span>rem auto<span class="ot">;</span> padding<span class="ot">:</span> <span class="dv">0</span> <span class="dv">1</span>rem<span class="ot">;</span> }</span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>        table { border<span class="op">-</span>collapse<span class="ot">:</span> collapse<span class="ot">;</span> width<span class="ot">:</span> <span class="dv">100</span><span class="op">%</span><span class="ot">;</span> }</span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>        th<span class="ot">,</span> td { text<span class="op">-</span>align<span class="ot">:</span> left<span class="ot">;</span> padding<span class="ot">:</span> <span class="op">.</span><span class="dv">5</span>rem<span class="ot">;</span> border<span class="op">-</span>bottom<span class="ot">:</span> <span class="dv">1</span>px solid <span class="co">#ddd; }</span></span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>style<span class="op">&gt;</span></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>head<span class="op">&gt;</span></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>body<span class="op">&gt;</span></span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>h1<span class="op">&gt;</span><span class="cn">O</span> ambiente está funcionando<span class="op">&lt;/</span>h1<span class="op">&gt;</span></span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>table<span class="op">&gt;</span></span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">foreach</span> (<span class="va">$verificacoes</span> <span class="kw">as</span> <span class="va">$item</span> =&gt; <span class="va">$resultado</span>)<span class="ot">:</span> <span class="kw">?&gt;</span></span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>            <span class="op">&lt;</span>tr<span class="op">&gt;</span></span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>                <span class="op">&lt;</span>th<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="va">$item</span>) <span class="kw">?&gt;</span><span class="op">&lt;/</span>th<span class="op">&gt;</span></span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>                <span class="op">&lt;</span>td<span class="op">&gt;&lt;</span><span class="ot">?</span><span class="op">=</span> <span class="fu">htmlspecialchars</span>(<span class="va">$resultado</span>) <span class="kw">?&gt;</span><span class="op">&lt;/</span>td<span class="op">&gt;</span></span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>            <span class="op">&lt;/</span>tr<span class="op">&gt;</span></span>
+<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>        <span class="op">&lt;</span><span class="ot">?</span>php <span class="cf">endforeach</span><span class="ot">;</span> <span class="kw">?&gt;</span></span>
+<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;/</span>table<span class="op">&gt;</span></span>
+<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>body<span class="op">&gt;</span></span>
+<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;/</span>html<span class="op">&gt;</span></span></code></pre></div>
+<p>Não se preocupe em entender cada linha agora. A conexão com o banco usando <code>PDO</code>, o <code>try/catch</code> e o <code>htmlspecialchars()</code> serão explicados nos Capítulos 10, 14 e 7. Por enquanto, essa página serve como um painel de controle do ambiente.</p>
+<h2 id="subindo-o-ambiente">2.6 Subindo o ambiente</h2>
+<p>Abra o terminal na pasta <code>ambiente-nginx</code> e rode:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose up <span class="at">-d</span> <span class="at">--build</span></span></code></pre></div>
+<p>O <code>--build</code> constrói a imagem do PHP a partir do Dockerfile, e o <code>-d</code> (<em>detached</em>) libera o terminal enquanto os contêineres rodam em segundo plano. A primeira execução demora alguns minutos, porque o Docker baixa as imagens e compila as extensões. As próximas são quase instantâneas.</p>
+<p>Confira se os três contêineres estão rodando:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose ps</span></code></pre></div>
+<p>A coluna <code>STATUS</code> deve mostrar <code>Up</code> para os três, e <code>(healthy)</code> para o banco. Abra <code>http://localhost:8080</code> no navegador. O resultado esperado aparece na Figura 2.2.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap02/tela-ambiente-ok.png" alt="Figura 2.2 – A página de teste com o ambiente funcionando" />
+<figcaption aria-hidden="true">Figura 2.2 – A página de teste com o ambiente funcionando</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<p>Os números finais das versões e o horário vão variar. O importante é que nenhuma linha mostre erro.</p>
+<p>Faça mais dois testes rápidos. Abra <code>http://localhost:8080/.env</code>: o Nginx deve responder com o erro 403 (acesso negado), provando que o arquivo de senhas está protegido. Depois, abra <code>http://localhost:8080/qualquer/caminho</code>: a página de teste aparece de novo, porque o Nginx entrega ao <code>index.php</code> tudo o que não for um arquivo existente.</p>
+<h3 id="executando-comandos-dentro-dos-contêineres">Executando comandos dentro dos contêineres</h3>
+<p>Com o ambiente no ar, você pode rodar comandos dentro de qualquer contêiner com <code>docker compose exec</code>. Por exemplo, para ver a versão do PHP:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php <span class="at">-v</span></span></code></pre></div>
+<p>Para rodar os scripts do Capítulo 1 neste ambiente, copie a pasta <code>cap01</code> para dentro de <code>ambiente-nginx</code> e execute:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec php php cap01/ola.php</span></code></pre></div>
+<p>E para abrir o terminal do PostgreSQL e fazer uma consulta:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose exec db psql <span class="at">-U</span> livro <span class="at">-d</span> livro <span class="at">-c</span> <span class="st">&quot;SELECT version();&quot;</span></span></code></pre></div>
+<p>Você vai usar muito o <code>psql</code> no Capítulo 9.</p>
+<h3 id="desligando-o-ambiente">Desligando o ambiente</h3>
+<div class="sourceCode" id="cb14"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose down</span></code></pre></div>
+<p>Esse comando para e apaga os contêineres, mas mantém o volume com os dados do banco. Na próxima vez que você rodar <code>docker compose up -d</code>, os dados estarão lá.</p>
+<aside class="caixa cuidado">
+<p><strong>Cuidado:</strong> o comando <code>docker compose down -v</code> também apaga os volumes, ou seja, <strong>todos os dados do banco</strong>. Use-o apenas quando quiser começar do zero de propósito.</p>
+</aside>
+<h2 id="comandos-do-dia-a-dia">2.7 Comandos do dia a dia</h2>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Comando</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>docker compose up -d</code></td>
+<td>Sobe o ambiente em segundo plano.</td>
+</tr>
+<tr class="even">
+<td><code>docker compose up -d --build</code></td>
+<td>Sobe o ambiente reconstruindo as imagens. Use depois de alterar o Dockerfile ou o <code>php.ini</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>docker compose ps</code></td>
+<td>Lista os contêineres e o estado de cada um.</td>
+</tr>
+<tr class="even">
+<td><code>docker compose logs -f php</code></td>
+<td>Mostra os registros do serviço <code>php</code> em tempo real. Pressione <code>Ctrl+C</code> para sair.</td>
+</tr>
+<tr class="odd">
+<td><code>docker compose exec php bash</code></td>
+<td>Abre um terminal dentro do contêiner do PHP. Digite <code>exit</code> para sair.</td>
+</tr>
+<tr class="even">
+<td><code>docker compose restart nginx</code></td>
+<td>Reinicia só o Nginx. Use depois de alterar o <code>default.conf</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>docker compose down</code></td>
+<td>Para e apaga os contêineres, mantendo os dados.</td>
+</tr>
+<tr class="even">
+<td><code>docker compose down -v</code></td>
+<td>Para e apaga os contêineres <strong>e os dados do banco</strong>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variação-o-mesmo-ambiente-com-apache">2.8 Variação: o mesmo ambiente com Apache</h2>
+<p>O Apache é o servidor web mais antigo ainda em uso e ainda é muito comum em hospedagens compartilhadas. Em vez de repassar o PHP para um processo separado, ele pode carregar o PHP dentro de si, como um módulo. A imagem oficial <code>php:8.6-apache</code> já vem montada assim, então o ambiente cai de três contêineres para dois.</p>
+<p>Crie uma pasta <code>ambiente-apache</code> com a mesma estrutura, copiando o <code>.env</code>, o <code>.env.example</code>, o <code>.gitignore</code>, o <code>docker/php/php.ini</code> e o <code>public/index.php</code>. Só três arquivos mudam.</p>
+<h3 id="o-dockerfile-com-apache">O Dockerfile com Apache</h3>
+<div class="sourceCode" id="cb15"><pre class="sourceCode dockerfile"><code class="sourceCode dockerfile"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> php:8.6-apache</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Bibliotecas do sistema necessárias para as extensões do PHP</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">apt-get</span> update <span class="dt">\</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">&amp;&amp;</span> <span class="ex">apt-get</span> install <span class="at">-y</span> <span class="at">--no-install-recommends</span> libpq-dev libzip-dev libonig-dev libicu-dev unzip <span class="dt">\</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">&amp;&amp;</span> <span class="fu">rm</span> <span class="at">-rf</span> /var/lib/apt/lists/<span class="pp">*</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Extensões do PHP: PostgreSQL via PDO, ZIP (usado pelo Composer),</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="co"># mbstring (textos com acentos) e intl (datas e números no formato brasileiro)</span></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">docker-php-ext-install</span> pdo_pgsql zip mbstring intl</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Aponta o Apache para a pasta public/ em vez da raiz do projeto</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="kw">ENV</span> APACHE_DOCUMENT_ROOT=/var/www/html/public</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="fu">sed</span> <span class="at">-ri</span> <span class="at">-e</span> <span class="st">&#39;s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g&#39;</span> /etc/apache2/sites-available/<span class="pp">*</span>.conf <span class="dt">\</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">&amp;&amp;</span> <span class="fu">sed</span> <span class="at">-ri</span> <span class="at">-e</span> <span class="st">&#39;s!/var/www/!${APACHE_DOCUMENT_ROOT}!g&#39;</span> /etc/apache2/apache2.conf /etc/apache2/conf-available/<span class="pp">*</span>.conf</span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Ativa o mod_rewrite, usado pelo .htaccess</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">a2enmod</span> rewrite</span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Configurações de desenvolvimento</span></span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="fu">cp</span> <span class="st">&quot;</span><span class="va">$PHP_INI_DIR</span><span class="st">/php.ini-development&quot;</span> <span class="st">&quot;</span><span class="va">$PHP_INI_DIR</span><span class="st">/php.ini&quot;</span></span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> php.ini <span class="st">&quot;$PHP_INI_DIR/conf.d/livro.ini&quot;</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Composer, copiado da imagem oficial</span></span>
+<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> <span class="op">--from=composer:2</span> /usr/bin/composer /usr/bin/composer</span>
+<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a><span class="kw">WORKDIR</span> /var/www/html</span></code></pre></div>
+<p>As diferenças em relação à versão com Nginx são duas:</p>
+<ul>
+<li>O Apache serve, por padrão, a pasta <code>/var/www/html</code>. Os dois comandos <code>sed</code> trocam esse caminho por <code>/var/www/html/public</code> nos arquivos de configuração do Apache. Essa é a técnica indicada na documentação da imagem oficial (DOCKER, 2026b).</li>
+<li>O <code>a2enmod rewrite</code> ativa o <code>mod_rewrite</code>, o módulo do Apache que reescreve URLs.</li>
+</ul>
+<h3 id="o-.htaccess">O <code>.htaccess</code></h3>
+<p>No Nginx, a regra “se o arquivo não existir, use o <code>index.php</code>” ficou no <code>default.conf</code>. No Apache, ela vai em um arquivo <code>.htaccess</code> dentro de <code>public</code>:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode apache"><code class="sourceCode apache"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Se o arquivo ou a pasta não existir, entrega a requisição para o index.php</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="ex">RewriteEngine</span><span class="ch"> </span><span class="kw">On</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>RewriteCond<span class="st"> %{REQUEST_FILENAME} !-f</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>RewriteCond<span class="st"> %{REQUEST_FILENAME} !-d</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>RewriteRule<span class="st"> ^ index.php [QSA,L]</span></span></code></pre></div>
+<p>As duas condições (<code>RewriteCond</code>) verificam se o caminho pedido não é um arquivo (<code>!-f</code>) nem uma pasta (<code>!-d</code>). Se as duas forem verdadeiras, a regra entrega o pedido ao <code>index.php</code>. A opção <code>QSA</code> mantém os parâmetros da URL, e <code>L</code> encerra o processamento (APACHE SOFTWARE FOUNDATION, 2026).</p>
+<h3 id="o-compose.yaml-com-apache">O <code>compose.yaml</code> com Apache</h3>
+<div class="sourceCode" id="cb17"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">services</span><span class="kw">:</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">app</span><span class="kw">:</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">build</span><span class="kw">:</span><span class="at"> ./docker/php</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">ports</span><span class="kw">:</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="st">&quot;8080:80&quot;</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> ./:/var/www/html</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">env_file</span><span class="kw">:</span><span class="at"> .env</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">depends_on</span><span class="kw">:</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">db</span><span class="kw">:</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a><span class="at">        </span><span class="fu">condition</span><span class="kw">:</span><span class="at"> service_healthy</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">db</span><span class="kw">:</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">image</span><span class="kw">:</span><span class="at"> postgres:19-alpine</span></span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">ports</span><span class="kw">:</span></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="st">&quot;5432:5432&quot;</span></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">env_file</span><span class="kw">:</span><span class="at"> .env</span></span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> dados-postgres:/var/lib/postgresql</span></span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">healthcheck</span><span class="kw">:</span></span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">test</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&quot;CMD-SHELL&quot;</span><span class="kw">,</span><span class="at"> </span><span class="st">&quot;pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}&quot;</span><span class="kw">]</span></span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">interval</span><span class="kw">:</span><span class="at"> 5s</span></span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">timeout</span><span class="kw">:</span><span class="at"> 3s</span></span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="fu">retries</span><span class="kw">:</span><span class="at"> </span><span class="dv">10</span></span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a><span class="fu">volumes</span><span class="kw">:</span></span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">dados-postgres</span><span class="kw">:</span></span></code></pre></div>
+<p>O serviço <code>nginx</code> sumiu, e o serviço <code>php</code> virou <code>app</code>, que é ao mesmo tempo servidor web e PHP. O banco não muda.</p>
+<p>Para testar, <strong>desligue antes o ambiente com Nginx</strong> (os dois usam a porta 8080) e rode, dentro de <code>ambiente-apache</code>:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> compose up <span class="at">-d</span> <span class="at">--build</span></span></code></pre></div>
+<p>Em <code>http://localhost:8080</code>, a linha “Servidor web” agora mostra algo como <code>Apache/2.4.71 (Debian)</code>.</p>
+<h3 id="qual-escolher">Qual escolher?</h3>
+<p>A Figura 2.3 compara as duas variações lado a lado.</p>
+<figure>
+<img loading="lazy" src="../figuras/cap02/nginx-vs-apache.png" alt="Figura 2.3 – As variações do ambiente com Nginx e com Apache" />
+<figcaption aria-hidden="true">Figura 2.3 – As variações do ambiente com Nginx e com Apache</figcaption>
+</figure>
+<p><em>Fonte: elaborada pelo autor (2026).</em></p>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Nginx + PHP-FPM</th>
+<th>Apache com PHP embutido</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Contêineres</td>
+<td>2 (servidor web e PHP) + banco</td>
+<td>1 (servidor web com PHP) + banco</td>
+</tr>
+<tr class="even">
+<td>Regras de URL</td>
+<td>No arquivo de configuração do servidor</td>
+<td>No <code>.htaccess</code>, dentro do projeto</td>
+</tr>
+<tr class="odd">
+<td>Ponto forte</td>
+<td>Desempenho e controle; padrão em servidores modernos e na nuvem</td>
+<td>Simplicidade; comum em hospedagens compartilhadas</td>
+</tr>
+</tbody>
+</table></div>
+<p>O livro usa o ambiente com <strong>Nginx</strong> daqui em diante. Se você preferir o Apache, todos os exemplos funcionam igual: a única diferença é o nome do serviço do PHP nos comandos, <code>app</code> em vez de <code>php</code>, como em <code>docker compose exec app php -v</code>.</p>
+<h2 id="problemas-comuns">2.9 Problemas comuns</h2>
+<div class="tabela"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Problema</th>
+<th>Causa provável</th>
+<th>Solução</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Cannot connect to the Docker daemon</code></td>
+<td>O Docker não está rodando.</td>
+<td>Abra o Docker Desktop, ou, no Linux, rode <code>sudo systemctl start docker</code>.</td>
+</tr>
+<tr class="even">
+<td><code>port is already allocated</code></td>
+<td>Outro programa já usa a porta 8080 ou 5432.</td>
+<td>Pare o outro programa ou troque a porta da esquerda no <code>compose.yaml</code>, por exemplo <code>"8081:80"</code>.</td>
+</tr>
+<tr class="odd">
+<td>A página mostra <code>502 Bad Gateway</code></td>
+<td>O Nginx não conseguiu falar com o PHP-FPM.</td>
+<td>Rode <code>docker compose ps</code> e <code>docker compose logs php</code> para ver se o contêiner do PHP subiu.</td>
+</tr>
+<tr class="even">
+<td>Mudei o <code>php.ini</code> e nada aconteceu</td>
+<td>O arquivo é copiado para a imagem na hora do build.</td>
+<td>Rode <code>docker compose up -d --build</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>PostgreSQL: Erro ao conectar</code></td>
+<td>O banco ainda está subindo ou o <code>.env</code> está diferente.</td>
+<td>Espere alguns segundos e confira se o <code>.env</code> tem os mesmos valores nos dois serviços.</td>
+</tr>
+<tr class="even">
+<td>Mudei a senha no <code>.env</code>, mas o banco não aceita</td>
+<td>O banco é criado só na primeira subida. Depois disso, as variáveis são ignoradas.</td>
+<td>Se os dados não importam, rode <code>docker compose down -v</code> e suba de novo.</td>
+</tr>
+<tr class="odd">
+<td>No Linux, arquivos criados pelo contêiner pertencem ao <code>root</code></td>
+<td>O contêiner roda com outro usuário.</td>
+<td>Rode <code>sudo chown -R $USER:$USER .</code> na pasta do projeto.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="resumo">Resumo</h2>
+<ul>
+<li>Uma <strong>imagem</strong> é a receita, e um <strong>contêiner</strong> é a imagem em execução. <strong>Volumes</strong> guardam dados fora dos contêineres.</li>
+<li>O ambiente do livro tem três serviços: Nginx (porta 8080), PHP-FPM 8.6 (porta 9000) e PostgreSQL 19 (porta 5432).</li>
+<li>O Dockerfile cria uma imagem do PHP com as extensões <code>pdo_pgsql</code>, <code>zip</code>, <code>mbstring</code> e <code>intl</code> e com o Composer.</li>
+<li>O <code>compose.yaml</code> descreve os serviços, e <code>docker compose up -d --build</code> sobe tudo de uma vez.</li>
+<li>Só a pasta <code>public</code> fica visível para o navegador. O <code>.env</code> guarda as senhas e não vai para o Git.</li>
+<li>A variação com Apache usa dois contêineres e leva as regras de URL para o <code>.htaccess</code>.</li>
+</ul>
+<h2 id="exercícios">Exercícios</h2>
+<ol type="1">
+<li>Troque a porta do Nginx de 8080 para 8000 no <code>compose.yaml</code>, suba o ambiente de novo e acesse <code>http://localhost:8000</code>.</li>
+<li>Crie o arquivo <code>public/info.php</code> com o conteúdo <code>&lt;?php phpinfo();</code> e abra-o no navegador. Encontre na página a versão do PHP, o fuso horário configurado e a seção da extensão <code>pdo_pgsql</code>. Apague o arquivo depois: em produção, ele revela informações demais.</li>
+<li>Rode <code>docker compose exec db psql -U livro -d livro</code> para abrir o terminal do PostgreSQL. Dentro dele, crie uma tabela com <code>CREATE TABLE teste (id serial PRIMARY KEY, nome text);</code>, insira uma linha e consulte com <code>SELECT * FROM teste;</code>. Saia com <code>\q</code>. Depois, rode <code>docker compose down</code>, suba o ambiente de novo e confirme que a tabela continua lá.</li>
+<li>Acrescente ao <code>php.ini</code> a linha <code>max_execution_time = 60</code>, reconstrua o ambiente e confirme a mudança na página do exercício 2.</li>
+<li>Desafio: acrescente ao <code>compose.yaml</code> um quarto serviço com o pgAdmin, uma interface web para o PostgreSQL, usando a imagem <code>dpage/pgadmin4</code>. Dica: ele precisa das variáveis <code>PGADMIN_DEFAULT_EMAIL</code> e <code>PGADMIN_DEFAULT_PASSWORD</code> e de uma porta livre, como <code>"5050:80"</code>. Dentro do pgAdmin, o endereço do banco é <code>db</code>.</li>
+</ol>
+<p>As respostas estão na pasta <code>codigo/cap02/respostas</code> do repositório.</p>
+<h2 id="referências">Referências</h2>
+<p>APACHE SOFTWARE FOUNDATION. <strong>Apache Module mod_rewrite</strong>. Apache HTTP Server Version 2.4 Documentation. [<em>S. l.</em>], 2026. Disponível em: https://httpd.apache.org/docs/2.4/mod/mod_rewrite.html. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>What is Docker?</strong> Docker Docs. [<em>S. l.</em>], 2026a. Disponível em: https://docs.docker.com/get-started/docker-overview/. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>php: Docker Official Image</strong>. Docker Hub. [<em>S. l.</em>], 2026b. Disponível em: https://hub.docker.com/_/php. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>nginx: Docker Official Image</strong>. Docker Hub. [<em>S. l.</em>], 2026c. Disponível em: https://hub.docker.com/_/nginx. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>postgres: Docker Official Image</strong>. Docker Hub. [<em>S. l.</em>], 2026d. Disponível em: https://hub.docker.com/_/postgres. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>Get Docker</strong>. Docker Docs. [<em>S. l.</em>], 2026e. Disponível em: https://docs.docker.com/get-started/get-docker/. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>WSL best practices</strong>. Docker Docs. [<em>S. l.</em>], 2026f. Disponível em: https://docs.docker.com/desktop/features/wsl/best-practices/. Acesso em: 5 dez. 2026.</p>
+<p>DOCKER. <strong>Compose file reference</strong>. Docker Docs. [<em>S. l.</em>], 2026g. Disponível em: https://docs.docker.com/reference/compose-file/. Acesso em: 5 dez. 2026.</p>
+<p>NGINX. <strong>Module ngx_http_fastcgi_module</strong>. nginx documentation. [<em>S. l.</em>], 2026. Disponível em: https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html. Acesso em: 5 dez. 2026.</p>
+<p>PHP GROUP. <strong>FastCGI Process Manager (FPM)</strong>. Manual do PHP. [<em>S. l.</em>], 2026. Disponível em: https://www.php.net/manual/pt_BR/install.fpm.php. Acesso em: 5 dez. 2026.</p>
+<p>POSTGRESQL GLOBAL DEVELOPMENT GROUP. <strong>Versioning Policy</strong>. [<em>S. l.</em>], 2026. Disponível em: https://www.postgresql.org/support/versioning/. Acesso em: 5 dez. 2026.</p></article><nav class="paginacao"><a class="anterior" href="01-primeiros-passos.html"><small>← Anterior</small>Cap. 1: Primeiros passos com PHP</a><a class="proximo" href="03-variaveis-tipos-operadores.html"><small>Próximo →</small>Cap. 3: Variáveis, tipos e operadores</a></nav></main></div>
+<footer class="rodape">
+  <p>© 2026 Paulo Roberto Bolsanello. Livro em andamento: novos capítulos são publicados à medida que são escritos.</p>
+</footer>
+</body>
+</html>

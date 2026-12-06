@@ -1,0 +1,53 @@
+{
+  "titulo": "PHP Moderno do Zero",
+  "subtitulo": "Do primeiro script a um blog completo em PHP 8.6, com Docker, PostgreSQL e boas práticas",
+  "autor": "Paulo Roberto Bolsanello",
+  "repositorio": "https://github.com/paulodm145/livro-php",
+  "abertura": [
+    {"arquivo": "00-introducao", "titulo": "Introdução"},
+    {"arquivo": "00-sobre-o-autor", "titulo": "Sobre o autor"}
+  ],
+  "partes": [
+    {"titulo": "Parte 1: Fundamentos da linguagem", "capitulos": [
+      [1, "Primeiros passos com PHP", "Página pessoal dinâmica com data e saudação"],
+      [2, "Ambiente de desenvolvimento com Docker", "Ambiente com Nginx, PHP 8.6 e PostgreSQL"],
+      [3, "Variáveis, tipos e operadores", "Conversor de unidades no terminal"],
+      [4, "Controle de fluxo", "Jogo de adivinhação no terminal"],
+      [5, "Arrays", "Lista de tarefas em memória"],
+      [6, "Funções", "Biblioteca de utilitários"],
+      [7, "PHP na web: formulários, sessões e upload", "Formulário de contato com anexo"],
+      [8, "Textos, datas, arquivos e JSON", "Mensagens do contato em JSON e CSV"]
+    ]},
+    {"titulo": "Parte 2: Banco de dados com PostgreSQL", "capitulos": [
+      [9, "SQL e PostgreSQL", "Banco de dados do blog"],
+      [10, "PHP e PostgreSQL com PDO", "Agenda de contatos"]
+    ]},
+    {"titulo": "Parte 3: Programação orientada a objetos em PHP", "capitulos": [
+      [11, "Introdução à POO: pensando em objetos", "Modelagem de uma biblioteca"],
+      [12, "Classes e objetos", "Entidades Post e Usuario do blog"],
+      [13, "Herança, interfaces, traits e enums", "Sistema de notificações"],
+      [14, "Exceções e tratamento de erros", "Validador de dados com exceções"],
+      [15, "Namespaces, Composer e PSRs", "Os utilitários viram um pacote Composer"]
+    ]},
+    {"titulo": "Parte 4: Qualidade e segurança", "capitulos": [
+      [16, "Testes automatizados com PHPUnit", "Testes dos utilitários e do validador"],
+      [17, "Clean code e SOLID", "Refatoração do CRUD do Capítulo 10"],
+      [18, "Design patterns úteis em PHP", "Repository e Service Layer no blog"],
+      [19, "Segurança em PHP", "Auditoria de uma aplicação vulnerável"],
+      [20, "Ferramentas de qualidade", "Pipeline de qualidade com um comando só"]
+    ]},
+    {"titulo": "Parte 5: Integrações", "capitulos": [
+      [21, "Arquivos na nuvem com S3", "Armazenamento de imagens do blog"],
+      [22, "IA com PHP: integrando LLMs via API", "Assistente de resumo e tags para os posts"]
+    ]},
+    {"titulo": "Parte 6: Projeto final, um blog em PHP puro", "capitulos": [
+      [23, "Arquitetura do blog: MVC com repositórios e serviços", "Esqueleto do blog"],
+      [24, "Autenticação e área administrativa", "Login e painel do admin"],
+      [25, "Posts, categorias, tags e comentários", "Blog funcionando de ponta a ponta"],
+      [26, "Testes, segurança e deploy", "Blog publicado em um servidor"]
+    ]},
+    {"titulo": "Parte 7: Projeto multi-tenant", "capitulos": [
+      [27, "Gerenciador de tarefas multi-tenant", "To-do list para várias organizações"]
+    ]}
+  ]
+}
