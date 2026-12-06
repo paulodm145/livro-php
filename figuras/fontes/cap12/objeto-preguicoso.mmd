@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant C as Seu código
+    participant G as Objeto fantasma
+    participant I as Inicializador
+    C->>G: newLazyGhost(inicializador)
+    Note over G: já é um Relatorio,<br/>mas sem dados
+    C->>G: $relatorio->total()
+    G->>I: primeiro acesso: inicializa agora
+    Note over I: roda o __construct()<br/>(a consulta lenta)
+    I-->>G: propriedades preenchidas
+    G-->>C: 361
+    C->>G: $relatorio->total() de novo
+    G-->>C: 361 (sem consultar de novo)

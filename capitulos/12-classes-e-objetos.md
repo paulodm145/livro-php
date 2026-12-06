@@ -8,6 +8,8 @@ Neste capítulo, você vai:
 - criar objetos imutáveis com `readonly` e "copiá-los com mudanças" com o `clone` do PHP 8.5;
 - reconhecer o estilo antigo, com *getters* e *setters*, e substituí-lo pelos recursos do PHP 8.4: visibilidade assimétrica e property hooks;
 - usar os métodos mágicos mais comuns e comparar objetos;
+- dominar os operadores modernos para objetos e `null`, como o nullsafe `?->`;
+- conhecer técnicas avançadas: interfaces fluentes imutáveis, mapa de identidade com `WeakMap` e objetos preguiçosos;
 - criar as entidades `Usuario` e `Post` do blog.
 
 **Pré-requisitos:** Capítulos 1 a 11. O Capítulo 11 apresenta as ideias da orientação a objetos que este capítulo põe em prática. O último arquivo do projeto usa o banco do blog, criado no Capítulo 9.
@@ -791,15 +793,440 @@ bool(true)
 
 Para objetos de valor, como `Email`, a comparação com `==` costuma fazer sentido. Para entidades, como um usuário ou um post, o que importa é a identidade: dois posts com o mesmo título continuam sendo posts diferentes. Nesses casos, compare pelo `id` ou com `===`.
 
-## 12.10 Projeto prático: as entidades do blog
+## 12.10 Operadores modernos para objetos e `null`
+
+Nas últimas versões, o PHP ganhou vários operadores que deixam o código com objetos mais curto e mais seguro. Alguns você já viu em capítulos anteriores, com arrays e funções; aqui eles aparecem juntos, trabalhando com objetos e com valores que podem ser `null`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+final class Endereco
+{
+    public function __construct(
+        public string $cidade,
+        public ?string $complemento = null,
+    ) {
+    }
+}
+
+final class Autor
+{
+    public function __construct(
+        public string $nome,
+        public ?Endereco $endereco = null,
+    ) {
+    }
+
+    public function saudacao(string $prefixo): string
+    {
+        return "$prefixo, {$this->nome}!";
+    }
+}
+
+final class Post
+{
+    public function __construct(
+        public string $titulo,
+        public ?Autor $autor = null,
+    ) {
+    }
+}
+
+$completo = new Post('Novidades do PHP 8.6', new Autor('Maria', new Endereco('Vitória')));
+$semAutor = new Post('Post anônimo');
+
+// 1. Nullsafe (?->, PHP 8.0): a cadeia para no primeiro null
+echo "1. " . var_export($completo->autor?->endereco?->cidade, true)
+    . ' | ' . var_export($semAutor->autor?->endereco?->cidade, true) . "\n";
+
+// 2. Nullsafe + ?? (coalescência nula): um valor padrão no fim da cadeia
+echo '2. Cidade: ' . ($semAutor->autor?->endereco?->cidade ?? 'não informada') . "\n";
+
+// 3. Curto-circuito: se a cadeia para, os argumentos nem são avaliados
+$contador = 0;
+$semAutor->autor?->saudacao(prefixo: (string) ++$contador);
+echo "3. Argumento avaliado $contador vez(es)\n";
+
+// 4. ?? com propriedades e chaves que talvez não existam: sem avisos
+$dados = ['autor' => ['nome' => 'João']];
+echo '4. ' . ($dados['autor']['endereco']['cidade'] ?? 'sem cidade') . "\n";
+
+// 5. ??= : atribui só se estiver null (inicialização preguiçosa)
+$completo->autor->endereco->complemento ??= 'sem complemento';
+echo "5. {$completo->autor->endereco->complemento}\n";
+
+// 6. ?: (ternário curto): usa a esquerda se ela for "verdadeira"; cuidado com '' e 0
+$apelido = '';
+echo '6. ' . ($apelido ?: 'sem apelido') . ' | ' . var_export($apelido ?? 'sem apelido', true) . "\n";
+
+// 7. ::class em um objeto (PHP 8.0) e instanceof dentro de um match(true)
+$descrever = fn (object $o): string => match (true) {
+    $o instanceof Post => "post \"{$o->titulo}\"",
+    $o instanceof Autor => "autor {$o->nome}",
+    default => 'um ' . $o::class,
+};
+echo '7. ' . $descrever($completo) . ' | ' . $descrever($completo->autor) . ' | ' . $descrever(new ArrayObject()) . "\n";
+
+// 8. Método como callable de primeira classe (PHP 8.1) e aplicação parcial (PHP 8.6)
+$ola = $completo->autor->saudacao(...);
+$bomDia = $completo->autor->saudacao('Bom dia', ...);
+echo "8. {$ola('Olá')} | {$bomDia()}\n";
+
+// 9. Pipe (|>, PHP 8.5) encadeando métodos e funções
+$titulo = $completo->titulo
+    |> trim(...)
+    |> mb_strtoupper(...)
+    |> (fn (string $t): string => "« $t »");
+echo "9. $titulo\n";
+
+// 10. Espalhar um array com chaves como argumentos nomeados de um construtor
+$linha = ['titulo' => 'Vindo do banco', 'autor' => null];
+$doBanco = new Post(...$linha);
+echo "10. {$doBanco->titulo}\n";
+
+// 11. new com chamada direta (PHP 8.4)
+echo '11. ' . new Autor('Rita')->saudacao('Oi') . "\n";
+```
+
+Resultado:
+
+```text
+1. 'Vitória' | NULL
+2. Cidade: não informada
+3. Argumento avaliado 0 vez(es)
+4. sem cidade
+5. sem complemento
+6. sem apelido | ''
+7. post "Novidades do PHP 8.6" | autor Maria | um ArrayObject
+8. Olá, Maria! | Bom dia, Maria!
+9. « NOVIDADES DO PHP 8.6 »
+10. Vindo do banco
+11. Oi, Rita!
+```
+
+O primeiro deles é o **operador nullsafe** `?->` (PHP 8.0). Em uma cadeia como `$post->autor->endereco->cidade`, basta um elo ser `null` para o PHP gerar um erro ou um aviso. Com `?->`, a cadeia **para** no primeiro `null` (PHP GROUP, 2026k) e o resultado da expressão inteira é `null`. Combinado com o `??`, ele substitui uma pilha de `if`s por uma linha, como mostra a Figura 12.5.
+
+![Figura 12.5 – Uma cadeia com nullsafe terminando em um valor padrão](../figuras/cap12/nullsafe.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
+Três detalhes sobre o nullsafe:
+
+- Ele faz **curto-circuito**: quando a cadeia para, o resto da expressão não é avaliado, nem os argumentos dos métodos. No item 3 do exemplo, o `++$contador` nunca roda.
+- Ele só serve para **ler**. `$post->autor?->nome = 'Ana'` é um erro de sintaxe: não faz sentido atribuir a algo que pode não existir.
+- Use-o quando `null` é um valor esperado, como um post sem autor. Se o `null` indica um erro, como um post que deveria ter sido carregado do banco, é melhor deixar o erro aparecer (ou lançar uma exceção, assunto do Capítulo 14) do que escondê-lo.
+
+A tabela a seguir reúne os operadores modernos do PHP, com a versão de cada um e o capítulo em que ele aparece no livro:
+
+| Operador | Exemplo | O que faz | Versão | Capítulo |
+|---|---|---|---|---|
+| `??` | `$a ?? 'padrão'` | usa a direita se a esquerda for `null` ou não existir | 7.0 | 3 |
+| `??=` | `$a ??= 'padrão'` | atribui só se for `null` ou não existir | 7.4 | 3 |
+| `?:` | `$texto ?: 'vazio'` | usa a direita se a esquerda for "falsa" (`''`, `0`, `null`...) | 5.3 | 12 |
+| `<=>` | `$a <=> $b` | compara e devolve -1, 0 ou 1 (ótimo em `usort`) | 7.0 | 3 e 5 |
+| `...` | `f(...$args)` | espalha um array em argumentos ou em outro array | 5.6 / 8.1 | 5 e 6 |
+| `?->` | `$post?->autor?->nome` | acessa um membro só se o objeto não for `null` | 8.0 | 12 |
+| `match` | `match ($x) { ... }` | escolhe um valor com comparação estrita | 8.0 | 4 |
+| `metodo(...)` | `$obj->salvar(...)` | transforma uma função ou método em *closure* | 8.1 | 6 e 12 |
+| `new X()->m()` | `new Post()->publicar()` | chama um método direto no objeto recém-criado | 8.4 | 12 |
+| `\|>` | `$x \|> trim(...)` | passa o valor da esquerda para a função da direita | 8.5 | 6 e 12 |
+| `clone($o, [...])` | `clone($p, ['fim' => $d])` | copia o objeto trocando propriedades | 8.5 | 12 |
+| `f(?, ...)` | `$obj->saudar('Oi', ...)` | aplicação parcial: fixa alguns argumentos | 8.6 | 6 e 12 |
+
+> **Cuidado:** `?:` e `??` parecem iguais, mas não são. O `??` só reage a `null` (e a variáveis ou chaves inexistentes, sem aviso); o `?:` reage a qualquer valor "falso", inclusive `''`, `'0'` e `0`. No item 6 do exemplo, o apelido vazio vira "sem apelido" com `?:`, mas continua vazio com `??`. Para valores padrão de formulários e de propriedades opcionais, prefira o `??`.
+
+## 12.11 POO na prática: exemplos avançados
+
+Com as ferramentas deste capítulo, já dá para escrever classes como as que você vai encontrar em bibliotecas e frameworks profissionais. Os três exemplos a seguir mostram técnicas que voltam no blog, nos Capítulos 18 e 23.
+
+### Um construtor de consultas fluente e imutável
+
+Uma **interface fluente** é uma classe cujos métodos devolvem um objeto, para que as chamadas possam ser encadeadas: `$consulta->publicados()->limitadaA(3)`. A classe abaixo monta um `SELECT` peça por peça. Ela é imutável: cada método devolve uma **nova** consulta, criada com o `clone` do PHP 8.5, e por isso uma consulta-base pode ser reaproveitada sem que um uso interfira no outro:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Monta um SELECT de posts com segurança, peça por peça.
+ * Imutável: cada método devolve uma NOVA consulta, então uma consulta-base
+ * pode ser reaproveitada sem que um uso interfira no outro.
+ */
+final readonly class ConsultaDePosts
+{
+    // Lista de permissões: só estas colunas podem ir no ORDER BY (Capítulo 10)
+    private const array ORDENAVEIS = ['titulo', 'publicado_em', 'criado_em'];
+
+    /**
+     * @param list<string> $condicoes
+     * @param array<string, mixed> $parametros
+     */
+    private function __construct(
+        private array $condicoes = [],
+        private array $parametros = [],
+        private string $ordem = 'publicado_em DESC',
+        private ?int $limite = null,
+    ) {
+    }
+
+    public static function nova(): static
+    {
+        return new static();
+    }
+
+    public function publicados(): static
+    {
+        return $this->onde("status = 'publicado'");
+    }
+
+    public function daCategoria(int $categoriaId): static
+    {
+        return $this->onde('categoria_id = :categoria', ['categoria' => $categoriaId]);
+    }
+
+    public function buscando(string $texto): static
+    {
+        return trim($texto) === ''
+            ? $this
+            : $this->onde('titulo ILIKE :busca', ['busca' => '%' . trim($texto) . '%']);
+    }
+
+    public function ordenadaPor(string $coluna, bool $crescente = false): static
+    {
+        if (!in_array($coluna, self::ORDENAVEIS, true)) {
+            throw new InvalidArgumentException("Não é possível ordenar por '$coluna'.");
+        }
+
+        return clone($this, ['ordem' => $coluna . ($crescente ? ' ASC' : ' DESC')]);
+    }
+
+    public function limitadaA(int $limite): static
+    {
+        return clone($this, ['limite' => max(1, $limite)]);
+    }
+
+    /** @return array{sql: string, parametros: array<string, mixed>} */
+    public function montar(): array
+    {
+        $sql = 'SELECT id, titulo FROM posts';
+        $sql .= $this->condicoes === [] ? '' : ' WHERE ' . implode(' AND ', $this->condicoes);
+        $sql .= " ORDER BY {$this->ordem}";
+        $sql .= $this->limite === null ? '' : " LIMIT {$this->limite}";
+
+        return ['sql' => $sql, 'parametros' => $this->parametros];
+    }
+
+    private function onde(string $condicao, array $parametros = []): static
+    {
+        return clone($this, [
+            'condicoes' => [...$this->condicoes, $condicao],
+            'parametros' => [...$this->parametros, ...$parametros],
+        ]);
+    }
+}
+
+$base = ConsultaDePosts::nova()->publicados();
+
+// A mesma base gera duas consultas diferentes, sem uma afetar a outra
+$recentes = $base->limitadaA(3);
+$busca = $base->daCategoria(1)->buscando('php')->ordenadaPor('titulo', crescente: true);
+
+foreach (['base' => $base, 'recentes' => $recentes, 'busca' => $busca] as $nome => $consulta) {
+    ['sql' => $sql, 'parametros' => $parametros] = $consulta->montar();
+    echo str_pad($nome, 9) . "$sql\n" . str_repeat(' ', 9) . json_encode($parametros, JSON_UNESCAPED_UNICODE) . "\n";
+}
+
+try {
+    $base->ordenadaPor('titulo; DROP TABLE posts');
+} catch (InvalidArgumentException $erro) {
+    echo "Recusado: {$erro->getMessage()}\n";
+}
+```
+
+Resultado:
+
+```text
+base     SELECT id, titulo FROM posts WHERE status = 'publicado' ORDER BY publicado_em DESC
+         []
+recentes SELECT id, titulo FROM posts WHERE status = 'publicado' ORDER BY publicado_em DESC LIMIT 3
+         []
+busca    SELECT id, titulo FROM posts WHERE status = 'publicado' AND categoria_id = :categoria AND titulo ILIKE :busca ORDER BY titulo ASC
+         {"categoria":1,"busca":"%php%"}
+Recusado: Não é possível ordenar por 'titulo; DROP TABLE posts'.
+```
+
+Repare em três detalhes. O tipo de retorno `static` significa "um objeto desta classe", o que mantém a interface fluente funcionando em classes filhas. Os valores vindos do usuário nunca entram no SQL: viram parâmetros, que o `execute()` do PDO vai receber, como no Capítulo 10. E a coluna de ordenação, que não pode ser parâmetro, passa por uma lista de permissões, a regra da seção 10.4.
+
+### Um único objeto por registro: o mapa de identidade
+
+Se o post 7 é carregado do banco em dois pontos da mesma requisição, o programa passa a ter dois objetos diferentes para o mesmo post, e uma alteração em um não aparece no outro. O padrão **Identity Map** resolve isso guardando os objetos já carregados por id (FOWLER, 2006). A versão abaixo usa dois recursos para não segurar objetos na memória sem necessidade: o `WeakReference` e o `WeakMap`, do PHP 8.0, que guardam uma referência "fraca", que não impede o PHP de liberar o objeto quando ninguém mais o usa:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+final class Usuario
+{
+    public function __construct(
+        public readonly int $id,
+        public string $nome,
+    ) {
+    }
+}
+
+/**
+ * Garante um único objeto por id enquanto ele estiver em uso (Identity Map).
+ * O WeakMap (PHP 8.0) guarda dados "presos" a um objeto sem impedir que o
+ * PHP o libere: quando ninguém mais usa o objeto, a entrada some sozinha.
+ */
+final class MapaDeUsuarios
+{
+    /** @var array<int, WeakReference<Usuario>> */
+    private array $porId = [];
+
+    /** @var WeakMap<Usuario, int> quantas vezes cada objeto foi pedido */
+    private WeakMap $acessos;
+
+    public private(set) int $consultasAoBanco = 0;
+
+    public function __construct(
+        private readonly Closure $carregarDoBanco,
+    ) {
+        $this->acessos = new WeakMap();
+    }
+
+    public function buscar(int $id): Usuario
+    {
+        $usuario = ($this->porId[$id] ?? null)?->get();
+
+        if ($usuario === null) {
+            $this->consultasAoBanco++;
+            $usuario = ($this->carregarDoBanco)($id);
+            $this->porId[$id] = WeakReference::create($usuario);
+        }
+
+        $this->acessos[$usuario] = ($this->acessos[$usuario] ?? 0) + 1;
+
+        return $usuario;
+    }
+
+    public function objetosVivos(): int
+    {
+        return count($this->acessos);
+    }
+}
+
+$mapa = new MapaDeUsuarios(fn (int $id): Usuario => new Usuario($id, "Usuário $id"));
+
+$a = $mapa->buscar(1);
+$b = $mapa->buscar(1);
+$c = $mapa->buscar(2);
+
+var_dump($a === $b); // o mesmo objeto, não uma cópia
+$a->nome = 'Maria';
+echo "Pelo \$b: {$b->nome}\n";
+echo "Consultas ao banco: {$mapa->consultasAoBanco}, objetos vivos: {$mapa->objetosVivos()}\n";
+
+unset($c); // ninguém mais usa o usuário 2...
+echo "Depois do unset: objetos vivos: {$mapa->objetosVivos()}\n"; // ...e ele saiu do mapa
+
+$mapa->buscar(2); // precisa ir ao banco de novo
+echo "Consultas ao banco: {$mapa->consultasAoBanco}\n";
+```
+
+Resultado:
+
+```text
+bool(true)
+Pelo $b: Maria
+Consultas ao banco: 2, objetos vivos: 2
+Depois do unset: objetos vivos: 1
+Consultas ao banco: 3
+```
+
+O mapa recebe uma `Closure` com o código que carrega um usuário. Assim, ele não sabe nada de banco de dados, e o exemplo pode usar uma função falsa no lugar do PDO. Essa ideia, receber as dependências em vez de criá-las, tem nome: **injeção de dependência**, assunto do Capítulo 18.
+
+### Objetos preguiçosos
+
+Alguns objetos são caros de criar: exigem uma consulta lenta, a leitura de um arquivo grande ou uma chamada a uma API. Se o programa cria vários e só usa alguns, o trabalho dos outros é desperdiçado. Desde o PHP 8.4, a própria linguagem oferece **objetos preguiçosos** (*lazy objects*): o objeto existe desde o início, com a classe certa, mas só é inicializado no primeiro acesso às suas propriedades (PHP GROUP, 2026j):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+final class Relatorio
+{
+    public array $linhas;
+
+    public function __construct(
+        public readonly string $nome,
+    ) {
+        echo "  (gerando o relatório '$nome': consulta lenta ao banco...)\n";
+        $this->linhas = ['jan' => 120, 'fev' => 98, 'mar' => 143];
+    }
+
+    public function total(): int
+    {
+        return array_sum($this->linhas);
+    }
+}
+
+// Um objeto "fantasma" (lazy ghost, PHP 8.4): existe desde já, mas só roda
+// o construtor no primeiro acesso a uma propriedade
+$criarPreguicoso = fn (string $nome): Relatorio => new ReflectionClass(Relatorio::class)
+    ->newLazyGhost(fn (Relatorio $relatorio) => $relatorio->__construct($nome));
+
+echo "Criando três relatórios...\n";
+$nomes = ['vendas', 'visitas', 'comentarios'];
+$relatorios = array_combine($nomes, array_map($criarPreguicoso, $nomes));
+
+echo 'É um Relatorio? ' . ($relatorios['vendas'] instanceof Relatorio ? 'sim' : 'não') . "\n";
+echo "Nenhum foi gerado ainda. Usando só o de visitas:\n";
+echo "Total de visitas: {$relatorios['visitas']->total()}\n";
+
+$reflexao = new ReflectionClass(Relatorio::class);
+foreach ($relatorios as $nome => $relatorio) {
+    // Perguntar à reflexão se o objeto já foi inicializado não o inicializa
+    $estado = $reflexao->isUninitializedLazyObject($relatorio) ? 'ainda não gerado' : 'gerado';
+    echo "  $nome: $estado\n";
+}
+```
+
+Resultado:
+
+```text
+Criando três relatórios...
+É um Relatorio? sim
+Nenhum foi gerado ainda. Usando só o de visitas:
+  (gerando o relatório 'visitas': consulta lenta ao banco...)
+Total de visitas: 361
+  vendas: ainda não gerado
+  visitas: gerado
+  comentarios: ainda não gerado
+```
+
+O `newLazyGhost()` cria um objeto "fantasma" e guarda a função que vai preenchê-lo. Para o resto do programa, ele é um `Relatorio` comum: passa no `instanceof` e no tipo dos parâmetros. Só quando alguém acessa uma propriedade, no caso dentro de `total()`, o PHP roda a função, como mostra a Figura 12.6.
+
+![Figura 12.6 – Um objeto preguiçoso sendo inicializado no primeiro uso](../figuras/cap12/objeto-preguicoso.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
+> **Boa prática:** objetos preguiçosos são uma ferramenta para bibliotecas, como as que carregam entidades do banco ou montam serviços em um container de dependências, e não para o dia a dia. No código da aplicação, prefira a solução mais simples: só criar o objeto quando for usá-lo.
+
+## 12.12 Projeto prático: as entidades do blog
 
 Chegou a hora de criar as primeiras classes do blog. Elas representam os dados das tabelas `usuarios` e `posts` do Capítulo 9, mas com comportamento: o objeto sabe as suas regras e não aceita ficar em um estado inválido. Classes assim, que representam as "coisas" do sistema e têm identidade própria, são chamadas de **entidades**.
 
 ### O desenho
 
-A Figura 12.5 mostra as duas entidades. As anotações entre `« »` indicam os recursos usados em cada propriedade: validação com hook `set`, escrita privada com `private(set)`, propriedade virtual com hook `get`.
+A Figura 12.7 mostra as duas entidades. As anotações entre `« »` indicam os recursos usados em cada propriedade: validação com hook `set`, escrita privada com `private(set)`, propriedade virtual com hook `get`.
 
-![Figura 12.5 – As entidades Usuario e Post](../figuras/cap12/diagrama-entidades.png)
+![Figura 12.7 – As entidades Usuario e Post](../figuras/cap12/diagrama-entidades.png)
 
 *Fonte: elaborada pelo autor (2026).*
 
@@ -1072,9 +1499,9 @@ Os pontos principais:
 - `publicar()` recebe a data como parâmetro, pela mesma razão do Capítulo 11: o comportamento não depende do relógio, e os testes do Capítulo 16 ficam simples.
 - O status ainda é um texto, com duas constantes. No Capítulo 13, ele vira um **enum**, um tipo feito para listas fixas de valores.
 
-A Figura 12.6 resume o ciclo de vida de um post.
+A Figura 12.8 resume o ciclo de vida de um post.
 
-![Figura 12.6 – O ciclo de vida de um post](../figuras/cap12/ciclo-do-post.png)
+![Figura 12.8 – O ciclo de vida de um post](../figuras/cap12/ciclo-do-post.png)
 
 *Fonte: elaborada pelo autor (2026).*
 
@@ -1144,9 +1571,9 @@ foreach ($tentativas as $descricao => $tentativa) {
 }
 ```
 
-O resultado está na Figura 12.7.
+O resultado está na Figura 12.9.
 
-![Figura 12.7 – As entidades do blog em ação](../figuras/cap12/terminal-demo.png)
+![Figura 12.9 – As entidades do blog em ação](../figuras/cap12/terminal-demo.png)
 
 *Fonte: elaborada pelo autor (2026).*
 
@@ -1195,9 +1622,9 @@ $publicados = array_filter($posts, fn (Post $post): bool => $post->estaPublicado
 echo "\n" . count($publicados) . ' de ' . count($posts) . " posts publicados.\n";
 ```
 
-O resultado, com os dados de exemplo do Capítulo 9, está na Figura 12.8.
+O resultado, com os dados de exemplo do Capítulo 9, está na Figura 12.10.
 
-![Figura 12.8 – Os posts do banco transformados em objetos](../figuras/cap12/terminal-banco.png)
+![Figura 12.10 – Os posts do banco transformados em objetos](../figuras/cap12/terminal-banco.png)
 
 *Fonte: elaborada pelo autor (2026).*
 
@@ -1215,6 +1642,8 @@ O resultado, com os dados de exemplo do Capítulo 9, está na Figura 12.8.
 - Property hooks (8.4) rodam código na leitura (`get`) e na escrita (`set`) de uma propriedade. Propriedades só com `get` são virtuais.
 - Métodos mágicos (`__toString`, `__invoke`, `__clone`, `__get`, `__set`, `__debugInfo`) são chamados pelo PHP em situações específicas.
 - `==` compara valores; `===` compara a identidade.
+- O nullsafe `?->` (8.0) interrompe a cadeia em `null` sem avaliar o resto; combinado com `??`, substitui vários `if`s. Não confunda `??` com `?:`.
+- Interfaces fluentes imutáveis, mapas de identidade com `WeakMap` e objetos preguiçosos (8.4) são técnicas avançadas que bibliotecas profissionais usam.
 
 ## Exercícios
 
@@ -1250,6 +1679,8 @@ As respostas estão na pasta `codigo/cap12/respostas` do repositório.
 
 EVANS, E. **Domain-Driven Design**: atacando as complexidades no coração do software. 3. ed. Rio de Janeiro: Alta Books, 2016.
 
+FOWLER, M. **Padrões de arquitetura de aplicações corporativas**. Porto Alegre: Bookman, 2006.
+
 PHP GROUP. **PHP 8.5 released!** [*S. l.*], 20 nov. 2025. Disponível em: https://www.php.net/releases/8.5/pt_BR.php. Acesso em: 6 dez. 2026.
 
 PHP GROUP. **Migrating from PHP 8.3.x to PHP 8.4.x**: new features. Manual do PHP. [*S. l.*], 2026a. Disponível em: https://www.php.net/manual/pt_BR/migration84.new-features.php. Acesso em: 6 dez. 2026.
@@ -1269,3 +1700,7 @@ PHP GROUP. **Properties**. Manual do PHP. [*S. l.*], 2026g. Disponível em: http
 PHP GROUP. **PHP 8.6 released!** [*S. l.*], 19 nov. 2026h. Disponível em: https://www.php.net/releases/8.6/pt_BR.php. Acesso em: 6 dez. 2026.
 
 PHP GROUP. **Object cloning**. Manual do PHP. [*S. l.*], 2026i. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.cloning.php. Acesso em: 6 dez. 2026.
+
+PHP GROUP. **Lazy objects**. Manual do PHP. [*S. l.*], 2026j. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.lazy-objects.php. Acesso em: 6 dez. 2026.
+
+PHP GROUP. **Nullsafe methods and properties**. Manual do PHP. [*S. l.*], 2026k. Disponível em: https://www.php.net/manual/pt_BR/language.oop5.basic.php#language.oop5.basic.nullsafe. Acesso em: 6 dez. 2026.

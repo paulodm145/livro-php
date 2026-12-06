@@ -1,0 +1,11 @@
+flowchart TB
+    A["$post->autor"] -->|"é um objeto"| B["?->endereco"]
+    B -->|"é um objeto"| C["?->cidade"]
+    C --> R1(["'Vitória'"])
+    A -->|"é null"| N(["null"])
+    B -->|"é null"| N
+    N --> D["?? 'não informada'"]
+    D --> R2(["'não informada'"])
+    style N fill:#fdecea,stroke:#b3261e
+    style R1 fill:#e6f4ea,stroke:#3c8d5a
+    style R2 fill:#e6f4ea,stroke:#3c8d5a
