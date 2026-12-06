@@ -1,0 +1,14 @@
+$ docker compose exec php php cap10/projeto/bin/migrar.php
+✔ 001-criar-contatos.sql
+✔ 002-adicionar-favorito.sql
+✔ 003-contatos-de-exemplo.sql
+3 migração(ões) aplicada(s).
+$ docker compose exec php php cap10/projeto/bin/migrar.php
+Nada a fazer: o banco já está atualizado.
+$ docker compose exec db psql -U livro -d livro -c "SELECT * FROM migracoes"
+            nome             |         executada_em          
+-----------------------------+-------------------------------
+ 001-criar-contatos.sql      | 2026-12-06 11:34:18.413777+00
+ 002-adicionar-favorito.sql  | 2026-12-06 11:34:18.420195+00
+ 003-contatos-de-exemplo.sql | 2026-12-06 11:34:18.42271+00
+(3 rows)

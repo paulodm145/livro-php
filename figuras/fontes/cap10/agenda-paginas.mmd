@@ -1,0 +1,11 @@
+flowchart TD
+    L["index.php<br/>lista, busca e paginação (GET)"]
+    L -- "+ Novo contato" --> FN["form.php<br/>cadastrar"]
+    L -- "Editar" --> FE["form.php?id=7<br/>editar"]
+    L -- "Excluir (POST + CSRF)" --> X["excluir.php"]
+    FN & FE & X --> S["src/contatos.php<br/>funções com PDO"]
+    S --> DB[("tabela contatos")]
+    FE -. "deu certo: 303 + mensagem flash" .-> V["index.php<br/>de volta à lista"]
+    FN -.-> V
+    X -.-> V
+    style V fill:#e6f4ea,stroke:#3c8d5a

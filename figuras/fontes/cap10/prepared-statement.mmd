@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant P as Seu código
+    participant B as PostgreSQL
+    P->>B: prepare: SELECT titulo FROM posts<br/>WHERE slug = $1
+    Note over B: analisa o SQL e monta o plano<br/>($1 é só um espaço para um valor)
+    B-->>P: comando preparado
+    P->>B: execute: $1 = 'novidades-do-php-86'
+    B-->>P: 1 linha
+    P->>B: execute: $1 = #quot;x' OR '1'='1#quot;
+    B-->>P: 0 linhas: o valor é comparado<br/>como texto, nunca vira SQL

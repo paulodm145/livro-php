@@ -1,0 +1,12 @@
+flowchart LR
+    A["Seu código PHP<br/>$pdo->prepare(...)<br/>$consulta->execute(...)"] --> B["PDO<br/>a mesma interface<br/>para qualquer banco"]
+    B --> C["Driver pdo_pgsql"]
+    B -.-> D["Driver pdo_mysql"]
+    B -.-> E["Driver pdo_sqlite"]
+    C --> F[("PostgreSQL<br/>serviço db, porta 5432")]
+    D -.-> G[("MySQL")]
+    E -.-> H[("arquivo .sqlite")]
+    style D fill:#f6f7f9,stroke:#9aa3b2,color:#777
+    style E fill:#f6f7f9,stroke:#9aa3b2,color:#777
+    style G fill:#f6f7f9,stroke:#9aa3b2,color:#777
+    style H fill:#f6f7f9,stroke:#9aa3b2,color:#777

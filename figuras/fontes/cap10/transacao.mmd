@@ -1,0 +1,8 @@
+flowchart TD
+    A["beginTransaction()"] --> B["INSERT INTO posts ... RETURNING id"]
+    B --> C["para cada tag:<br/>INSERT INTO tags ... ON CONFLICT DO SELECT<br/>INSERT INTO post_tag ..."]
+    C --> D{"Deu algum erro?"}
+    D -- "não" --> E["commit()<br/>post e tags ficam gravados juntos"]
+    D -- "sim" --> F["rollBack()<br/>nada do que foi feito fica no banco"]
+    style E fill:#e6f4ea,stroke:#3c8d5a
+    style F fill:#fdecea,stroke:#b3261e

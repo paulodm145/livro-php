@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+ .caixa { width: 380px; border: 1px solid #9aa3b2; border-radius: 8px; padding: 12px 14px; }
+ .caixa h3 { margin: 0 0 8px; font-size: 15px; }
+ .ruim h3 { color: #b3261e; } .bom h3 { color: #1e6b34; }
+ pre { margin: 6px 0; padding: 8px 10px; background: #f4f6f9; border-radius: 6px; font: 13px/1.45 "DejaVu Sans Mono", Menlo, monospace; white-space: pre-wrap; }
+ .valor { background: #fdf1dc; border-bottom: 2px solid #c98a12; }
+ .param { background: #e6f4ea; border-bottom: 2px solid #3c8d5a; }
+ .rotulo { font-size: 13px; color: #444; margin-top: 8px; }
+ .resultado { font-size: 13px; margin-top: 8px; font-weight: bold; }
+ .ruim .resultado { color: #b3261e; } .bom .resultado { color: #1e6b34; }
+</style></head><body>
+<div class="figura">
+ <p class="nota" style="margin:0 0 12px">Valor digitado pelo usuário: <span class="etiqueta">x' OR '1'='1</span></p>
+ <div class="linha">
+  <div class="caixa ruim"><h3>✘ Concatenando o valor no SQL</h3>
+   <div class="rotulo">O banco recebe um único texto:</div>
+   <pre>SELECT titulo FROM posts
+WHERE status = 'publicado'
+  AND slug = '<span class="valor">x' OR '1'='1</span>'</pre>
+   <div class="rotulo">A aspa do usuário fecha o texto e o <code>OR</code> vira parte do comando.</div>
+   <div class="resultado">Resultado: todos os posts, até o rascunho.</div>
+  </div>
+  <div class="caixa bom"><h3>✔ Prepared statement</h3>
+   <div class="rotulo">O banco recebe o comando…</div>
+   <pre>SELECT titulo FROM posts
+WHERE status = 'publicado'
+  AND slug = <span class="param">$1</span></pre>
+   <div class="rotulo">…e, separado, o valor:</div>
+   <pre><span class="param">$1</span> = "x' OR '1'='1"</pre>
+   <div class="resultado">Resultado: nenhum post com esse slug.</div>
+  </div>
+ </div>
+</div></body></html>
