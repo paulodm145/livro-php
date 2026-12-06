@@ -1,0 +1,7 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Rascunho : new Post(...)
+    Rascunho --> Rascunho : editar()<br/>o slug acompanha o título
+    Rascunho --> Publicado : publicar($agora)<br/>grava publicadoEm
+    Publicado --> Publicado : editar()<br/>o slug não muda
+    Publicado --> Rascunho : voltarParaRascunho()<br/>apaga publicadoEm

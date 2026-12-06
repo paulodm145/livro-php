@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+ .lado { width: 430px; } .lado h3 { margin: 0 0 8px; font-size: 15px; }
+ pre { margin: 0; padding: 12px 14px; background: #f4f6f9; border: 1px solid #c9d0dc; border-radius: 8px; font: 13.5px/1.55 "DejaVu Sans Mono", Menlo, monospace; }
+ .a { background: #fde2c4; } .b { background: #d6e8fb; } .c { background: #dcf1e1; }
+ .kw { color: #7b2fa8; }
+</style></head><body>
+<div class="figura"><div class="linha">
+ <div class="lado"><h3>Sem promoção: cada propriedade aparece 3 vezes</h3>
+<pre><span class="kw">class</span> Categoria
+{
+    <span class="kw">public</span> string <span class="a">$nome</span>;
+    <span class="kw">public</span> string <span class="b">$slug</span>;
+
+    <span class="kw">public function</span> __construct(
+        string <span class="a">$nome</span>,
+        string <span class="b">$slug</span>,
+    ) {
+        $this-&gt;<span class="a">nome</span> = $nome;
+        $this-&gt;<span class="b">slug</span> = $slug;
+    }
+}</pre></div>
+ <div class="seta">➜</div>
+ <div class="lado"><h3>Com promoção (PHP 8.0): uma vez só</h3>
+<pre><span class="kw">class</span> Categoria
+{
+    <span class="kw">public function</span> __construct(
+        <span class="kw">public</span> string <span class="a">$nome</span>,
+        <span class="kw">public</span> string <span class="b">$slug</span>,
+    ) {
+    }
+}</pre>
+ <p class="nota">A visibilidade antes do parâmetro faz o PHP<br>declarar a propriedade e guardar o valor nela.</p></div>
+</div></div></body></html>

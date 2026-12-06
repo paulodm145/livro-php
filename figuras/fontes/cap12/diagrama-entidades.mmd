@@ -1,0 +1,35 @@
+classDiagram
+    direction LR
+    class Usuario {
+        +PAPEL_ADMIN = 'admin'$
+        +PAPEL_AUTOR = 'autor'$
+        +nome: string «set valida»
+        +email: string «set valida»
+        +papel: string «private set»
+        +ehAdmin: bool «virtual»
+        +id: ?int «private set»
+        -senhaHash: string
+        +cadastrar(nome, email, senha, papel)$ Usuario
+        +reconstituir(linha)$ Usuario
+        +confereSenha(senha) bool
+        +trocarSenha(atual, nova) void
+        +promoverAAdmin() void
+    }
+    class Post {
+        +RASCUNHO = 'rascunho'$
+        +PUBLICADO = 'publicado'$
+        +titulo: string «private set, valida»
+        +conteudo: string «private set, valida»
+        +slug: string «private set»
+        +status: string «private set»
+        +publicadoEm: ?DateTimeImmutable «private set»
+        +autorId: int «readonly»
+        +resumo: string «virtual»
+        +minutosDeLeitura: int «virtual»
+        +estaPublicado: bool «virtual»
+        +reconstituir(linha)$ Post
+        +editar(titulo, conteudo) void
+        +publicar(agora) void
+        +voltarParaRascunho() void
+    }
+    Post "0..*" --> "1" Usuario : autorId

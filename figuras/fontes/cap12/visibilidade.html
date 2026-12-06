@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style> td.s { color: #1e6b34; font-weight: bold; text-align: center; } td.n { color: #b3261e; text-align: center; } code { font-size: 13px; } th { text-align: center; } th:first-child { text-align: left; }</style></head><body>
+<div class="figura"><table>
+<tr><th rowspan="2">Declaração</th><th colspan="2">Dentro da classe</th><th colspan="2">Fora da classe</th><th rowspan="2">Uso típico</th></tr>
+<tr><th>lê</th><th>escreve</th><th>lê</th><th>escreve</th></tr>
+<tr><td><code>public</code></td><td class="s">✔</td><td class="s">✔</td><td class="s">✔</td><td class="s">✔</td><td>dado livre, sem regra</td></tr>
+<tr><td><code>private</code></td><td class="s">✔</td><td class="s">✔</td><td class="n">✘</td><td class="n">✘</td><td>detalhe interno (hash da senha)</td></tr>
+<tr class="destaque"><td><code>public private(set)</code></td><td class="s">✔</td><td class="s">✔</td><td class="s">✔</td><td class="n">✘</td><td>estado que muda por métodos (status)</td></tr>
+<tr><td><code>public readonly</code></td><td class="s">✔</td><td class="s">1 vez</td><td class="s">✔</td><td class="n">✘</td><td>dado que nunca muda (autor do post)</td></tr>
+<tr><td><code>public</code> com hook <code>set</code></td><td class="s">✔</td><td class="s">validado</td><td class="s">✔</td><td class="s">validado</td><td>dado livre, mas com regra (e-mail)</td></tr>
+</table>
+<p class="nota" style="margin-top:10px"><code>protected</code> e <code>protected(set)</code> funcionam como <code>private</code>, mas liberam também as classes filhas (Capítulo 13).</p>
+</div></body></html>

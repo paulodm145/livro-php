@@ -1,0 +1,8 @@
+$ docker compose exec php php cap12/projeto/bin/carregar-do-banco.php
+03/12/2026 Arrays em PHP: guia prático, por João Pereira (1 min)
+01/12/2026 Por que escolhi o PostgreSQL, por João Pereira (1 min)
+25/11/2026 Docker para quem está começando, por Maria Silva (1 min)
+20/11/2026 Novidades do PHP 8.6, por Maria Silva (1 min)
+rascunho   Índices no PostgreSQL, por Maria Silva (1 min)
+
+4 de 5 posts publicados.

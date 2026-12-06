@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant C as Seu código
+    participant H as hook set de $email
+    participant P as valor guardado
+    C->>H: $usuario->email = ' MARIA@Exemplo.com '
+    Note over H: trim() e mb_strtolower()
+    Note over H: filter_var(): é um e-mail válido?
+    H->>P: $this->email = 'maria@exemplo.com'
+    C->>H: $usuario->email = 'isso não é e-mail'
+    H-->>C: InvalidArgumentException
+    Note over P: continua 'maria@exemplo.com'

@@ -53,5 +53,6 @@ node capturar-telas.mjs html ../figuras/fontes/cap09/joins.html ../figuras/cap09
 | 9 | SQL e PostgreSQL |
 | 10 | PHP e PostgreSQL com PDO |
 | 11 | Introdução à POO: pensando em objetos |
+| 12 | Classes e objetos |
 
 Livro em andamento: novos capítulos são adicionados à medida que são escritos.

@@ -1,0 +1,22 @@
+$ docker compose exec php php cap12/projeto/demo.php
+Maria Silva <maria@exemplo.com>, admin? sim
+João Pereira <joao@exemplo.com>, admin? não
+Senha da Maria confere? sim
+Usuario Object
+(
+    [id] => 1
+    [nome] => Maria Silva
+    [email] => maria@exemplo.com
+    [papel] => admin
+)
+
+"Property hooks na prática" → /property-hooks-na-pratica (rascunho, 3 min de leitura)
+Resumo: Os property hooks do PHP 8.4 validam valores na hora da escrita. Os property hooks do PHP 8.4 validam valores na hora...
+Editado: /property-hooks-e-visibilidade-assimetrica
+Publicado em 06/12/2026 09:00: "Property hooks e visibilidade assimétrica no PHP 8.4" → /property-hooks-e-visibilidade-assimetrica
+
+título vazio          → O título deve ter de 1 a 200 caracteres.
+mudar o status direto → Cannot modify private(set) property Post::$status from global scope
+papel inexistente     → Papel inválido: superusuario
+senha curta           → A senha precisa de pelo menos 8 caracteres.
+id duas vezes         → Este post já tem id.

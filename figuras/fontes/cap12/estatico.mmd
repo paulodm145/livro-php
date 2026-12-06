@@ -1,0 +1,7 @@
+flowchart TB
+    C["classe Senha<br/>━━━━━━━━━━<br/>const TAMANHO_MINIMO = 8<br/>static $geradas = 2<br/>━━━━━━━━━━<br/>static aPartirDoTexto()"]
+    O1["objeto $senha1<br/>hash = '$2y$12$Qm…'<br/>confere()"]
+    O2["objeto $senha2<br/>hash = '$2y$12$7d…'<br/>confere()"]
+    C -- "Senha::aPartirDoTexto(...)" --> O1
+    C -- "Senha::aPartirDoTexto(...)" --> O2
+    style C fill:#fff8d6,stroke:#a8932a
