@@ -1,0 +1,40 @@
+classDiagram
+    direction LR
+    class Biblioteca {
+        -acervo: array
+        -emprestimos: array
+        +cadastrar(livro) void
+        +emprestar(codigo, leitor, data) Emprestimo
+        +devolver(emprestimo, data) int
+        +atrasados(hoje) array
+    }
+    class Emprestimo {
+        +retirada: DateTimeImmutable
+        +prazo: DateTimeImmutable
+        -devolvidoEm: ?DateTimeImmutable
+        +estaAberto() bool
+        +diasDeAtraso(hoje) int
+        +multaEmCentavos(hoje) int
+        +registrarDevolucao(data) void
+    }
+    class Livro {
+        +codigo: string
+        +titulo: string
+        +autor: string
+        -disponivel: bool
+        +estaDisponivel() bool
+        +marcarComoEmprestado() void
+        +marcarComoDevolvido() void
+    }
+    class Leitor {
+        +nome: string
+        +email: string
+        -emprestimosAbertos: array
+        +podePegarEmprestado() bool
+        +registrarEmprestimo(emprestimo) void
+        +registrarDevolucao(emprestimo) void
+    }
+    Biblioteca "1" o-- "0..*" Livro : acervo
+    Biblioteca "1" *-- "0..*" Emprestimo : registra
+    Emprestimo "0..*" --> "1" Livro : de
+    Emprestimo "0..*" --> "1" Leitor : para

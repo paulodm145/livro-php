@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+ .classe { border: 2px solid #2f4f9e; border-radius: 6px; width: 250px; background: #e8eef9; }
+ .classe div { padding: 6px 12px; font: 14px "DejaVu Sans Mono", Menlo, monospace; }
+ .classe .nome { font-weight: bold; text-align: center; border-bottom: 1px solid #2f4f9e; font-family: Helvetica, Arial, sans-serif; font-size: 15px; }
+ .classe .props { border-bottom: 1px solid #2f4f9e; }
+ .objetos { display: flex; flex-direction: column; gap: 10px; }
+ .obj { border: 1.5px dashed #555; border-radius: 10px; padding: 8px 12px; font: 13px "DejaVu Sans Mono", Menlo, monospace; background: #fff; width: 300px; }
+ .obj b { font-family: Helvetica, Arial, sans-serif; color: #2f4f9e; }
+ .rotulo { font-size: 13px; color: #444; text-align: center; margin-top: 6px; }
+</style></head><body>
+<div class="figura">
+ <div class="linha">
+  <div><div class="classe">
+    <div class="nome">Livro</div>
+    <div class="props">titulo: string<br>autor: string<br>disponivel: bool</div>
+    <div>descricao(): string</div>
+   </div><p class="rotulo">a <b>classe</b>: o molde</p></div>
+  <div class="seta">➜<br><span style="font-size:13px">new</span></div>
+  <div><div class="objetos">
+    <div class="obj"><b>$livro1</b><br>titulo = "Dom Casmurro"<br>autor = "Machado de Assis"<br>disponivel = true</div>
+    <div class="obj"><b>$livro2</b><br>titulo = "Vidas Secas"<br>autor = "Graciliano Ramos"<br>disponivel = false</div>
+   </div><p class="rotulo">os <b>objetos</b>: cada um com os seus dados</p></div>
+ </div>
+</div></body></html>

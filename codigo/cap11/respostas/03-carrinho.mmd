@@ -1,0 +1,27 @@
+classDiagram
+    direction LR
+    class Produto {
+        +string nome
+        +int precoEmCentavos
+    }
+    class ItemDoCarrinho {
+        +Produto produto
+        -int quantidade
+        +aumentar(int quantidade) void
+        +subtotalEmCentavos() int
+    }
+    class Carrinho {
+        -array itens
+        +adicionar(Produto produto, int quantidade) void
+        +remover(Produto produto) void
+        +totalEmCentavos() int
+        +estaVazio() bool
+    }
+    class Cupom {
+        +string codigo
+        +int percentual
+        +descontoSobre(int valorEmCentavos) int
+    }
+    Carrinho "1" *-- "0..*" ItemDoCarrinho : contém
+    ItemDoCarrinho "0..*" --> "1" Produto : refere-se a
+    Carrinho "0..*" --> "0..1" Cupom : aplica

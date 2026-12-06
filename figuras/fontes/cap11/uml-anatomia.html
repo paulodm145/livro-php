@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+ .classe { border: 2px solid #2f4f9e; border-radius: 4px; width: 480px; background: #e8eef9; }
+ .classe div { padding: 7px 12px; font: 14px/1.6 "DejaVu Sans Mono", Menlo, monospace; }
+ .classe .nome { font-weight: bold; text-align: center; border-bottom: 1px solid #2f4f9e; font-family: Helvetica, Arial, sans-serif; }
+ .classe .props { border-bottom: 1px solid #2f4f9e; }
+ .notas { display: flex; flex-direction: column; justify-content: space-around; font-size: 14px; }
+ .notas p { margin: 0; padding: 6px 10px; border-left: 3px solid #2f4f9e; }
+ .legenda td, .legenda th { font-size: 13px; }
+</style></head><body>
+<div class="figura">
+ <div class="linha" style="align-items:stretch">
+  <div class="classe">
+   <div class="nome">Livro</div>
+   <div class="props">+ codigo: string<br>+ titulo: string<br>− disponivel: bool</div>
+   <div>+ estaDisponivel(): bool<br>+ marcarComoEmprestado(): void</div>
+  </div>
+  <div class="notas">
+   <p>① <b>nome</b> da classe</p>
+   <p>② <b>atributos</b> (propriedades): visibilidade, nome e tipo</p>
+   <p>③ <b>operações</b> (métodos): visibilidade, nome, parâmetros e tipo de retorno</p>
+  </div>
+  <table class="legenda"><tr><th>Símbolo</th><th>Visibilidade</th></tr>
+   <tr><td>+</td><td>public</td></tr><tr><td>−</td><td>private</td></tr><tr><td>#</td><td>protected</td></tr></table>
+ </div>
+</div></body></html>

@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant S as biblioteca.php
+    participant B as Biblioteca
+    participant L as Livro
+    participant R as Leitor
+    participant E as Emprestimo
+    S->>B: emprestar('L001', $ana, $data)
+    B->>L: estaDisponivel()?
+    L-->>B: true
+    B->>R: podePegarEmprestado()?
+    R-->>B: true
+    B->>E: new Emprestimo($livro, $ana, $data)
+    Note over E: calcula o prazo
+    B->>L: marcarComoEmprestado()
+    B->>R: registrarEmprestimo($emprestimo)
+    B-->>S: $emprestimo

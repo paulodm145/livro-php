@@ -1,0 +1,19 @@
+$ docker compose exec php php cap11/projeto/biblioteca.php
+Acervo: 4 livros
+
+Ana pegou "Dom Casmurro" em 02/11, prazo até 16/11
+Ana pegou "Vidas Secas" em 20/11, prazo até 04/12
+Bruno pegou "A Hora da Estrela" em 25/11, prazo até 09/12
+Disponíveis agora: 1
+
+Bruno tenta pegar "Dom Casmurro":
+  Recusado: "Dom Casmurro" já está emprestado.
+
+Atrasados em 06/12/2026:
+  "Dom Casmurro" com Ana: 20 dia(s), multa até agora de R$ 20,00
+  "Vidas Secas" com Ana: 2 dia(s), multa até agora de R$ 2,00
+
+Ana devolveu "Dom Casmurro". Multa: R$ 20,00
+Bruno devolveu "A Hora da Estrela". Multa: R$ 0,00
+Ana ainda tem 1 empréstimo(s); disponíveis: 3
+Bruno pegou "Dom Casmurro", prazo até 20/12

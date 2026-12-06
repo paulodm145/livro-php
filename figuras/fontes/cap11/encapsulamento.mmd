@@ -1,0 +1,13 @@
+flowchart LR
+    C["Código de fora<br/>da classe"]
+    subgraph L["objeto Livro"]
+        direction TB
+        M1["public emprestar()"]
+        M2["public devolver()"]
+        M3["public estaDisponivel()"]
+        D[("private $disponivel")]
+        M1 & M2 & M3 --> D
+    end
+    C --> M1 & M2 & M3
+    C -. "acesso direto:<br/>Error" .-x D
+    style D fill:#fff8d6,stroke:#a8932a

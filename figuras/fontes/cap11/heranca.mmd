@@ -1,0 +1,21 @@
+classDiagram
+    class ItemDoAcervo {
+        +string titulo
+        +prazoEmDias() int
+        +descricao() string
+    }
+    class Livro
+    class Revista {
+        +int edicao
+        +prazoEmDias() int
+        +descricao() string
+    }
+    class Dvd {
+        +prazoEmDias() int
+    }
+    ItemDoAcervo <|-- Livro
+    ItemDoAcervo <|-- Revista
+    ItemDoAcervo <|-- Dvd
+    note for Livro "herda tudo: prazo de 14 dias"
+    note for Revista "sobrescreve: 7 dias"
+    note for Dvd "sobrescreve: 3 dias"
