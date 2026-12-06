@@ -1,0 +1,51 @@
+erDiagram
+    usuarios ||--o{ posts : "escreve"
+    categorias |o--o{ posts : "agrupa"
+    posts ||--o{ post_tag : "tem"
+    tags ||--o{ post_tag : "marca"
+    posts ||--o{ comentarios : "recebe"
+
+    usuarios {
+        bigint id PK
+        text nome
+        text email UK
+        text senha_hash
+        text papel
+        timestamptz criado_em
+    }
+    categorias {
+        bigint id PK
+        text nome
+        text slug UK
+    }
+    posts {
+        bigint id PK
+        bigint autor_id FK
+        bigint categoria_id FK
+        text titulo
+        text slug UK
+        text resumo
+        text conteudo
+        text status
+        timestamptz publicado_em
+        timestamptz criado_em
+        timestamptz atualizado_em
+    }
+    tags {
+        bigint id PK
+        text nome UK
+        text slug UK
+    }
+    post_tag {
+        bigint post_id PK,FK
+        bigint tag_id PK,FK
+    }
+    comentarios {
+        bigint id PK
+        bigint post_id FK
+        text nome
+        text email
+        text conteudo
+        boolean aprovado
+        timestamptz criado_em
+    }

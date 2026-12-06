@@ -1,0 +1,23 @@
+# Acrescenta o pgAdmin ao ambiente do Capítulo 2.
+# Copie este arquivo e o servers.json para a pasta ambiente-nginx.
+# O Docker Compose junta este arquivo ao compose.yaml automaticamente.
+services:
+  pgadmin:
+    image: dpage/pgadmin4:9
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@exemplo.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      # Entra direto, sem pedir a senha mestra a cada login (só em desenvolvimento)
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      # Escuta só em IPv4: evita erro em máquinas sem IPv6
+      PGADMIN_LISTEN_ADDRESS: 0.0.0.0
+    volumes:
+      - ./servers.json:/pgadmin4/servers.json:ro
+      - dados-pgadmin:/var/lib/pgadmin
+    depends_on:
+      - db
+
+volumes:
+  dados-pgadmin:

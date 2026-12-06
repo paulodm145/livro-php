@@ -22,6 +22,7 @@ ferramentas/gerar-figuras.sh cap07      # só os de um capítulo
 cd ferramentas && npm i playwright-core
 node capturar-telas.mjs terminal ../figuras/fontes/cap04/terminal-adivinhacao.txt ../figuras/cap04/terminal-adivinhacao.png Terminal 760
 node capturar-telas.mjs navegador http://localhost:8000 ../figuras/cap07/tela-contato-vazio.png localhost:8000 640
+node capturar-telas.mjs html ../figuras/fontes/cap09/joins.html ../figuras/cap09/joins.png - 1100
 ```
 
 ## Como usar o código
@@ -49,5 +50,6 @@ node capturar-telas.mjs navegador http://localhost:8000 ../figuras/cap07/tela-co
 | 6 | Funções |
 | 7 | PHP na web: formulários, sessões e upload |
 | 8 | Textos, datas, arquivos e JSON |
+| 9 | SQL e PostgreSQL |
 
 Livro em andamento: novos capítulos são adicionados à medida que são escritos.

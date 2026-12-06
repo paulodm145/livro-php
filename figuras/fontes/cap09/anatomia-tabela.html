@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+.anot { position: relative; padding: 70px 10px 60px 250px; }
+.rot { position: absolute; font-size: 13px; }
+.rot span { display: inline-block; padding: 4px 10px; border-radius: 12px; background: #fff8d6; border: 1px solid #a8932a; }
+</style></head><body>
+<div class="figura"><div class="anot">
+  <div class="rot" style="top:8px; left:360px">⬇ <span><b>Colunas</b>: o nome e o tipo de cada informação</span></div>
+  <div class="rot" style="top:120px; left:0"><span><b>Chave primária</b>: não se repete</span> ➡</div>
+  <div class="rot" style="top:162px; left:2px"><span><b>Linha</b> (registro): um livro</span> ➡</div>
+  <div class="bloco"><h3>livros</h3>
+  <table>
+    <tr><th>id</th><th>titulo</th><th>autor</th><th>paginas</th><th>preco_centavos</th></tr>
+    <tr><td class="num" style="background:#fdf1dc">1</td><td>Dom Casmurro</td><td>Machado de Assis</td><td class="num">256</td><td class="num">2990</td></tr>
+    <tr class="destaque"><td class="num">2</td><td>O Cortiço</td><td>Aluísio Azevedo</td><td class="num">304</td><td class="num">3490</td></tr>
+    <tr><td class="num">3</td><td>Memórias Póstumas de Brás Cubas</td><td>Machado de Assis</td><td class="num">208</td><td class="num">2790</td></tr>
+    <tr><td class="num">4</td><td>Vidas Secas</td><td>Graciliano Ramos</td><td class="num">176</td><td class="num">3990</td></tr>
+  </table></div>
+  <div class="rot" style="bottom:12px; left:480px">⬆ <span>Cada célula guarda <b>um</b> valor, do tipo da coluna</span></div>
+</div></div></body></html>

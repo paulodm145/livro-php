@@ -4,6 +4,8 @@
 // Uso:
 //   node capturar-telas.mjs navegador <url-ou-arquivo.html> <saida.png> <url-exibida> [largura]
 //   node capturar-telas.mjs terminal  <arquivo.txt>         <saida.png> [titulo]  [largura]
+//   node capturar-telas.mjs html      <arquivo.html>        <saida.png> [-]       [largura]
+//     (modo html: captura o elemento .figura de uma página própria, sem moldura)
 //
 // Requer: npm i playwright-core  (usa o Chrome instalado no sistema)
 import { chromium } from 'playwright-core';
@@ -59,8 +61,15 @@ if (modo === 'navegador') {
       <pre>${formatarTerminal(texto)}</pre>
     </div></body></html>`;
   await page.setContent(html, { waitUntil: 'load' });
+} else if (modo === 'html') {
+  await page.setViewportSize({ width: Number(largura), height: 600 });
+  await page.goto(pathToFileURL(resolve(entrada)).href);
+  await page.locator('.figura').screenshot({ path: saida });
+  await browser.close();
+  console.log(`→ ${saida}`);
+  process.exit(0);
 } else {
-  console.error('Modo desconhecido. Use "navegador" ou "terminal".');
+  console.error('Modo desconhecido. Use "navegador", "terminal" ou "html".');
   process.exit(1);
 }
 

@@ -1,0 +1,30 @@
+$ docker compose exec db psql -U livro -d livro
+psql (19.0)
+Type "help" for help.
+
+livro=# [[\dt]]
+            List of tables
+ Schema |    Name     | Type  | Owner 
+--------+-------------+-------+-------
+ public | categorias  | table | livro
+ public | comentarios | table | livro
+ public | emprestimos | table | livro
+ public | leitores    | table | livro
+ public | livros      | table | livro
+ public | post_tag    | table | livro
+ public | posts       | table | livro
+ public | tags        | table | livro
+ public | usuarios    | table | livro
+(9 rows)
+
+livro=# [[SELECT titulo, status FROM posts ORDER BY id;]]
+             titulo              |  status   
+---------------------------------+-----------
+ Novidades do PHP 8.6            | publicado
+ Docker para quem está começando | publicado
+ Por que escolhi o PostgreSQL    | publicado
+ Arrays em PHP: guia prático     | publicado
+ Índices no PostgreSQL           | rascunho
+(5 rows)
+
+livro=# [[\q]]

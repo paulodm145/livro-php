@@ -1,0 +1,21 @@
+erDiagram
+    leitores ||--o{ emprestimos : "pega"
+    livros ||--o{ emprestimos : "é emprestado em"
+    leitores {
+        bigint id PK
+        text nome
+        text email UK
+    }
+    emprestimos {
+        bigint id PK
+        bigint leitor_id FK
+        bigint livro_id FK
+        date emprestado_em
+        date devolvido_em
+    }
+    livros {
+        bigint id PK
+        text titulo
+        text autor
+        integer preco_centavos
+    }

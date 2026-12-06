@@ -1,0 +1,15 @@
+/* Estilo comum das figuras feitas em HTML (tabelas de banco de dados) */
+body { margin: 0; padding: 20px; background: #fff; font-family: Helvetica, Arial, sans-serif; color: #1a1a1a; }
+.figura { display: inline-block; padding: 16px; background: #fff; }
+.linha { display: flex; gap: 28px; align-items: flex-start; }
+.bloco h3 { margin: 0 0 6px; font-size: 15px; font-family: "DejaVu Sans Mono", Menlo, monospace; color: #2f4f9e; }
+.bloco p.sub { margin: -2px 0 8px; font-size: 13px; color: #555; }
+table { border-collapse: collapse; font-size: 14px; }
+th, td { border: 1px solid #9aa3b2; padding: 6px 10px; text-align: left; }
+th { background: #dbe5fb; font-family: "DejaVu Sans Mono", Menlo, monospace; font-size: 13px; }
+td.num { text-align: right; }
+tr.destaque td { background: #fdf1dc; }
+td.nulo { color: #888; font-style: italic; }
+.seta { align-self: center; font-size: 28px; color: #333; }
+.nota { font-size: 13px; color: #333; }
+.etiqueta { display: inline-block; padding: 4px 10px; border-radius: 12px; background: #fff8d6; border: 1px solid #a8932a; font-size: 13px; }

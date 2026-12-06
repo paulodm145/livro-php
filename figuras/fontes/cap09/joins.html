@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css"></head><body>
+<div class="figura">
+ <div class="linha">
+  <div class="bloco"><h3>leitores</h3><table>
+    <tr><th>id</th><th>nome</th></tr>
+    <tr><td class="num">1</td><td>Ana</td></tr>
+    <tr><td class="num">2</td><td>Bruno</td></tr>
+    <tr class="destaque"><td class="num">3</td><td>Carla</td></tr></table></div>
+  <div class="bloco"><h3>emprestimos</h3><table>
+    <tr><th>leitor_id</th><th>livro</th></tr>
+    <tr><td class="num">1</td><td>Vidas Secas</td></tr>
+    <tr><td class="num">1</td><td>Dom Casmurro</td></tr>
+    <tr><td class="num">2</td><td>A Hora da Estrela</td></tr></table></div>
+  <div class="seta">➜</div>
+  <div class="bloco"><h3>INNER JOIN</h3><p class="sub">só as linhas que têm par</p><table>
+    <tr><th>nome</th><th>livro</th></tr>
+    <tr><td>Ana</td><td>Vidas Secas</td></tr>
+    <tr><td>Ana</td><td>Dom Casmurro</td></tr>
+    <tr><td>Bruno</td><td>A Hora da Estrela</td></tr></table></div>
+  <div class="bloco"><h3>LEFT JOIN</h3><p class="sub">todos os leitores, com ou sem par</p><table>
+    <tr><th>nome</th><th>livro</th></tr>
+    <tr><td>Ana</td><td>Vidas Secas</td></tr>
+    <tr><td>Ana</td><td>Dom Casmurro</td></tr>
+    <tr><td>Bruno</td><td>A Hora da Estrela</td></tr>
+    <tr class="destaque"><td>Carla</td><td class="nulo">NULL</td></tr></table></div>
+ </div>
+ <p class="nota" style="margin-top:14px">A ligação é feita pela condição <code>ON emprestimos.leitor_id = leitores.id</code>. Carla não tem empréstimos: some no INNER JOIN e aparece com NULL no LEFT JOIN.</p>
+</div></body></html>

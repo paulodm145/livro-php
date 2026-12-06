@@ -1,0 +1,9 @@
+flowchart LR
+    P1["post 1<br/>Novidades do PHP 8.6"] --- PT1["post_tag<br/>(1, php)"] --- T1["tag<br/>php"]
+    P1 --- PT2["post_tag<br/>(1, php 8.6)"] --- T2["tag<br/>php 8.6"]
+    P4["post 4<br/>Arrays em PHP"] --- PT3["post_tag<br/>(4, php)"] --- T1
+    P4 --- PT4["post_tag<br/>(4, iniciantes)"] --- T3["tag<br/>iniciantes"]
+    style PT1 fill:#f6f7f9,stroke:#9aa3b2
+    style PT2 fill:#f6f7f9,stroke:#9aa3b2
+    style PT3 fill:#f6f7f9,stroke:#9aa3b2
+    style PT4 fill:#f6f7f9,stroke:#9aa3b2
