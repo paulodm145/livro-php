@@ -1,0 +1,10 @@
+flowchart TB
+    subgraph N["Variação com Nginx: 3 contêineres"]
+        direction LR
+        N1["nginx<br/>servidor web"] --> N2["php<br/>PHP-FPM"] --> N3["db<br/>PostgreSQL"]
+    end
+    subgraph A["Variação com Apache: 2 contêineres"]
+        direction LR
+        A1["app<br/>Apache + PHP"] --> A3["db<br/>PostgreSQL"]
+    end
+    N ~~~ A

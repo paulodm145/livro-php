@@ -49,6 +49,12 @@ echo $livro['titulo'] . "\n";  // PHP Moderno
 - Em um **array indexado**, o PHP numera os itens automaticamente, **começando do zero**. O primeiro item é `$cores[0]`, e o último, em uma lista de três, é `$cores[2]`.
 - Em um **array associativo**, cada valor tem um nome, como `'titulo'`. Ele funciona como uma ficha, em que cada campo tem um rótulo.
 
+A Figura 5.1 mostra os dois arrays do exemplo: cada valor fica guardado junto da sua chave.
+
+![Figura 5.1 – Um array indexado e um array associativo](../figuras/cap05/arrays-indexado-associativo.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
 A função `count()` devolve o número de itens. Para ver o conteúdo inteiro de um array, use `print_r()`, mais fácil de ler, ou `var_dump()`, que também mostra os tipos:
 
 ```php
@@ -395,7 +401,11 @@ var_dump(array_all($produtos, fn (array $p) => $p['preco'] < 1000));   // bool(t
 
 ## 5.10 Transformando arrays: `map`, `filter` e `reduce`
 
-Três funções resolvem a maior parte do trabalho com coleções. Entendê-las bem muda a forma como você escreve código.
+Três funções resolvem a maior parte do trabalho com coleções. Entendê-las bem muda a forma como você escreve código. A Figura 5.2 resume o que cada uma faz com a mesma lista de números.
+
+![Figura 5.2 – O que array_map, array_filter e array_reduce fazem](../figuras/cap05/map-filter-reduce.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 ### `array_map()`: transformar cada item
 
@@ -873,32 +883,11 @@ Três detalhes merecem atenção:
 docker compose exec php php cap05/projeto/tarefas.php
 ```
 
-```text
-Opção: 2
-Mais importantes primeiro? (s/n): s
+A Figura 5.3 mostra um trecho de uso do programa, depois de cadastrar quatro tarefas e concluir a primeira. O que o usuário digitou aparece destacado.
 
-[x] #1 Instalar o Docker (alta)
-[ ] #3 Fazer os exercícios (alta)
-[ ] #2 Ler o capítulo de arrays (media)
-[ ] #4 Organizar a mesa (baixa)
+![Figura 5.3 – A lista de tarefas em uso](../figuras/cap05/terminal-tarefas.png)
 
-Opção: 4
-Buscar por: array
-
-[ ] #2 Ler o capítulo de arrays (media)
-
-Opção: 5
-Número da tarefa: 3
-Tarefa #3 concluída.
-
-Opção: 7
-
-Total: 4 | Concluídas: 2 (50%)
-  alta: 2
-  media: 1
-  baixa: 1
-Nenhuma tarefa de prioridade alta pendente.
-```
+*Fonte: elaborada pelo autor (2026).*
 
 ## Resumo
 

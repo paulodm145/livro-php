@@ -61,6 +61,12 @@ E os códigos de status mais comuns são:
 
 Um detalhe é a chave de tudo o que vem neste capítulo: **o HTTP não tem memória**. Cada requisição chega ao servidor sozinha, sem nenhuma ligação com a anterior. O seu script PHP começa do zero a cada página aberta, e todas as variáveis desaparecem quando ele termina. Para lembrar quem é o visitante, se ele fez login ou o que ele colocou no carrinho, existem os **cookies** e as **sessões**, que você vai conhecer nas seções 7.7 e 7.8.
 
+A Figura 7.1 mostra duas requisições seguidas ao mesmo formulário. Para o PHP, elas não têm nenhuma ligação.
+
+![Figura 7.1 – Cada requisição é independente](../figuras/cap07/http-requisicao-resposta.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
 ## 7.2 Como rodar os exemplos deste capítulo
 
 Copie a pasta `cap07` para dentro da pasta do ambiente (`ambiente-nginx`), como nos capítulos anteriores. Desta vez, os exemplos são páginas web, e não programas de terminal. Para abri-los no navegador, use o servidor embutido do PHP, que você conheceu no Capítulo 1, rodando dentro do contêiner:
@@ -300,6 +306,12 @@ A solução é o padrão **Post/Redirect/Get** (PRG):
 2. O PHP processa os dados e, se der tudo certo, responde com um **redirecionamento** em vez de uma página.
 3. O navegador segue o redirecionamento com um novo `GET`. Atualizar a página agora repete só o `GET`, que é inofensivo.
 
+A Figura 7.2 mostra o fluxo completo, já com a mensagem flash da seção 7.9.
+
+![Figura 7.2 – O padrão Post/Redirect/Get](../figuras/cap07/post-redirect-get.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
 O redirecionamento é feito com a função `header()`, que envia um cabeçalho HTTP:
 
 ```php
@@ -390,7 +402,11 @@ Para apagar um cookie, grave-o de novo com uma data de expiração no passado, c
 
 ## 7.8 Sessões
 
-Uma **sessão** guarda dados no **servidor**, e não no navegador. O navegador recebe só um cookie com um identificador aleatório e longo (o *ID de sessão*). A cada requisição, o PHP usa esse identificador para encontrar os dados daquele visitante e os coloca no array `$_SESSION`.
+Uma **sessão** guarda dados no **servidor**, e não no navegador. O navegador recebe só um cookie com um identificador aleatório e longo (o *ID de sessão*). A cada requisição, o PHP usa esse identificador para encontrar os dados daquele visitante e os coloca no array `$_SESSION` (Figura 7.3).
+
+![Figura 7.3 – O cookie de sessão e os dados guardados no servidor](../figuras/cap07/sessao.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 | | Cookie | Sessão |
 |---|---|---|
@@ -502,7 +518,11 @@ O fluxo fica assim: o script que processa o formulário chama `definirFlash('suc
 
 ## 7.10 Protegendo formulários contra CSRF
 
-Imagine que o seu blog tem um formulário para excluir posts, e você está logado como administrador. Você visita outro site, que tem escondido nele um formulário apontando para o seu blog e um JavaScript que o envia sozinho. O navegador envia a requisição junto com o seu cookie de sessão, e o seu blog acha que foi você quem pediu a exclusão.
+Imagine que o seu blog tem um formulário para excluir posts, e você está logado como administrador. Você visita outro site, que tem escondido nele um formulário apontando para o seu blog e um JavaScript que o envia sozinho. O navegador envia a requisição junto com o seu cookie de sessão, e o seu blog acha que foi você quem pediu a exclusão. A Figura 7.4 mostra o ataque e a defesa que você vai ver a seguir.
+
+![Figura 7.4 – Um ataque CSRF, com e sem token](../figuras/cap07/csrf.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 Esse ataque se chama **CSRF** (*cross-site request forgery*, ou falsificação de requisição entre sites). A opção `samesite` dos cookies já atrapalha bastante o atacante, mas a defesa clássica, recomendada pela OWASP, é o **token CSRF**:
 
@@ -670,6 +690,12 @@ Três diretivas controlam o tamanho dos uploads. No ambiente do Capítulo 2, o a
 5. **Grave fora da pasta pública.** Se um arquivo malicioso conseguir passar e estiver em `public/`, alguém pode abri-lo pelo navegador, e um `.php` seria executado. Fora de `public/`, ele só é entregue quando o seu código decidir.
 6. **Use `move_uploaded_file()`**, que só aceita arquivos que realmente vieram de um upload.
 
+A Figura 7.5 resume essas verificações na ordem em que acontecem.
+
+![Figura 7.5 – As verificações de um upload seguro](../figuras/cap07/upload-seguro.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
 O projeto a seguir aplica todas essas regras. No Capítulo 21, os arquivos vão para o Amazon S3, em vez do disco do servidor.
 
 ## 7.12 Projeto prático: formulário de contato
@@ -703,7 +729,11 @@ Para rodar:
 docker compose run --rm -p 8000:8000 php php -S 0.0.0.0:8000 -t cap07/projeto/public
 ```
 
-E abra `http://localhost:8000`.
+E abra `http://localhost:8000`. Você verá o formulário da Figura 7.6.
+
+![Figura 7.6 – O formulário de contato](../figuras/cap07/tela-contato-vazio.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 ### As funções de web
 
@@ -932,6 +962,16 @@ Faça estes testes no navegador:
 4. Envie tudo certo, com um PDF. A página é redirecionada e mostra a mensagem de sucesso. Confira o arquivo em `storage/uploads`, com um nome aleatório. Agora aperte F5: a mensagem some, e nada é reenviado.
 5. Renomeie um arquivo de texto para `.jpg` e envie como anexo. O erro "O anexo deve ser PDF, JPG ou PNG" aparece.
 6. Abra as ferramentas de desenvolvedor do navegador (F12), apague o valor do campo `_csrf` e envie. A página responde com o erro 403.
+
+As Figuras 7.7 e 7.8 mostram o resultado dos testes 2 e 4.
+
+![Figura 7.7 – O formulário com erros de validação](../figuras/cap07/tela-contato-erros.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
+![Figura 7.8 – A mensagem flash depois do envio](../figuras/cap07/tela-contato-sucesso.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 > **Cuidado:** neste capítulo, o servidor embutido roda como o usuário `root` do contêiner, que pode gravar em qualquer pasta. Quando o blog rodar no PHP-FPM, atrás do Nginx, o PHP roda como o usuário `www-data`, e a pasta de uploads precisa ter permissão de escrita para ele. A Parte 6 cuida disso.
 

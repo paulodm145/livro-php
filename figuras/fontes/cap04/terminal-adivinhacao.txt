@@ -1,0 +1,15 @@
+$ docker compose exec php php cap04/projeto/adivinhacao.php
+Pensei em um número de 1 a 500. Você tem 9 tentativas.
+[9 restante(s)] Seu palpite: [[abc]]
+Digite apenas números inteiros positivos.
+[9 restante(s)] Seu palpite: [[250]]
+O número secreto é menor que 250. Está frio.
+[8 restante(s)] Seu palpite: [[125]]
+O número secreto é menor que 125. Está fervendo!
+[7 restante(s)] Seu palpite: [[122]]
+
+Parabéns! Você acertou o número 122 em 3 tentativa(s).
+Jogar de novo? (s/n): [[n]]
+
+Você jogou 1 partida(s) e venceu 1.
+Até a próxima!

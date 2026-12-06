@@ -1,0 +1,10 @@
+flowchart LR
+    subgraph IDX["$cores: array indexado"]
+        direction TB
+        i0["<b>0</b> → 'vermelho'"] ~~~ i1["<b>1</b> → 'verde'"] ~~~ i2["<b>2</b> → 'azul'"]
+    end
+    subgraph ASS["$livro: array associativo"]
+        direction TB
+        a0["<b>'titulo'</b> → 'PHP Moderno'"] ~~~ a1["<b>'paginas'</b> → 420"] ~~~ a2["<b>'disponivel'</b> → true"]
+    end
+    IDX ~~~ ASS

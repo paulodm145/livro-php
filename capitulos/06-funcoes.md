@@ -51,7 +51,11 @@ Veja as partes de uma função:
 - Entre as chaves fica o **corpo**, com o código que a função executa.
 - `return` devolve o resultado para quem chamou.
 
-Quando você chama `saudar('Ana')`, o valor `'Ana'` é chamado de **argumento**. Ele é entregue ao parâmetro `$nome`, e o corpo da função roda com esse valor.
+Quando você chama `saudar('Ana')`, o valor `'Ana'` é chamado de **argumento**. Ele é entregue ao parâmetro `$nome`, e o corpo da função roda com esse valor. A Figura 6.1 mostra esse caminho.
+
+![Figura 6.1 – Do argumento ao valor de retorno](../figuras/cap06/anatomia-funcao.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 Uma função que não devolve nada usa o tipo de retorno `void`:
 
@@ -219,6 +223,12 @@ function ler(string $mensagem): string
 
 echo ler($mensagem) . "\n";  // Recebi: Sou global
 ```
+
+A Figura 6.2 mostra a fronteira entre os dois escopos: os dados entram pelos parâmetros e saem pelo `return`.
+
+![Figura 6.2 – O escopo global e o escopo de uma função](../figuras/cap06/escopo.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 > **Cuidado:** o PHP tem a palavra `global`, que traz uma variável de fora para dentro da função. Evite-a. Uma função que depende de variáveis globais esconde as suas dependências e fica difícil de testar e de reutilizar. Tudo o que a função precisa deve entrar pelos parâmetros, e tudo o que ela produz deve sair pelo `return`.
 
@@ -431,7 +441,11 @@ $resultado = $titulo
 echo $resultado . "\n";  // APRENDENDO PHP MODERNO
 ```
 
-Leia como uma linha de montagem: pegue o título, tire os espaços, passe para maiúsculas.
+Leia como uma linha de montagem: pegue o título, tire os espaços, passe para maiúsculas (Figura 6.3).
+
+![Figura 6.3 – O valor passando pelas etapas do pipe](../figuras/cap06/pipe.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 O lado direito do pipe precisa ser uma função que recebe **um único argumento**. Quando a etapa precisa de mais informação, use uma arrow function, **sempre entre parênteses**:
 
@@ -535,6 +549,12 @@ echo fatorial(5) . "\n";  // 120
 ```
 
 Toda função recursiva tem duas partes: o **caso base**, que para a recursão (`$n <= 1`), e o **caso recursivo**, que resolve um pedaço do problema e chama a função para o resto. Sem o caso base, a função chamaria a si mesma para sempre, até o PHP esgotar a memória.
+
+A Figura 6.4 mostra as chamadas de `fatorial(5)`. Cada chamada espera a seguinte terminar. Quando o caso base é alcançado, os resultados voltam, multiplicando-se pelo caminho.
+
+![Figura 6.4 – As chamadas recursivas de fatorial(5)](../figuras/cap06/recursao-fatorial.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 O fatorial é didático, mas um `for` resolveria. A recursão mostra o seu valor com estruturas que têm níveis dentro de níveis, como pastas, comentários com respostas ou categorias com subcategorias:
 

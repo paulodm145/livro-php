@@ -1,0 +1,4 @@
+flowchart LR
+    CH["Chamada<br/><code>saudar('Ana')</code>"] -- "argumento<br/>'Ana'" --> PA["Parâmetro<br/><code>string $nome</code>"]
+    PA --> CO["Corpo<br/><code>return #quot;Olá, $nome!#quot;;</code>"]
+    CO -- "valor de retorno<br/>(tipo string)" --> RE["Resultado<br/>'Olá, Ana!'"]

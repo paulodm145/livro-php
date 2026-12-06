@@ -1,0 +1,11 @@
+flowchart TB
+    D["Escolher a dificuldade<br/>e sortear o número<br/><i>match</i>"] --> T{"Ainda há<br/>tentativas?<br/><i>while</i>"}
+    T -- sim --> L["Ler o palpite"]
+    L --> V{"Válido?"}
+    V -- "não: <i>continue</i>" --> T
+    V -- sim --> A{"Acertou?"}
+    A -- "não: dica<br/><i>match (true)</i>" --> T
+    A -- "sim: <i>break</i>" --> N{"Jogar de novo?<br/><i>do-while</i>"}
+    T -- "não: perdeu" --> N
+    N -- s --> D
+    N -- n --> F(["Placar final"])

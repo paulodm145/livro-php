@@ -80,7 +80,11 @@ Todo valor no PHP tem um **tipo**, que diz que espécie de dado ele é. Os cinco
 | Lógico | `bool` | `true`, `false` | Respostas de sim ou não |
 | Nulo | `null` | `null` | Ausência de valor |
 
-Existem outros tipos, como `array` (Capítulo 5) e os objetos (Capítulo 12). Por enquanto, estes cinco bastam.
+Existem outros tipos, como `array` (Capítulo 5) e os objetos (Capítulo 12). Por enquanto, estes cinco bastam. A Figura 3.1 mostra como os tipos se organizam.
+
+![Figura 3.1 – Os tipos do PHP](../figuras/cap03/tipos-do-php.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 O PHP descobre o tipo sozinho, a partir do valor. Para ver o tipo e o valor de uma variável, use a função `var_dump()`, a melhor amiga de quem está aprendendo:
 
@@ -539,21 +543,11 @@ Rode o programa:
 docker compose exec php php cap03/projeto/conversor.php
 ```
 
-Exemplo de uso:
+A Figura 3.2 mostra o programa em uso. O que o usuário digitou aparece destacado.
 
-```text
-=== Conversor de unidades ===
+![Figura 3.2 – O conversor de unidades em uso](../figuras/cap03/terminal-conversor.png)
 
-Digite um valor: 10
-
-Distância:    10,00 km  =  6,21 milhas
-Comprimento:  10,00 m   =  32,81 pés
-Massa:        10,00 kg  =  22,05 libras
-Volume:       10,00 L   =  2,64 galões (EUA)
-Temperatura:  10,00 °C  =  50,00 °F  =  283,15 K
-
-A temperatura está acima do zero absoluto.
-```
+*Fonte: elaborada pelo autor (2026).*
 
 Teste também com um valor decimal com vírgula, como `2,5`, com um número negativo, como `-300`, e com um texto, como `abc`, para ver a validação funcionando.
 

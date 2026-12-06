@@ -1,0 +1,13 @@
+flowchart LR
+    subgraph G["Escopo global (o arquivo)"]
+        direction TB
+        gm["$mensagem = 'Sou global'"]
+        ch["echo ler($mensagem)"]
+    end
+    subgraph F["Escopo da função ler()"]
+        direction TB
+        fp["parâmetro $mensagem<br/>(uma cópia do valor)"]
+        fr["return #quot;Recebi: $mensagem#quot;"]
+    end
+    ch -- "entra pelo parâmetro" --> fp
+    fr -- "sai pelo return" --> ch

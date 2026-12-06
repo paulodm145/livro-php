@@ -1,0 +1,10 @@
+flowchart TB
+    A(["Arquivo chega em $_FILES"]) --> E{"error ===<br/>UPLOAD_ERR_OK?"}
+    E -- não --> X1["Erro: envio falhou<br/>ou arquivo grande demais"]
+    E -- sim --> T{"size ≤<br/>2 MB?"}
+    T -- não --> X2["Erro: tamanho"]
+    T -- sim --> M{"tipo real (finfo)<br/>na lista permitida?"}
+    M -- não --> X3["Erro: tipo não aceito"]
+    M -- sim --> N["Gera nome aleatório<br/>random_bytes + extensão do tipo"]
+    N --> MV["move_uploaded_file()<br/>para storage/uploads<br/>(fora de public/)"]
+    MV --> OK(["Arquivo salvo"])

@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant N as Navegador
+    participant S as Servidor + PHP
+    N->>S: Requisição 1: GET /contato
+    Note right of S: o script roda do zero,<br/>gera o HTML e termina
+    S-->>N: 200 OK + HTML do formulário
+    N->>S: Requisição 2: POST /contato (dados)
+    Note right of S: roda do zero de novo:<br/>não lembra da requisição 1
+    S-->>N: 303 See Other<br/>Location: /contato

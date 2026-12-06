@@ -1,0 +1,25 @@
+$ docker compose exec php php cap05/projeto/tarefas.php
+Opção: [[2]]
+Mais importantes primeiro? (s/n): [[s]]
+
+[x] #1 Instalar o Docker (alta)
+[ ] #3 Fazer os exercícios (alta)
+[ ] #2 Ler o capítulo de arrays (media)
+[ ] #4 Organizar a mesa (baixa)
+
+Opção: [[4]]
+Buscar por: [[array]]
+
+[ ] #2 Ler o capítulo de arrays (media)
+
+Opção: [[5]]
+Número da tarefa: [[3]]
+Tarefa #3 concluída.
+
+Opção: [[7]]
+
+Total: 4 | Concluídas: 2 (50%)
+  alta: 2
+  media: 1
+  baixa: 1
+Nenhuma tarefa de prioridade alta pendente.

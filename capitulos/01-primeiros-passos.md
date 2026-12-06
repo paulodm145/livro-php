@@ -35,6 +35,12 @@ Para entender onde o PHP entra, você precisa conhecer a conversa entre o navega
 5. O servidor envia esse texto de volta ao navegador como **resposta** HTTP, junto com um código de status (`200` para sucesso, `404` para página não encontrada).
 6. O navegador lê o HTML e desenha a página na tela.
 
+A Figura 1.1 mostra essa conversa do começo ao fim.
+
+![Figura 1.1 – O caminho de uma requisição até a resposta](../figuras/cap01/web-requisicao-resposta.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
 Uma requisição simplificada se parece com isto:
 
 ```http
@@ -93,12 +99,11 @@ Agora abra o terminal **dentro da pasta `cap01`** e execute:
 docker run --rm -v "$PWD":/app -w /app php:8.6-cli php ola.php
 ```
 
-No Windows, use o PowerShell e troque `"$PWD"` por `"${PWD}"`. Na primeira vez, o Docker baixa a imagem do PHP, o que pode levar alguns minutos. Depois disso, o comando roda na hora. O resultado será:
+No Windows, use o PowerShell e troque `"$PWD"` por `"${PWD}"`. Na primeira vez, o Docker baixa a imagem do PHP, o que pode levar alguns minutos. Depois disso, o comando roda na hora. O resultado será como o da Figura 1.2.
 
-```text
-Olá, mundo!
-Estou rodando o PHP 8.6.0
-```
+![Figura 1.2 – O primeiro script rodando no terminal](../figuras/cap01/terminal-ola.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 O número da versão pode terminar diferente, de acordo com a atualização mais recente da imagem.
 
@@ -281,22 +286,11 @@ No terminal, entre na pasta `projeto` e inicie o servidor:
 docker run --rm -p 8000:8000 -v "$PWD":/app -w /app php:8.6-cli php -S 0.0.0.0:8000
 ```
 
-Abra `http://localhost:8000`. Você verá algo como:
+Abra `http://localhost:8000`. Você verá uma página como a da Figura 1.3.
 
-```text
-Hoje é sábado, 5 de dezembro de 2026.
+![Figura 1.3 – A página pessoal gerada pelo PHP](../figuras/cap01/tela-pagina-pessoal.png)
 
-Boa tarde! Eu sou Maria Silva.
-Estudante de programação
-
-Moro em Vitória - ES e comecei a estudar programação em 2025.
-Estudo programação há 1 ano.
-
-O que estou aprendendo
-  • PHP
-  • Banco de dados
-  • Docker
-```
+*Fonte: elaborada pelo autor (2026).*
 
 Troque os dados da Parte 1 pelos seus, salve o arquivo e atualize o navegador. Não é preciso reiniciar o servidor: o PHP lê o arquivo de novo a cada requisição.
 

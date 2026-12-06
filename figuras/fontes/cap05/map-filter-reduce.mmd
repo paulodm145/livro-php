@@ -1,0 +1,5 @@
+flowchart LR
+    O["[1, 2, 3, 4, 5]"]
+    O -- "array_map<br/>fn($n) => $n * 2" --> M["[2, 4, 6, 8, 10]<br/><i>mesmo tamanho,<br/>itens transformados</i>"]
+    O -- "array_filter<br/>fn($n) => $n % 2 === 0" --> FI["[1 => 2, 3 => 4]<br/><i>só os itens aprovados,<br/>chaves mantidas</i>"]
+    O -- "array_reduce<br/>fn($soma, $n) => $soma + $n" --> R["15<br/><i>um único valor</i>"]

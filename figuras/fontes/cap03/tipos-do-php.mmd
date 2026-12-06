@@ -1,0 +1,12 @@
+flowchart TB
+    T["Tipos do PHP"]
+    T --> E["<b>Escalares</b><br/>um único valor"]
+    T --> C["<b>Compostos</b><br/>vários valores"]
+    T --> S["<b>Especiais</b>"]
+    E --> E1["int<br/>42"]
+    E --> E2["float<br/>3.14"]
+    E --> E3["string<br/>'PHP'"]
+    E --> E4["bool<br/>true"]
+    C --> C1["array<br/>[1, 2, 3]<br/>(Capítulo 5)"]
+    C --> C2["object<br/>(Capítulo 12)"]
+    S --> S1["null<br/>ausência de valor"]

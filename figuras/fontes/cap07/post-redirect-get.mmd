@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant N as Navegador
+    participant P as index.php
+    participant SE as Sessão
+    N->>P: POST / (nome, e-mail, mensagem)
+    P->>P: confere CSRF e valida
+    P->>SE: definirFlash('sucesso', ...)
+    P-->>N: 303 See Other<br/>Location: /
+    N->>P: GET /
+    P->>SE: lerFlash() lê e apaga
+    P-->>N: 200 OK: formulário + "Obrigado!"
+    Note over N: F5 agora repete só o GET:<br/>nada é enviado de novo

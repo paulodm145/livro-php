@@ -1,0 +1,5 @@
+flowchart TB
+    I(["$contagem = 3"]) --> C{"$contagem > 0?"}
+    C -- sim --> B["echo #quot;$contagem...#quot;<br/>$contagem--"]
+    B --> C
+    C -- não --> F(["Fim do laço"])

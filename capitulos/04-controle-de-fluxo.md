@@ -53,6 +53,12 @@ O PHP testa as condições na ordem em que aparecem:
 2. `$media >= 5` é verdadeiro, então o bloco do `elseif` é executado.
 3. Assim que um bloco é executado, todo o resto é ignorado, inclusive o `else`.
 
+A Figura 4.1 mostra esse caminho em um **fluxograma**, um desenho em que os losangos são perguntas e as setas mostram o caminho seguido conforme a resposta.
+
+![Figura 4.1 – Fluxograma do if, elseif e else](../figuras/cap04/fluxo-if-elseif-else.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
 O `elseif` e o `else` são opcionais. Você pode ter quantos `elseif` quiser, mas só um `else`, sempre no fim.
 
 ### Condições combinadas
@@ -260,6 +266,12 @@ Resultado:
 1...
 Fogo!
 ```
+
+Repare na seta que volta para a pergunta na Figura 4.2: é ela que forma o laço.
+
+![Figura 4.2 – Fluxograma do while](../figuras/cap04/fluxo-while.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 A cada volta, chamada de **iteração**, o PHP testa a condição. Se for verdadeira, executa o bloco e volta ao teste. Quando ficar falsa, segue para a linha depois do laço.
 
@@ -555,6 +567,12 @@ echo "Até a próxima!\n";
 
 ### Como o jogo funciona
 
+A Figura 4.3 resume a lógica do jogo. Em itálico, a estrutura do PHP responsável por cada parte.
+
+![Figura 4.3 – Fluxograma do jogo de adivinhação](../figuras/cap04/fluxo-adivinhacao.png)
+
+*Fonte: elaborada pelo autor (2026).*
+
 O jogo usa todas as estruturas deste capítulo:
 
 1. **`do-while` externo:** cada volta é uma partida. Ele roda pelo menos uma vez e repete enquanto o jogador responder `s`.
@@ -570,24 +588,11 @@ O jogo usa todas as estruturas deste capítulo:
 docker compose exec php php cap04/projeto/adivinhacao.php
 ```
 
-Uma partida no nível difícil:
+A Figura 4.4 mostra uma partida no nível difícil. O que o jogador digitou aparece destacado.
 
-```text
-Pensei em um número de 1 a 500. Você tem 9 tentativas.
-[9 restante(s)] Seu palpite: abc
-Digite apenas números inteiros positivos.
-[9 restante(s)] Seu palpite: 250
-O número secreto é menor que 250. Está frio.
-[8 restante(s)] Seu palpite: 125
-O número secreto é menor que 125. Está fervendo!
-[7 restante(s)] Seu palpite: 122
+![Figura 4.4 – Uma partida do jogo de adivinhação](../figuras/cap04/terminal-adivinhacao.png)
 
-Parabéns! Você acertou o número 122 em 3 tentativa(s).
-Jogar de novo? (s/n): n
-
-Você jogou 1 partida(s) e venceu 1.
-Até a próxima!
-```
+*Fonte: elaborada pelo autor (2026).*
 
 > **Boa prática:** a melhor estratégia para este jogo é sempre chutar o meio da faixa que sobrou: 250, depois 125 ou 375, e assim por diante. Cada palpite corta as possibilidades pela metade. Essa ideia se chama **busca binária**, e é por causa dela que 9 tentativas bastam para qualquer número de 1 a 500, já que 2 elevado a 9 é 512. Você vai reencontrar essa ideia sempre que falar em desempenho de buscas, inclusive nos índices do PostgreSQL, no Capítulo 9.
 

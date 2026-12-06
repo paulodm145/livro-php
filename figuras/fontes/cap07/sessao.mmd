@@ -1,0 +1,13 @@
+flowchart LR
+    subgraph NAV["Navegador"]
+        CK["🍪 Cookie PHPSESSID<br/>= 9f2c...a71b"]
+    end
+    subgraph SRV["Servidor"]
+        PHP["PHP<br/>session_start()"]
+        subgraph ARM["Arquivos de sessão"]
+            S1["sess_9f2c...a71b<br/>visitas = 3<br/>csrf = 4be1..."]
+            S2["sess_c07d...e55e<br/>usuario = ana@..."]
+        end
+    end
+    CK -- "enviado a cada<br/>requisição" --> PHP
+    PHP -- "carrega e salva<br/>$_SESSION" --> S1

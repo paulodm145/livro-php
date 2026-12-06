@@ -1,0 +1,12 @@
+$ docker compose exec php php cap03/projeto/conversor.php
+=== Conversor de unidades ===
+
+Digite um valor: [[10]]
+
+Distância:    10,00 km  =  6,21 milhas
+Comprimento:  10,00 m   =  32,81 pés
+Massa:        10,00 kg  =  22,05 libras
+Volume:       10,00 L   =  2,64 galões (EUA)
+Temperatura:  10,00 °C  =  50,00 °F  =  283,15 K
+
+A temperatura está acima do zero absoluto.

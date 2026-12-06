@@ -1,0 +1,10 @@
+flowchart TB
+    I(["Início: $media = 6.5"]) --> C1{"$media >= 7?"}
+    C1 -- sim --> A["Aprovado"]
+    C1 -- não --> C2{"$media >= 5?"}
+    C2 -- sim --> R["Recuperação"]
+    C2 -- não --> X["Reprovado"]
+    A --> F(["Continua o programa"])
+    R --> F
+    X --> F
+    style R fill:#fdf1dc,stroke:#a86b00,stroke-width:2px

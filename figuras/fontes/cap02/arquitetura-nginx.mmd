@@ -1,0 +1,17 @@
+flowchart LR
+    subgraph PC["Seu computador"]
+        NAV["🌐 Navegador<br/>localhost:8080"]
+        PASTA[("📁 Pasta do projeto<br/>ambiente-nginx")]
+    end
+    subgraph REDE["Rede criada pelo Docker Compose"]
+        NGINX["<b>nginx</b><br/>servidor web<br/>porta 80"]
+        PHP["<b>php</b><br/>PHP-FPM 8.6<br/>porta 9000"]
+        DB["<b>db</b><br/>PostgreSQL 19<br/>porta 5432"]
+        VOL[("💾 Volume<br/>dados-postgres")]
+    end
+    NAV -- "8080 → 80" --> NGINX
+    NGINX -- "arquivos .php<br/>(FastCGI)" --> PHP
+    PHP -- "SQL (PDO)" --> DB
+    DB --- VOL
+    PASTA -. "montada em<br/>/var/www/html" .- NGINX
+    PASTA -. "montada em<br/>/var/www/html" .- PHP

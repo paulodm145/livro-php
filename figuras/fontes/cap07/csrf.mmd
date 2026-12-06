@@ -1,0 +1,13 @@
+sequenceDiagram
+    actor V as Vítima (logada no blog)
+    participant M as Site malicioso
+    participant B as Seu blog
+    V->>M: visita a página
+    M-->>V: formulário escondido<br/>action="blog/excluir" + script que o envia
+    V->>B: POST /excluir (com o cookie de sessão)
+    alt sem token CSRF
+        B-->>V: post excluído 😱
+    else com token CSRF
+        Note over B: token ausente ou diferente<br/>do guardado na sessão
+        B-->>V: 403 Proibido
+    end

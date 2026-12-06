@@ -7,6 +7,21 @@ Texto e código do livro **PHP Moderno do Zero** (título provisório), de Paulo
 ```
 capitulos/   texto do livro, um arquivo Markdown por capítulo
 codigo/      código de cada capítulo (capNN/exemplos, capNN/projeto, capNN/respostas)
+figuras/     ilustrações (capNN/*.png) e as suas fontes (fontes/capNN/*.mmd e *.txt)
+ferramentas/ scripts que geram as ilustrações
+```
+
+## Ilustrações
+
+Os diagramas são escritos em [Mermaid](https://mermaid.js.org/) e as telas são capturadas com o Chrome em modo headless. Para gerar tudo de novo (requer Node.js e Google Chrome ou Chromium):
+
+```bash
+ferramentas/gerar-figuras.sh            # todos os diagramas
+ferramentas/gerar-figuras.sh cap07      # só os de um capítulo
+
+cd ferramentas && npm i playwright-core
+node capturar-telas.mjs terminal ../figuras/fontes/cap04/terminal-adivinhacao.txt ../figuras/cap04/terminal-adivinhacao.png Terminal 760
+node capturar-telas.mjs navegador http://localhost:8000 ../figuras/cap07/tela-contato-vazio.png localhost:8000 640
 ```
 
 ## Como usar o código

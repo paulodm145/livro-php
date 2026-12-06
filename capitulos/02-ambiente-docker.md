@@ -66,13 +66,11 @@ O ambiente do livro tem três contêineres, cada um com uma função:
 2. **PHP-FPM** executa o código PHP. FPM significa *FastCGI Process Manager*: um gerenciador que mantém processos PHP prontos para atender pedidos vindos do servidor web pelo protocolo FastCGI (PHP GROUP, 2026). Ele escuta na porta 9000, visível apenas para os outros contêineres.
 3. **PostgreSQL** é o banco de dados. Ele escuta na porta 5432 e guarda os dados em um volume.
 
-O caminho de uma requisição fica assim:
+A Figura 2.1 mostra o caminho de uma requisição e onde cada peça fica.
 
-```text
-Navegador ──► Nginx (porta 8080) ──► PHP-FPM (porta 9000) ──► PostgreSQL (porta 5432)
-    ▲                                       │
-    └──────────────── HTML ◄────────────────┘
-```
+![Figura 2.1 – Os contêineres do ambiente e como eles se comunicam](../figuras/cap02/arquitetura-nginx.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 Você pode estar se perguntando por que não usar um único contêiner. Separar as funções é uma boa prática do Docker: cada contêiner faz uma coisa só, pode ser atualizado sem afetar os outros e pode ser trocado. Na seção 2.8, você vai trocar o Nginx e o PHP-FPM por um único contêiner com Apache, sem mexer no banco.
 
@@ -342,15 +340,11 @@ Confira se os três contêineres estão rodando:
 docker compose ps
 ```
 
-A coluna `STATUS` deve mostrar `Up` para os três, e `(healthy)` para o banco. Abra `http://localhost:8080` no navegador. O resultado esperado é:
+A coluna `STATUS` deve mostrar `Up` para os três, e `(healthy)` para o banco. Abra `http://localhost:8080` no navegador. O resultado esperado aparece na Figura 2.2.
 
-| Item | Resultado |
-| --- | --- |
-| PHP | Versão 8.6.0 |
-| Extensão pdo_pgsql | Instalada |
-| PostgreSQL | Conectado, versão 19.0 |
-| Fuso horário | America/Sao_Paulo (agora: 05/12/2026 16:54) |
-| Servidor web | nginx/1.30.8 |
+![Figura 2.2 – A página de teste com o ambiente funcionando](../figuras/cap02/tela-ambiente-ok.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 Os números finais das versões e o horário vão variar. O importante é que nenhuma linha mostre erro.
 
@@ -501,6 +495,12 @@ docker compose up -d --build
 Em `http://localhost:8080`, a linha "Servidor web" agora mostra algo como `Apache/2.4.71 (Debian)`.
 
 ### Qual escolher?
+
+A Figura 2.3 compara as duas variações lado a lado.
+
+![Figura 2.3 – As variações do ambiente com Nginx e com Apache](../figuras/cap02/nginx-vs-apache.png)
+
+*Fonte: elaborada pelo autor (2026).*
 
 | | Nginx + PHP-FPM | Apache com PHP embutido |
 | --- | --- | --- |

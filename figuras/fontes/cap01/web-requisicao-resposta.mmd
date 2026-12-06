@@ -1,0 +1,14 @@
+sequenceDiagram
+    actor U as Você
+    participant N as Navegador
+    participant W as Servidor web<br/>(Nginx ou Apache)
+    participant P as PHP
+    participant B as Banco de dados
+    U->>N: digita exemplo.com.br/contato
+    N->>W: Requisição HTTP<br/>GET /contato
+    W->>P: repassa o arquivo .php
+    P->>B: consulta dados (opcional)
+    B-->>P: resultados
+    P-->>W: HTML gerado
+    W-->>N: Resposta HTTP<br/>200 OK + HTML
+    N-->>U: desenha a página
