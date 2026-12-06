@@ -1,0 +1,5 @@
+# Se o arquivo ou a pasta não existir, entrega a requisição para o index.php
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
