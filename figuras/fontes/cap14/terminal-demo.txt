@@ -1,0 +1,24 @@
+$ docker compose exec php php cap14/projeto/demo.php
+1. Comentário correto
+  ✔ válido
+
+2. Comentário com problemas (e um campo enviado como array)
+  ✘ 4 campo(s) com problema: autor, email, site, texto.
+    - Preencha o campo Nome.
+    - E-mail precisa ser um e-mail válido.
+    - Site precisa ser um endereço que comece com http:// ou https://.
+    - Comentário precisa ter pelo menos 3 caracteres.
+
+3. Post com vários erros no mesmo campo
+  ✘ 4 campo(s) com problema: titulo, slug, conteudo, status.
+    - Título precisa ter pelo menos 3 caracteres.
+    - Endereço (slug): use só letras minúsculas, números e hifens entre as palavras.
+    - Endereço (slug) pode ter no máximo 80 caracteres (tem 89).
+    - Conteúdo precisa ter pelo menos 50 caracteres.
+    - Status precisa ser um destes: rascunho, publicado.
+
+4. Post correto
+  ✔ válido
+
+5. Atributo mal configurado
+  LogicException: TamanhoMaximo precisa ser positivo, recebeu 0.

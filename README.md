@@ -67,5 +67,6 @@ O sumário da página inicial vem de `ferramentas/site/sumario.json`; o visual, 
 | 11 | Introdução à POO: pensando em objetos |
 | 12 | Classes e objetos |
 | 13 | Herança, interfaces, traits, enums e atributos |
+| 14 | Exceções e tratamento de erros |
 
 Livro em andamento: novos capítulos são adicionados à medida que são escritos.

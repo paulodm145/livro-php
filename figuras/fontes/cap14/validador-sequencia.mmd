@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant C as comentar.php
+    participant F as NovoComentario
+    participant V as Validador
+    participant RP as ReflectionProperty
+    participant Rg as Regras (atributos)
+    C->>F: aPartirDe($_POST)
+    F-->>C: objeto com os dados limpos
+    C->>V: validar($dados)
+    V->>RP: getAttributes(Regra::class, IS_INSTANCEOF)
+    RP-->>V: Obrigatorio, Email, TamanhoMaximo...
+    loop cada campo preenchido
+        V->>Rg: validar(valor, rótulo)
+        Rg-->>V: null ou mensagem de erro
+    end
+    alt algum erro
+        V--xC: DadosInvalidos (todos os erros)
+        Note over C: HTTP 422 e formulário de novo,<br/>com cada mensagem no seu campo
+    else tudo certo
+        V-->>C: (nada)
+        Note over C: salva, define o flash e redireciona (303)
+    end

@@ -1,0 +1,16 @@
+flowchart TB
+    T(["<b>Throwable</b><br/><i>interface</i>"])
+    T --> E["<b>Error</b><br/><i>problemas do PHP</i>"]
+    T --> X["<b>Exception</b><br/><i>problemas do programa</i>"]
+    E --> TE[TypeError] --> ACE[ArgumentCountError]
+    E --> VE[ValueError]
+    E --> AE[ArithmeticError] --> DZ[DivisionByZeroError]
+    X --> LE["<b>LogicException</b><br/><i>defeito no código</i>"]
+    X --> RE["<b>RuntimeException</b><br/><i>só se descobre ao rodar</i>"]
+    X --> OUT["ErrorException<br/>JsonException<br/>DateException"]
+    LE --> L1["InvalidArgumentException<br/>DomainException<br/>OutOfRangeException<br/>LengthException"]
+    RE --> R1["OutOfBoundsException<br/>RangeException<br/>UnexpectedValueException<br/>PDOException"]
+    classDef erro fill:#fdecea,stroke:#b3261e
+    classDef exc fill:#e7eefc,stroke:#2f4f9e
+    class E,TE,ACE,VE,AE,DZ erro
+    class X,LE,RE,OUT,L1,R1 exc

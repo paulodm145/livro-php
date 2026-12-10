@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant P as Página (controlador)
+    participant S as Serviço
+    participant R as Repositório
+    participant DB as PDO / PostgreSQL
+    P->>S: publicar(post)
+    S->>R: salvar(post)
+    R->>DB: INSERT ...
+    DB--xR: PDOException 23505 (slug repetido)
+    Note over R: catch (PDOException) e<br/>throw new SlugJaUsado(previous: $e)
+    R--xS: SlugJaUsado
+    Note over S: não sabe resolver: não captura
+    S--xP: SlugJaUsado
+    Note over P: catch (SlugJaUsado): mostra a mensagem<br/>no campo slug do formulário

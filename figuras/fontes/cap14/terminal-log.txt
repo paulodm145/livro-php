@@ -1,0 +1,12 @@
+$ cat cap14/projeto/storage/erros.log
+[10-Dec-2026 17:50:57 UTC] [25756442] ErrorException: file_get_contents(): Failed to open stream: No such file or directory in /var/www/html/cap14/projeto/public/quebrar.php:20
+Stack trace:
+#0 [internal function]: {closure:configurarTratamentoDeErros():19}(2, 'file_get_conten...', '/var/www/html/c...', 20)
+#1 /var/www/html/cap14/projeto/public/quebrar.php(20): file_get_contents('/var/www/html/c...')
+#2 /var/www/html/cap14/projeto/public/quebrar.php(26): lerAgendaDePublicacao('/var/www/html/c...')
+#3 {main}
+
+Next RuntimeException: Não foi possível carregar a agenda de publicação. in /var/www/html/cap14/projeto/public/quebrar.php:22
+Stack trace:
+#0 /var/www/html/cap14/projeto/public/quebrar.php(26): lerAgendaDePublicacao('/var/www/html/c...')
+#1 {main}

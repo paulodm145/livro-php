@@ -1,0 +1,38 @@
+classDiagram
+    direction TB
+    class Regra {
+        <<interface>>
+        +validar(valor, rotulo) ?string
+    }
+    class Obrigatorio
+    class TamanhoMinimo { +caracteres: int }
+    class TamanhoMaximo { +caracteres: int }
+    class Email
+    class Url
+    class Padrao { +expressao: string
+        +explicacao: string }
+    class ValorDeEnum { +enum: class-string }
+    Regra <|.. Obrigatorio
+    Regra <|.. TamanhoMinimo
+    Regra <|.. TamanhoMaximo
+    Regra <|.. Email
+    Regra <|.. Url
+    Regra <|.. Padrao
+    Regra <|.. ValorDeEnum
+    class Validador {
+        -cache: array
+        +validar(object dados) void
+    }
+    class DadosInvalidos {
+        +erros: array
+        +temErro(campo) bool
+        +primeiroErro(campo) ?string
+    }
+    class NovoComentario {
+        <<readonly>>
+        +autor, email, site, texto
+        +aPartirDe(entrada)$ NovoComentario
+    }
+    Validador ..> Regra : lê os atributos
+    Validador ..> DadosInvalidos : lança
+    Validador ..> NovoComentario : valida

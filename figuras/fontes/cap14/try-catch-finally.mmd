@@ -1,0 +1,9 @@
+flowchart LR
+    A([try]) --> B{lançou<br/>exceção?}
+    B -- não --> F[finally]
+    B -- sim --> C{algum catch<br/>combina?}
+    C -- sim --> D[bloco catch] --> F
+    C -- não --> F2[finally] --> S(["sobe para quem chamou<br/>(ou para o tratador global)"])
+    F --> G([segue depois do try])
+    classDef fin fill:#fff3d6,stroke:#a8732a
+    class F,F2 fin
