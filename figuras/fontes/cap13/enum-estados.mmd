@@ -1,0 +1,10 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Rascunho : INICIAL
+    Rascunho --> Revisao : enviar para revisão
+    Revisao --> Rascunho : pedir ajustes
+    Revisao --> Publicado : aprovar
+    Publicado --> Rascunho : despublicar
+    Rascunho : Rascunho ('rascunho')
+    Revisao : Em revisão ('revisao')
+    Publicado : Publicado ('publicado')

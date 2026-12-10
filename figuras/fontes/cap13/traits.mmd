@@ -1,0 +1,14 @@
+flowchart LR
+    T1["<b>trait TemDatas</b><br/>criadoEm, atualizadoEm<br/>registrarCriacao(), tocar()"]
+    T2["<b>trait TemSlug</b><br/>TAMANHO_MAXIMO_DO_SLUG<br/>slug()<br/><i>exige textoDoSlug()</i>"]
+    T3["<b>trait FormataParaLog</b><br/>descricao()"]
+    T4["<b>trait FormataParaTela</b><br/>descricao()<br/><i>exige rotulo()</i>"]
+    C1["<b>Categoria</b><br/>use TemDatas, TemSlug"]
+    C2["<b>Comentario</b><br/>use TemDatas, FormataParaLog, FormataParaTela<br/>FormataParaTela::descricao <b>insteadof</b> FormataParaLog<br/>FormataParaLog::descricao <b>as</b> descricaoTecnica"]
+    T1 -- copiado para --> C1
+    T2 -- copiado para --> C1
+    T1 -- copiado para --> C2
+    T3 -- copiado para --> C2
+    T4 -- copiado para --> C2
+    classDef trait fill:#fff3d6,stroke:#a8732a
+    class T1,T2,T3,T4 trait

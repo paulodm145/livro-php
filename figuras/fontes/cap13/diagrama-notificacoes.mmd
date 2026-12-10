@@ -1,0 +1,48 @@
+classDiagram
+    direction LR
+    class Notificador {
+        <<interface>>
+        +enviar(Notificacao n) void
+    }
+    class Notificacao {
+        <<readonly>>
+        +destinatario, assunto, mensagem, link
+        +criadaEm: DateTimeImmutable
+    }
+    class NotificadorPorEmail {
+        <<Canal: email>>
+        +caixaDeSaida: list «private set»
+    }
+    class NotificadorPorWebhook {
+        <<Canal: webhook>>
+        +requisicoes: list «private set»
+    }
+    class NotificadorNoPainel {
+        <<Canal: painel>>
+        +count() int
+        +getIterator() Iterator
+    }
+    class NotificadorMultiplo {
+        +falhas: list «private set»
+    }
+    class NotificadorComLog {
+        use RegistraEmLog
+    }
+    class AvisoDeComentario {
+        +avisar(Post, Usuario, Comentario) bool
+    }
+    class RegistroDeCanais {
+        +disponiveis() array
+        +criar(nome) Notificador
+        +criarVarios(...nomes) NotificadorMultiplo
+    }
+    Notificador <|.. NotificadorPorEmail
+    Notificador <|.. NotificadorPorWebhook
+    Notificador <|.. NotificadorNoPainel
+    Notificador <|.. NotificadorMultiplo
+    Notificador <|.. NotificadorComLog
+    NotificadorMultiplo o-- Notificador : vários canais
+    NotificadorComLog o-- Notificador : envolve um
+    AvisoDeComentario --> Notificador : usa
+    RegistroDeCanais ..> Notificador : cria lendo #35;[Canal]
+    Notificador ..> Notificacao : envia

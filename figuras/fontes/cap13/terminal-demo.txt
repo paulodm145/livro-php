@@ -1,0 +1,38 @@
+$ docker compose exec php php cap13/projeto/demo.php
+Canais encontrados:
+  email    E-mail para o autor do post
+  webhook  POST em JSON para um endereço (Slack, Discord, outro sistema)
+  painel   Aviso no painel administrativo
+
+"Enums na prática" está em rascunho (valor no banco: 'rascunho')
+
+"Atributos no lugar das annotations" está publicado (valor no banco: 'publicado')
+
+Comentário no rascunho notificou? não
+Comentário no post publicado notificou? sim
+
+--- E-mail ---
+De: avisos@blog.exemplo
+Para: joao@exemplo.com
+Assunto: Novo comentário em "Atributos no lugar das annotations"
+
+Carlos escreveu: Finalmente entendi a diferença entre docblock e atributo. Obrigado pelo exemplo...
+Responder: https://blog.exemplo/atributos-no-lugar-das-annotations#comentarios
+
+--- Webhook ---
+{"evento":"comentario.recebido","texto":"Novo comentário em \"Atributos no lugar das annotations\": Carlos escreveu: Finalmente entendi a diferença entre docblock e atributo. Obrigado pelo exemplo...","link":"https://blog.exemplo/atributos-no-lugar-das-annotations#comentarios","quando":"2026-12-10T14:32:00+00:00"}
+
+--- Painel: 1 aviso(s) ---
+Novo comentário em "Atributos no lugar das annotations"
+
+--- Falhas ---
+Notificador@anonymous: serviço de SMS fora do ar
+
+--- Log ---
+[10/12 14:32] Enviado para joao@exemplo.com: Novo comentário em "Atributos no lugar das annotations"
+
+InvalidArgumentException: Canal desconhecido: sms. Opções: email
+LogicException: Falta a configuração 'email.senha_smtp' para o canal email.
+Republicado em 11/12/2026 08:00
+NULL
+ValueError: "arquivado" is not a valid backing value for enum PostStatus

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant D as demo.php
+    participant Reg as RegistroDeCanais
+    participant RC as ReflectionClass
+    participant E as NotificadorPorEmail
+    D->>Reg: new RegistroDeCanais([classes], $configuracao)
+    Reg->>RC: getAttributes(Canal::class)
+    RC-->>Reg: #35;[Canal('email', ...)]
+    Note over Reg: guarda 'email' → NotificadorPorEmail
+    D->>Reg: criar('email')
+    Reg->>RC: getConstructor()->getParameters()
+    RC-->>Reg: $remetente, $senhaSmtp
+    Note over Reg: lê #35;[Configuracao] de cada parâmetro e<br/>busca 'email.remetente' e 'email.senha_smtp'
+    Reg->>E: newInstanceArgs(['remetente' => ..., 'senhaSmtp' => ...])
+    E-->>D: Notificador pronto para uso

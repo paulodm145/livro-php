@@ -1,0 +1,26 @@
+classDiagram
+    direction LR
+    class Cache {
+        <<interface>>
+        +VALIDADE_PADRAO = 3600$
+        +guardar(chave, valor, segundos) void
+        +buscar(chave) mixed
+    }
+    class CacheEmMemoria {
+        -itens: array
+        +guardar(...) void
+        +buscar(chave) mixed
+        +count() int
+    }
+    class CacheEmArquivo {
+        -pasta: string
+        +guardar(...) void
+        +buscar(chave) mixed
+    }
+    class postsMaisLidos {
+        <<função>>
+        postsMaisLidos(Cache cache) array
+    }
+    Cache <|.. CacheEmMemoria
+    Cache <|.. CacheEmArquivo
+    postsMaisLidos ..> Cache : depende só do contrato

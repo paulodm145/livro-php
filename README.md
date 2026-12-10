@@ -66,5 +66,6 @@ O sumário da página inicial vem de `ferramentas/site/sumario.json`; o visual, 
 | 10 | PHP e PostgreSQL com PDO |
 | 11 | Introdução à POO: pensando em objetos |
 | 12 | Classes e objetos |
+| 13 | Herança, interfaces, traits, enums e atributos |
 
 Livro em andamento: novos capítulos são adicionados à medida que são escritos.

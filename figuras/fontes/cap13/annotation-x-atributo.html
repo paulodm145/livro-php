@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+ pre { margin: 0; font-family: "DejaVu Sans Mono", Menlo, monospace; font-size: 13px; line-height: 1.45; background: #f6f7f9; border: 1px solid #d5d9e0; border-radius: 6px; padding: 10px 12px; white-space: pre; }
+ .c { color: #7a7a7a; } .a { color: #2f4f9e; font-weight: bold; }
+ td { vertical-align: top; } th { text-align: center; } td.n { color: #b3261e; } td.s { color: #1e6b34; }
+</style></head><body>
+<div class="figura"><table>
+<tr><th></th><th>Antes: annotation no docblock</th><th>PHP 8.0+: atributo</th></tr>
+<tr><td><b>Código</b></td>
+<td><pre><span class="c">/**
+ * @Route("/posts", methods={"GET"})
+ */</span>
+public function lista(): string</pre></td>
+<td><pre><span class="a">#[Rota('GET', '/posts')]</span>
+public function lista(): string</pre></td></tr>
+<tr><td><b>Para o PHP, é…</b></td><td class="n">um comentário, ignorado</td><td class="s">sintaxe da linguagem</td></tr>
+<tr><td><b>Quem lê</b></td><td class="n">uma biblioteca que analisa o texto do comentário</td><td class="s">a Reflection, nativa: <code>getAttributes()</code></td></tr>
+<tr><td><b>Erro de digitação</b></td><td class="n">passa em silêncio</td><td class="s">vira erro ao ler (a classe do atributo não existe)</td></tr>
+<tr><td><b>Argumentos</b></td><td class="n">sintaxe própria de cada biblioteca</td><td class="s">PHP comum: constantes, enums, argumentos nomeados</td></tr>
+<tr><td><b>Editor (IDE)</b></td><td class="n">autocompletar limitado</td><td class="s">autocompletar, ir para a definição, renomear</td></tr>
+</table></div></body></html>

@@ -1,0 +1,12 @@
+flowchart LR
+    A(["exportar(linhas)<br/><i>final, na classe-mãe</i>"]) --> B{linhas vazias?}
+    B -- sim --> V["vazio()<br/><i>padrão da mãe; a filha pode trocar</i>"]
+    B -- não --> C["cabecalho(colunas)<br/><b>abstrato: cada filha escreve</b>"]
+    C --> D["linha(valores)<br/><b>abstrato: cada filha escreve</b>"]
+    D -- próxima linha --> D
+    D --> F([texto pronto])
+    V --> F
+    classDef mae fill:#e7eefc,stroke:#2f4f9e
+    classDef filha fill:#fff3d6,stroke:#a8732a
+    class A,B,V mae
+    class C,D filha

@@ -1,0 +1,18 @@
+sequenceDiagram
+    participant R as Roteador
+    participant O as ReflectionObject
+    participant M as ReflectionMethod
+    participant A as ReflectionAttribute
+    participant Rota as new Rota(...)
+    R->>O: new ReflectionObject($controller)
+    R->>O: getMethods()
+    O-->>R: [lista, ver, comentar, auxiliar]
+    loop cada método
+        R->>M: getAttributes(Rota::class)
+        M-->>R: [ReflectionAttribute, ...] (vazio em auxiliar)
+        R->>A: newInstance()
+        Note over A,Rota: só AGORA o PHP executa o construtor do atributo,<br/>com os argumentos escritos em #35;[Rota('GET', '/posts')]
+        A->>Rota: __construct('GET', '/posts', 'posts.lista')
+        Rota-->>R: objeto Rota
+    end
+    Note over R: guarda rota + método e passa a atender requisições
