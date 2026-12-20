@@ -1,0 +1,13 @@
+{
+    "name": "livro-php/biblioteca",
+    "description": "Exercício 1 do Capítulo 15: o projeto do Capítulo 11 com namespace e autoload",
+    "type": "project",
+    "require": {
+        "php": ">=8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Biblioteca\\": "src/"
+        }
+    }
+}

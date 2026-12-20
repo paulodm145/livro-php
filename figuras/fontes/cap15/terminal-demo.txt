@@ -1,0 +1,36 @@
+$ composer demo
+> php bin/demo.php
+Formulário válido.
+Publicado: "Namespaces e Composer" em 20 de dezembro de 2026, 1 min de leitura → /namespaces-e-composer
+Canais disponíveis: email, painel
+Avisos no painel: 1
+
+Classes carregadas pelo autoload:
+  Blog\Infra\RelogioFixo
+  Blog\Infra\FabricaDeLog
+  Blog\Validacao\Validador
+  Blog\Formularios\NovoPost
+  Blog\Dominio\PostStatus
+  Blog\Validacao\Rotulo
+  Blog\Validacao\Regras\Obrigatorio
+  Blog\Validacao\Regras\TamanhoMinimo
+  Blog\Validacao\Regras\TamanhoMaximo
+  Blog\Validacao\Regras\Padrao
+  Blog\Validacao\Regras\ValorDeEnum
+  Blog\Dominio\Usuario
+  Blog\Dominio\Post
+  Blog\Servicos\PublicacaoDePosts
+  LivroPhp\Utilitarios\Formatador
+  LivroPhp\Utilitarios\Texto
+  Blog\Notificacoes\RegistroDeCanais
+  Blog\Notificacoes\NotificadorPorEmail
+  Blog\Notificacoes\Canal
+  Blog\Notificacoes\NotificadorNoPainel
+  Blog\Servicos\AvisoDeComentario
+  Blog\Notificacoes\NotificadorComLog
+  Blog\Dominio\Comentario
+  Blog\Notificacoes\Notificacao
+
+Log (storage/logs/demo.log):
+[2026-12-20 09:00:00] INFO: Post publicado: Namespaces e Composer 
+[2026-12-20 14:32:00] INFO: Notificação enviada para maria@exemplo.com: Novo comentário em "Namespaces e Composer" 

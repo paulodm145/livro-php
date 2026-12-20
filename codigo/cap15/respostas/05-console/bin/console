@@ -1,0 +1,9 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// require do autoload devolve o ClassLoader do Composer, com o mapa de classes
+$carregador = require __DIR__ . '/../vendor/autoload.php';
+
+exit(new Console\Aplicacao($carregador)->rodar($argv));

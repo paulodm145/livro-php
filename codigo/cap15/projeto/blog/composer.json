@@ -1,0 +1,50 @@
+{
+    "name": "livro-php/blog",
+    "description": "O blog do livro PHP Moderno do Zero",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.6",
+        "ext-pdo_pgsql": "*",
+        "livro-php/utilitarios": "^1.0",
+        "monolog/monolog": "^3.14",
+        "psr/clock": "^1.0",
+        "psr/log": "^3.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../utilitarios",
+            "options": {
+                "versions": {
+                    "livro-php/utilitarios": "1.0.0"
+                }
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Blog\\": "src/"
+        },
+        "files": [
+            "src/Web/funcoes.php"
+        ]
+    },
+    "scripts": {
+        "demo": "php bin/demo.php",
+        "servidor": [
+            "Composer\\Config::disableProcessTimeout",
+            "php -S 0.0.0.0:8000 -t public"
+        ],
+        "verificar": "find src bin public -name '*.php' -print0 | xargs -0 -n1 php -l"
+    },
+    "scripts-descriptions": {
+        "demo": "Mostra o blog funcionando no terminal",
+        "servidor": "Sobe o servidor embutido do PHP na porta 8000",
+        "verificar": "Confere a sintaxe de todos os arquivos PHP"
+    },
+    "config": {
+        "sort-packages": true,
+        "optimize-autoloader": true
+    }
+}

@@ -1,0 +1,19 @@
+$ composer show --tree
+livro-php/utilitarios 1.0.0 Funções de texto e formatação do livro PHP Moderno do Zero: slugs, resumos, tempo de leitura, datas e moeda em português.
+|--ext-intl *
+|--ext-mbstring *
+`--php >=8.4
+monolog/monolog 3.14.0 Sends your logs to files, sockets, inboxes, databases and various web services
+|--php >=8.1
+`--psr/log ^2.0 || ^3.0
+   `--php >=8.0.0
+psr/clock 1.0.0 Common interface for reading the clock.
+`--php ^7.0 || ^8.0
+psr/log 3.0.2 Common interface for logging libraries
+`--php >=8.0.0
+
+$ composer run --list
+scripts:
+  demo      Mostra o blog funcionando no terminal         
+  servidor  Sobe o servidor embutido do PHP na porta 8000 
+  verificar Confere a sintaxe de todos os arquivos PHP    

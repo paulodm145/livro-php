@@ -1,0 +1,15 @@
+flowchart TB
+    B["<b>livro-php/blog</b><br/>o projeto"]
+    U["<b>livro-php/utilitarios</b> 1.0.0<br/><i>repositório path: ../utilitarios</i>"]
+    M["<b>monolog/monolog</b> 3.14"]
+    L["<b>psr/log</b> 3.0<br/><i>só interfaces</i>"]
+    K["<b>psr/clock</b> 1.0<br/><i>só interfaces</i>"]
+    B --> U
+    B --> M
+    B --> L
+    B --> K
+    M --> L
+    classDef local fill:#fff3d6,stroke:#a8732a
+    classDef psr fill:#e6f4ea,stroke:#1e6b34
+    class U local
+    class L,K psr

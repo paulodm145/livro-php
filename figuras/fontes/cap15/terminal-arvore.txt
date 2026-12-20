@@ -1,0 +1,37 @@
+blog
+├── bin/
+│   └── demo.php
+├── public/
+│   └── comentar.php
+├── src/
+│   ├── Dominio/
+│   │   ├── Comentario.php
+│   │   ├── Post.php
+│   │   ├── PostStatus.php
+│   │   └── Usuario.php
+│   ├── Formularios/
+│   │   ├── NovoComentario.php
+│   │   └── NovoPost.php
+│   ├── Infra/
+│   │   ├── Conexao.php
+│   │   ├── FabricaDeLog.php
+│   │   ├── RelogioDoSistema.php
+│   │   ├── RelogioFixo.php
+│   │   └── TratadorDeErros.php
+│   ├── Notificacoes/
+│   │   └── (11 arquivos)
+│   ├── Servicos/
+│   │   ├── AvisoDeComentario.php
+│   │   └── PublicacaoDePosts.php
+│   ├── Validacao/
+│   │   ├── Regras/
+│   │   │   └── (7 arquivos)
+│   │   ├── DadosInvalidos.php
+│   │   ├── Regra.php
+│   │   ├── Rotulo.php
+│   │   └── Validador.php
+│   └── Web/
+│       └── funcoes.php
+├── storage/
+│   └── logs/
+└── composer.json

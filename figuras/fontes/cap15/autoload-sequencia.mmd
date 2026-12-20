@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant C as Seu código
+    participant P as PHP
+    participant A as Autoloader do Composer
+    participant F as src/Dominio/Post.php
+    C->>P: new Post('Título')
+    Note over P: a classe Blog\Dominio\Post<br/>ainda não existe na memória
+    P->>A: carregar('Blog\Dominio\Post')
+    Note over A: procura no mapa de classes<br/>ou aplica a regra PSR-4
+    A->>F: require
+    F-->>P: classe declarada
+    P-->>C: objeto Post pronto
+    C->>P: new Post('Outro')
+    Note over P: já carregada: o autoloader<br/>não é chamado de novo

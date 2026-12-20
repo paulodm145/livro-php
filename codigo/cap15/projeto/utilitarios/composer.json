@@ -1,0 +1,20 @@
+{
+    "name": "livro-php/utilitarios",
+    "description": "Funções de texto e formatação do livro PHP Moderno do Zero: slugs, resumos, tempo de leitura, datas e moeda em português.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["slug", "texto", "formatação", "pt-BR"],
+    "require": {
+        "php": ">=8.4",
+        "ext-intl": "*",
+        "ext-mbstring": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "LivroPhp\\Utilitarios\\": "src/"
+        },
+        "files": [
+            "src/funcoes.php"
+        ]
+    }
+}

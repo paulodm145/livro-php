@@ -1,0 +1,10 @@
+flowchart LR
+    J["<b>composer.json</b><br/>o que o projeto aceita<br/><i>monolog ^3.14</i>"] -- "composer update<br/>(ou require)" --> L["<b>composer.lock</b><br/>as versões exatas escolhidas<br/><i>monolog 3.14.0</i>"]
+    PK[("Packagist")] -. consulta .-> L
+    L -- "composer install" --> V["<b>vendor/</b><br/>o código dos pacotes"]
+    L -- "composer install" --> AL["<b>vendor/autoload.php</b><br/>o autoload de tudo"]
+    J -- "composer dump-autoload" --> AL
+    classDef git fill:#e6f4ea,stroke:#1e6b34
+    classDef fora fill:#fdecea,stroke:#b3261e
+    class J,L git
+    class V,AL fora

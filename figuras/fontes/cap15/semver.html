@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+ .versao { display: flex; justify-content: center; gap: 6px; font: bold 44px "DejaVu Sans Mono", monospace; margin: 6px 0 4px; }
+ .versao span { padding: 4px 18px; border-radius: 8px; }
+ .ma { background: #fdecea; color: #b3261e; } .mi { background: #e7eefc; color: #2f4f9e; } .pa { background: #e6f4ea; color: #1e6b34; }
+ .legenda { display: flex; justify-content: center; gap: 40px; font-size: 14px; margin-bottom: 18px; text-align: center; }
+ .legenda div { width: 220px; } code { font-size: 14px; } td:first-child { white-space: nowrap; }
+</style></head><body>
+<div class="figura">
+<div class="versao"><span class="ma">3</span>.<span class="mi">14</span>.<span class="pa">2</span></div>
+<div class="legenda">
+ <div><b style="color:#b3261e">MAJOR</b><br>quebra quem já usa</div>
+ <div><b style="color:#2f4f9e">MINOR</b><br>novidade compatível</div>
+ <div><b style="color:#1e6b34">PATCH</b><br>só correções</div>
+</div>
+<table>
+<tr><th>Restrição</th><th>Significa</th><th>Aceita</th><th>Recusa</th></tr>
+<tr class="destaque"><td><code>^3.14</code></td><td>compatível com 3.14 (o mais usado)</td><td>3.14.0, 3.15.0, 3.99.9</td><td>3.13.9, 4.0.0</td></tr>
+<tr><td><code>~3.14.0</code></td><td>só correções da 3.14</td><td>3.14.0, 3.14.2</td><td>3.15.0</td></tr>
+<tr><td><code>3.14.*</code></td><td>o mesmo que <code>~3.14.0</code></td><td>3.14.0, 3.14.2</td><td>3.15.0</td></tr>
+<tr><td><code>&gt;=3.0 &lt;4.0</code></td><td>intervalo explícito</td><td>3.0.0, 3.15.0</td><td>2.9.0, 4.0.0</td></tr>
+<tr><td><code>^3.0 || ^4.0</code></td><td>uma ou outra</td><td>3.0.0, 4.0.0</td><td>2.9.0, 5.0.0</td></tr>
+<tr><td><code>3.14.2</code></td><td>exatamente esta (evite)</td><td>3.14.2</td><td>todas as outras</td></tr>
+</table></div></body></html>

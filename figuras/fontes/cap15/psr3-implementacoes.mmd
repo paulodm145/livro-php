@@ -1,0 +1,26 @@
+classDiagram
+    direction LR
+    class LoggerInterface {
+        <<interface PSR-3>>
+        +emergency() alert() critical()
+        +error() warning() notice()
+        +info() debug()
+        +log(nivel, mensagem, contexto)
+    }
+    class Logger {
+        Monolog
+    }
+    class LoggerEmMemoria {
+        nosso, para testes
+    }
+    class NullLogger {
+        psr/log: descarta tudo
+    }
+    class importarPosts {
+        <<função>>
+        importarPosts(titulos, LoggerInterface log)
+    }
+    LoggerInterface <|.. Logger
+    LoggerInterface <|.. LoggerEmMemoria
+    LoggerInterface <|.. NullLogger
+    importarPosts ..> LoggerInterface : depende só da interface

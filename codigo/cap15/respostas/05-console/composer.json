@@ -1,0 +1,19 @@
+{
+    "name": "livro-php/console",
+    "description": "Exercício 5 do Capítulo 15: comandos descobertos pelo mapa de classes do Composer",
+    "type": "project",
+    "require": {
+        "php": ">=8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Console\\": "src/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true
+    },
+    "scripts": {
+        "console": "php bin/console"
+    }
+}

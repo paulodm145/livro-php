@@ -1,0 +1,7 @@
+flowchart TB
+    A["<b>Blog\Validacao\Regras\Email</b><br/><i>nome completo da classe</i>"] --> B["prefixo <b>Blog\</b><br/>+ resto <b>Validacao\Regras\Email</b>"]
+    B --> C["composer.json:<br/><code>&quot;Blog\\&quot;: &quot;src/&quot;</code>"]
+    C --> D["src/ + Validacao/Regras/Email + .php"]
+    D --> E(["<b>src/Validacao/Regras/Email.php</b>"])
+    classDef arq fill:#fff3d6,stroke:#a8732a
+    class E arq
