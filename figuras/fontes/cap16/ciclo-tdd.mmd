@@ -1,0 +1,7 @@
+flowchart LR
+    V["<b>1. Vermelho</b><br/>escreva um teste pequeno<br/>para o próximo comportamento<br/>e veja ele FALHAR"] --> G["<b>2. Verde</b><br/>escreva o mínimo de código<br/>para o teste passar"]
+    G --> R["<b>3. Refatorar</b><br/>melhore nomes e estrutura<br/>com todos os testes verdes"]
+    R -->|próximo comportamento| V
+    style V fill:#fdecea,stroke:#b3261e,color:#7a1a14
+    style G fill:#e6f4ea,stroke:#1e6b34,color:#14472a
+    style R fill:#e7eefc,stroke:#2f4f9e,color:#1f3569

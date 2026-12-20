@@ -1,0 +1,47 @@
+{
+    "name": "livro-php/utilitarios",
+    "description": "Funções de texto e formatação do livro PHP Moderno do Zero: slugs, resumos, tempo de leitura, datas e moeda em português.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "slug",
+        "texto",
+        "formatação",
+        "pt-BR"
+    ],
+    "require": {
+        "php": ">=8.4",
+        "ext-intl": "*",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "LivroPhp\\Utilitarios\\": "src/"
+        },
+        "files": [
+            "src/funcoes.php"
+        ]
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "LivroPhp\\Utilitarios\\Testes\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "test:cobertura": [
+            "@putenv XDEBUG_MODE=coverage",
+            "phpunit --coverage-text --coverage-html cobertura"
+        ]
+    },
+    "scripts-descriptions": {
+        "test": "Roda os testes automatizados",
+        "test:cobertura": "Roda os testes e mostra a cobertura de código (precisa de PCOV ou Xdebug)"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

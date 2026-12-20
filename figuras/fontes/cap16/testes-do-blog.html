@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style> td:first-child { white-space: nowrap; font-family: "DejaVu Sans Mono", monospace; font-size: 13px; } .grupo td { background: #f3f3f3; font-weight: bold; font-family: inherit; } </style>
+</head><body>
+<div class="figura">
+<table>
+<tr><th>Classe de teste</th><th>O que ela confere</th><th>Dublês usados</th></tr>
+<tr class="grupo"><td colspan="3">composer test: suíte <i>unidade</i> (sem banco, menos de 1 segundo)</td></tr>
+<tr><td>Dominio/PostTest</td><td>rascunho, publicação, slug que não muda, título inválido, ValueError</td><td>nenhum</td></tr>
+<tr><td>Validacao/ValidadorTest</td><td>todos os erros de uma vez, rótulos, classe anônima</td><td>nenhum</td></tr>
+<tr><td>Validacao/RegrasTest</td><td>a mensagem de cada regra (15 casos em um provedor)</td><td>nenhum</td></tr>
+<tr><td>Formularios/NovoComentarioTest</td><td>limpeza dos dados e recusa de arrays</td><td>nenhum</td></tr>
+<tr><td>Servicos/PublicacaoDePostsTest</td><td>hora da publicação e registro no log</td><td>RelogioFixo, LoggerEmMemoria</td></tr>
+<tr><td>Servicos/AvisoDeComentarioTest</td><td>conteúdo da notificação; rascunho não avisa</td><td>mock de Notificador</td></tr>
+<tr><td>Notificacoes/NotificadorMultiploTest</td><td>um canal que falha não derruba os outros; log do decorador</td><td>NotificadorQueFalha, mock, LoggerEmMemoria</td></tr>
+<tr class="grupo"><td colspan="3">composer test:integracao: suíte <i>integracao</i> (PostgreSQL, tudo dentro de BEGIN ... ROLLBACK)</td></tr>
+<tr class="destaque"><td>Integracao/EsquemaDoBlogTest</td><td>status do enum aceitos pelo banco, slug único, publicado com data</td><td>nenhum: banco de verdade</td></tr>
+</table></div></body></html>

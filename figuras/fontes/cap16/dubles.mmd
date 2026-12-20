@@ -1,0 +1,22 @@
+flowchart TB
+    subgraph S["Stub: só responde"]
+        direction LR
+        CP["ConversorDePrecos"] -->|"emReais('USD')"| ST["Stub de Cotacoes<br/><i>willReturn(5.0)</i>"]
+        ST -.->|"5.0"| CP
+    end
+    subgraph M["Mock: responde E confere a chamada"]
+        direction LR
+        CL["CadastroDeLeitores"] -->|"enviar(para, assunto, texto)"| MK["Mock de Notificador<br/><i>expects(once())->with(...)</i>"]
+        MK -.->|"✘ se não for chamado<br/>ou vier outro argumento"| V(["teste falha"])
+    end
+    subgraph FK["Fake: implementação simples de verdade"]
+        direction LR
+        CX["CaixaDaLoja"] -->|"info / warning"| LG["LoggerEmMemoria<br/><i>guarda em uma lista</i>"]
+        CX -->|"now()"| RF["RelogioFixo<br/><i>o teste decide a hora</i>"]
+    end
+    S ~~~ M ~~~ FK
+    style ST fill:#e7eefc,stroke:#2f4f9e
+    style MK fill:#fff4e0,stroke:#c77700
+    style LG fill:#e6f4ea,stroke:#1e6b34
+    style RF fill:#e6f4ea,stroke:#1e6b34
+    style V fill:#fdecea,stroke:#b3261e

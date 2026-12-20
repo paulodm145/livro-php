@@ -1,0 +1,52 @@
+$ composer test:cobertura
+PHPUnit 13.5.4 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.6.0 with PCOV 1.0.12
+Configuration: /var/www/html/cap16/projeto/blog/phpunit.xml.dist
+
+........................................                          40 / 40 (100%)
+
+Time: 00:00.562, Memory: 28.00 MB
+
+OK (40 tests, 76 assertions)
+
+Code Coverage Report:
+  2026-12-20 17:36:06
+
+ Summary:
+  Classes:   28.12% (9/32)
+  Methods:   35.00% (28/80)
+  Lines:     42.10% (112/266)
+
+Blog\Dominio\Post
+  Methods:  57.14% ( 4/ 7)   Lines:  80.76% ( 21/ 26)
+Blog\Dominio\PostStatus
+  Methods:  33.33% ( 1/ 3)   Lines:  27.27% (  3/ 11)
+Blog\Formularios\NovoComentario
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  8/  8)
+Blog\Notificacoes\NotificadorComLog
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  6/  6)
+Blog\Notificacoes\NotificadorMultiplo
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  5/  5)
+Blog\Servicos\AvisoDeComentario
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% ( 11/ 11)
+Blog\Servicos\PublicacaoDePosts
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  3/  3)
+Blog\Validacao\DadosInvalidos
+  Methods:  60.00% ( 3/ 5)   Lines:  71.42% (  5/  7)
+Blog\Validacao\Regras\Email
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  3/  3)
+Blog\Validacao\Regras\Obrigatorio
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  2/  2)
+Blog\Validacao\Regras\Padrao
+  Methods:  50.00% ( 1/ 2)   Lines:  33.33% (  1/  3)
+Blog\Validacao\Regras\TamanhoMaximo
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  6/  6)
+Blog\Validacao\Regras\TamanhoMinimo
+  Methods:  50.00% ( 1/ 2)   Lines:  60.00% (  3/  5)
+Blog\Validacao\Regras\Url
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  3/  3)
+Blog\Validacao\Regras\ValorDeEnum
+  Methods:  50.00% ( 1/ 2)   Lines:  66.66% (  4/  6)
+Blog\Validacao\Validador
+  Methods:  50.00% ( 1/ 2)   Lines:  90.32% ( 28/ 31)

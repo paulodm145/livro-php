@@ -69,5 +69,6 @@ O sumário da página inicial vem de `ferramentas/site/sumario.json`; o visual, 
 | 13 | Herança, interfaces, traits, enums e atributos |
 | 14 | Exceções e tratamento de erros |
 | 15 | Namespaces, Composer e PSRs |
+| 16 | Testes automatizados com PHPUnit |
 
 Livro em andamento: novos capítulos são adicionados à medida que são escritos.

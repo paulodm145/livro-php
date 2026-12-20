@@ -1,0 +1,17 @@
+sequenceDiagram
+    autonumber
+    participant R as PHPUnit
+    participant C as CaixaDeMensagensTest
+    Note over R,C: para CADA método de teste, um objeto novo da classe de teste
+    R->>C: new CaixaDeMensagensTest()
+    R->>C: setUp()
+    Note right of C: cria uma pasta temporária vazia
+    R->>C: guardaAsMensagensNaOrdemEmQueChegam()
+    C-->>R: ✔ ou ✘
+    R->>C: tearDown()
+    Note right of C: apaga a pasta, mesmo se o teste falhou
+    R->>C: new CaixaDeMensagensTest()
+    R->>C: setUp()
+    R->>C: gravaAcentosSemEscapar()
+    C-->>R: ✔ ou ✘
+    R->>C: tearDown()

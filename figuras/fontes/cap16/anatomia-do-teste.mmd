@@ -1,0 +1,10 @@
+flowchart TB
+    A["<b>1. Preparar</b><br/>$contador = new ContadorDePalavras();"] --> B["<b>2. Agir</b><br/>$total = $contador->contar('PHP é uma linguagem para a web');"]
+    B --> C["<b>3. Conferir</b><br/>$this->assertSame(7, $total);"]
+    C -->|"igual"| OK(["✔ passou"])
+    C -->|"diferente"| F(["✘ falhou: mostra o esperado e o obtido"])
+    style A fill:#e7eefc,stroke:#2f4f9e
+    style B fill:#fff4e0,stroke:#c77700
+    style C fill:#e6f4ea,stroke:#1e6b34
+    style OK fill:#e6f4ea,stroke:#1e6b34
+    style F fill:#fdecea,stroke:#b3261e

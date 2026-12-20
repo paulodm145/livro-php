@@ -1,0 +1,33 @@
+{
+    "name": "livro-php/exemplos-cap16",
+    "description": "Exemplos do Capítulo 16: testes automatizados com PHPUnit",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.6",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_pgsql": "*",
+        "psr/clock": "^1.0",
+        "psr/log": "^3.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Exemplos\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Exemplos\\Testes\\Dubles\\": "tests/Dubles/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

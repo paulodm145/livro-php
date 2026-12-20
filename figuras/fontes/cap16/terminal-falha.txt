@@ -1,0 +1,33 @@
+$ vendor/bin/phpunit falhas/ContadorComErroTest.php
+PHPUnit 13.5.4 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.6.0
+Configuration: /var/www/html/cap16/exemplos/phpunit.xml
+
+FF                                                                  2 / 2 (100%)
+
+Time: 00:00.003, Memory: 22.00 MB
+
+There were 2 failures:
+
+1) Exemplos\Testes\ContadorComErroTest::esperaONumeroErradoDePalavras
+Failed asserting that 7 is identical to 6.
+
+/var/www/html/cap16/exemplos/falhas/ContadorComErroTest.php:23
+
+2) Exemplos\Testes\ContadorComErroTest::comparaListasDiferentes
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+ Array &0 [
+     0 => 'php',
+     1 => 'testes',
+-    2 => 'composer',
++    2 => 'docker',
+ ]
+
+/var/www/html/cap16/exemplos/falhas/ContadorComErroTest.php:29
+
+FAILURES!
+Tests: 2, Assertions: 2, Failures: 2.

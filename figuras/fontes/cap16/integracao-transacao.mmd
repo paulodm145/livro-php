@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant T as MensagensNoBancoTest
+    participant M as MensagensNoBanco
+    participant DB as PostgreSQL
+    T->>DB: setUp(): BEGIN
+    T->>DB: CREATE TEMPORARY TABLE mensagens (...)
+    Note over DB: a tabela temporária esconde a real,<br/>só nesta conexão
+    T->>M: guardar('Ana', ..., 'duvida', ...)
+    M->>DB: INSERT ... RETURNING id
+    DB-->>M: 1
+    M-->>T: 1
+    Note over T: assertSame(1, $id)
+    T->>DB: tearDown(): ROLLBACK
+    Note over DB: tudo desfeito: a tabela temporária<br/>e os dados somem, a real fica intacta

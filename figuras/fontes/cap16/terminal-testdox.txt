@@ -1,0 +1,25 @@
+$ composer test -- --testdox --filter PostTest
+PHPUnit 13.5.4 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.6.0
+Configuration: /var/www/html/cap16/projeto/blog/phpunit.xml.dist
+Random Seed:   1797798950
+
+...........                                                       11 / 11 (100%)
+
+Time: 00:00.042, Memory: 22.00 MB
+
+Post (Blog\Testes\Unidade\Dominio\Post)
+ ✔ Um post novo nasce como rascunho e com o slug gerado do título
+ ✔ Recusa título inválido with data set "só espaços"
+ ✔ Recusa título inválido with data set "vazio"
+ ✔ Recusa título inválido with data set "mais de 200 caracteres"
+ ✔ Publicar grava a data e publicar de novo não muda a data original
+ ✔ Enquanto é rascunho, editar o título muda o slug
+ ✔ Depois de publicado, o slug não muda, para não quebrar links
+ ✔ Voltar para rascunho apaga a data de publicação
+ ✔ Resumo e tempo de leitura são calculados a partir do conteúdo
+ ✔ Reconstitui um post a partir de uma linha do banco
+ ✔ Um status desconhecido no banco gera ValueError
+
+OK (11 tests, 25 assertions)

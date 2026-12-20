@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><link rel="stylesheet" href="../estilo-tabelas.css">
+<style>
+ .piramide { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0 6px; }
+ .nivel { color: #fff; text-align: center; padding: 14px 0; font-size: 17px; line-height: 1.35; clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
+ .nivel small { display: block; font-size: 13px; opacity: .95; }
+ .e2e { width: 300px; background: #b3261e; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); padding-top: 26px; }
+ .int { width: 460px; background: #c77700; }
+ .uni { width: 620px; background: #1e6b34; }
+ .eixos { display: flex; justify-content: space-between; width: 680px; margin: 4px auto 0; font-size: 13px; color: #444; }
+</style></head><body>
+<div class="figura">
+<div class="piramide">
+ <div class="nivel e2e"><b>Ponta a ponta</b><small>o sistema inteiro, como o usuário vê</small></div>
+ <div class="nivel int"><b>Integração</b><small>o código junto com o banco, arquivos, rede</small></div>
+ <div class="nivel uni"><b>Unidade</b><small>uma classe ou função isolada, em milissegundos</small></div>
+</div>
+<div class="eixos"><span>▲ mais lentos, mais frágeis, mais caros</span><span>▼ mais rápidos e numerosos</span></div>
+</div></body></html>
